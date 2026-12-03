@@ -1,0 +1,192 @@
+# STAGI – AI module
+
+Standalone FastAPI module for the STAGI internship platform. It reads a PDF CV, detects
+skills, scores the CV for ATS-friendliness, matches a CV against internship offers, ranks
+offers, and writes short explanations for companies and students. No database, no
+authentication: the CRUD backend calls these endpoints and stores the results.
+
+```
+ai_module/
+  app/                 FastAPI app and the AI logic
+    providers/         LLMProvider interface, Mistral implementation, disk cache
+  data/                skills.json (60 skills), offers.json (8 offers), cvs/ (3 test PDFs)
+  cache/               recorded LLM + embedding answers (committed: used by AI_MODE=replay)
+  scripts/             make_test_cvs.py, evaluate.py, demo.py
+  tests/               offline pytest suite (fake provider, no network)
+```
+
+## Setup
+
+Python 3.11+ (developed on 3.13).
+
+```bash
+cd ai_module
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+## Environment variables
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MISTRAL_API_KEY` | (empty) | Mistral API key. Not needed in `replay` mode. |
+| `AI_MODE` | `live` | `live`, `record` or `replay` (see below). |
+| `MISTRAL_CHAT_MODEL` | `ministral-14b-2512` | Chat model (JSON mode). |
+| `MISTRAL_EMBED_MODEL` | `mistral-embed-2312` | Embedding model. |
+| `AI_CACHE_DIR` | `ai_module/cache` | Disk cache folder. |
+| `CV_MIN_TEXT_LENGTH` | `200` | Below this many extracted characters a PDF is rejected. |
+| `MATCH_W_SEM` / `MATCH_W_COMP` | `0.6` / `0.4` | Weights of the match score. |
+| `MATCH_SEM_COS_LOW` / `MATCH_SEM_COS_HIGH` | `0.65` / `0.85` | Cosine band rescaled to `s_sem` in [0, 1]. |
+| `AI_TEMPERATURE` / `AI_RANDOM_SEED` | `0` / `42` | Determinism of chat calls. |
+
+**Model choice.** The models were checked on 3 Dec 2026 against Mistral's official model
+list and the live API (`GET /v1/models`). `mistral-embed` resolves to `mistral-embed-2312`.
+The general-purpose chat model the docs point to, `mistral-small-latest` (Mistral Small 4,
+`mistral-small-2603`), answered with a rate limit of 0 requests/minute on the project's API
+key, and `mistral-large-latest` is not in that key's tier. The default is therefore
+`ministral-14b-2512` (Ministral 3 14B, what `ministral-14b-latest` points to), the strongest
+chat model the key can call. On a higher tier set `MISTRAL_CHAT_MODEL=mistral-small-latest`
+and re-record the cache. Versions are pinned so cache keys do not change silently.
+
+## Run the API
+
+```bash
+cd ai_module
+uvicorn app.main:app --reload --port 8001
+# docs: http://localhost:8001/docs
+```
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| POST | `/ai/cv/analyse?lang=fr` | multipart `file` (PDF, max 5 MB) | `{text, skills, analysis}`; 422 + reason if the file is unusable |
+| POST | `/ai/match` | `{cv_text, cv_skills, offer}` | `MatchResult` |
+| POST | `/ai/recommendations` | `{cv_text, cv_skills, offers}` | `MatchResult[]`, best first |
+| POST | `/ai/explain` | `{match, cv_text, offer, audience: "company"\|"student", lang}` | `{text}` |
+| GET | `/ai/health` | | mode, models, whether a key is set, number of cache entries |
+
+Errors: 422 invalid file or payload, 502 Mistral unavailable or invalid JSON twice,
+503 `cache_miss` in replay mode. Every error body has a `detail` message.
+
+Typical flow for the backend: call `/ai/cv/analyse` once when a student uploads a CV and store
+`text` and `skills`; then call `/ai/recommendations` (student view) or `/ai/match` (company
+view) with the stored values; call `/ai/explain` with the `MatchResult` you got back.
+
+## How it works
+
+- **PDF** (`pdf.py`): PyMuPDF text extraction. Invalid if the file cannot be opened, is
+  password-protected, or yields fewer than `CV_MIN_TEXT_LENGTH` characters (scanned image).
+- **Skills** (`skills.py`): pass 1 matches every label and alias of `skills.json` with
+  word-boundary rules that also block `+ # . -` (so "C" does not match in "Docker", "C++",
+  "C#", "Objective-C" or "C'est"); short upper-case acronyms are case-sensitive. Pass 2 is one
+  LLM call that only sees the labels pass 1 missed and must quote the CV excerpt that proves
+  each skill; a label outside the list, or an excerpt not found in the CV, is rejected.
+- **ATS** (`ats.py`): one JSON call with a definition of an ATS-friendly CV, a 5 × 20 point
+  rubric (structure, clarity, keywords, impact, completeness), a no-invention rule and at most
+  5 actionable suggestions. `date_analyse` is set by code.
+- **Matching** (`matching.py`): `score = 100 * (0.6 * s_sem + 0.4 * c_comp)`.
+  `c_comp` = share of the offer's required skills present in the CV skills (0 without
+  requirements). `s_sem` = cosine between the CV embedding and the offer embedding (title +
+  description + required skills), rescaled linearly from [0.65, 0.85] to [0, 1] and clipped.
+  Why: mistral-embed cosines between professional texts are squeezed into a narrow high band
+  (0.70 to 0.80 on the 24 test pairs), so clipping to [0, 1] would give every pair about 0.75.
+  The band is fixed rather than min-max over the current offers, so a score does not change
+  when offers are added. `evaluate.py -v` prints the observed range to recalibrate it.
+- **Explanations** (`explain.py`): two short JSON calls grounded in the CV text, the offer and
+  the `MatchResult` (3 sentences for companies: strengths, gaps, one interview question; 2 to 3
+  actions for students). Markdown that the model adds anyway is stripped.
+- **Structured output** (`providers/base.py`): JSON mode, temperature 0, fixed seed, Pydantic
+  validation; on invalid JSON one retry that shows the model its error, then `LLMOutputError`.
+
+## Cache and the record / replay demo mode
+
+Every chat and embedding call goes through `providers/cache.py`. The key is
+`sha256(kind + model + prompt or text)`; each entry is one JSON file in `cache/chat/` or
+`cache/embed/`.
+
+| `AI_MODE` | Behaviour |
+|---|---|
+| `live` (default) | Use the cache when it has the answer, otherwise call Mistral and save the answer. |
+| `record` | Always call Mistral and overwrite the cache entry (refresh). |
+| `replay` | Cache only. Never touches the network. A miss raises `CacheMissError` (HTTP 503) naming the missing entry. |
+
+The committed `cache/` already holds every call made by the full demo on the test data:
+skills and ATS (fr and en) for the 3 CVs, all 24 CV × offer matches, company and student
+explanations in French for all 24 pairs, and in English for each CV's best offer.
+
+```bash
+# Re-record everything (needs MISTRAL_API_KEY, about 2 requests/minute on the current tier)
+AI_MODE=record python scripts/demo.py --top 8 --lang fr --quiet
+AI_MODE=record python scripts/demo.py --top 1 --lang en --quiet
+
+# Check the demo works fully offline
+AI_MODE=replay python scripts/demo.py --top 8 --quiet
+AI_MODE=replay uvicorn app.main:app --port 8001
+```
+
+**Important for the demo:** replay only answers requests that are byte-identical to the
+recorded ones. Use the 3 PDFs in `data/cvs/` and the 8 offers of `data/offers.json` exactly
+as they are (same ids, titles, descriptions and skills), pass back the `text` and `skills`
+returned by `/ai/cv/analyse` unchanged, and pass the `MatchResult` returned by `/ai/match`
+unchanged to `/ai/explain`. Any other input needs `live` mode (and the key) once; in `live`
+mode the answer is then cached too.
+
+On PowerShell, set the mode with `$env:AI_MODE="replay"` before the command.
+
+## Evaluation
+
+```bash
+python scripts/evaluate.py        # matrix, top 3, PASS/FAIL
+python scripts/evaluate.py -v     # + s_sem, c_comp, raw cosine, detected skills
+python scripts/evaluate.py --ats  # + ATS score per CV
+```
+
+Results with the committed cache: see [Evaluation results](#evaluation-results) below.
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+
+The suite runs offline: a fake provider replaces Mistral, `MISTRAL_API_KEY` is blanked and the
+cache points to a temporary folder. It covers PDF extraction (valid, empty, corrupt), skill
+aliases and word boundaries, the LLM skill pass (labels outside the list and unproven
+skills rejected), ATS JSON validation (valid, invalid then retry, invalid twice), matching
+(`c_comp` with and without requirements, score bounds, weights, sorting), the cache (record
+then replay, replay miss, live reuse) and the endpoints.
+
+## Choices made where the brief was open
+
+- `live` also reads the cache (otherwise it would be the same as `record`); `record` forces
+  fresh calls.
+- `competences_manquantes` in the ATS report means skills expected for the profile the CV
+  targets but not evidenced in it (there is no offer at that stage).
+- The LLM skill pass must quote evidence from the CV. This is stricter than the brief, but it
+  removed real false positives seen during evaluation (for example TensorFlow for a CV that
+  only mentions PyTorch).
+- Explanations are requested as JSON `{"text": ...}` so they go through the same validation
+  and retry path as the other calls.
+- Test CVs: Sami Ben Salah (French, strong), Yasmine Trabelsi (Student B, English, correct
+  but fewer numbers), Karim Mansour (Student C, French, vague bullets, odd headings, messy
+  dates). Offers are written in English, so matching is tested across languages.
+
+## Known limitations
+
+- Small test set (3 CVs, 8 offers): the weights and the cosine band are calibrated on it and
+  should be re-checked on real data.
+- The chat model is a 14B model because of the API tier. It follows the rules most of the
+  time, but explanations sometimes run longer than asked or suggest wording beyond what the
+  CV shows. `mistral-small-latest` or larger should do better.
+- Temperature 0 and a fixed seed make answers stable but not guaranteed identical across
+  model updates; the cache is what makes the demo reproducible.
+- Replay only works for byte-identical inputs (see above).
+- Scanned PDFs are rejected rather than OCR'd. Tables and multi-column layouts are extracted
+  in PyMuPDF's reading order, which can mix columns.
+- Skill matching only knows the 60 skills of `skills.json`; extend the list (with aliases)
+  for new domains.
+- The free tier allows about 2 chat requests per minute: in `live` mode an uncached CV
+  analysis can take up to a minute. The provider waits and retries on HTTP 429.
+
+## Evaluation results
+
+(filled in below after the recorded run)
