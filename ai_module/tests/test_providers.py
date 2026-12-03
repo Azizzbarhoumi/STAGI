@@ -74,3 +74,11 @@ def test_get_provider_switches_on_env(monkeypatch: pytest.MonkeyPatch) -> None:
     p = get_provider()
     assert isinstance(p.inner, GroqProvider) and p.chat_model == "openai/gpt-oss-120b"
     assert p.embed_model == "mistral-embed-2312"
+
+
+def test_reasoning_effort_is_part_of_the_cache_key() -> None:
+    low = GroqProvider(api_key="k", chat_model="openai/gpt-oss-120b", embedder=FakeProvider())
+    med = GroqProvider(api_key="k", chat_model="openai/gpt-oss-120b", embedder=FakeProvider(), reasoning_effort="medium")
+    llama = GroqProvider(api_key="k", chat_model="llama-3.3-70b-versatile", embedder=FakeProvider())
+    assert low.cache_tag != med.cache_tag
+    assert llama.cache_tag == "llama-3.3-70b-versatile"

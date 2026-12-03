@@ -8,7 +8,7 @@ import app.providers as providers
 from app.main import app
 from tests.conftest import FakeProvider
 
-ATS = json.dumps({"score_ats": 80, "points_forts": ["a"], "competences_manquantes": [], "suggestions": ["b"]})
+ATS = json.dumps({"criteres": {"structure": 16, "clarte": 16, "mots_cles": 16, "impact": 16, "completude": 16}, "points_forts": ["a"], "competences_manquantes": [], "suggestions": ["b"]})
 
 
 def _router(messages):

@@ -37,6 +37,8 @@ class CachedProvider(LLMProvider):
         self.cache_dir = Path(cache_dir)
         self.chat_model = inner.chat_model
         self.embed_model = inner.embed_model
+        # Extra settings that change answers (e.g. Groq reasoning effort) are part of the key.
+        self._chat_tag = getattr(inner, "cache_tag", inner.chat_model)
 
     # -- storage -----------------------------------------------------------
     def _path(self, kind: str, key: str) -> Path:
@@ -64,7 +66,7 @@ class CachedProvider(LLMProvider):
     # -- interface ---------------------------------------------------------
     def chat_json(self, messages: list[Message]) -> str:
         payload = json.dumps(messages, ensure_ascii=False, sort_keys=True)
-        key = cache_key("chat", self.chat_model, payload)
+        key = cache_key("chat", self._chat_tag, payload)
         if self.mode != "record":
             hit = self._read("chat", key)
             if hit is not None:

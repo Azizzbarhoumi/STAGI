@@ -43,7 +43,7 @@ def main() -> int:
     args = parser.parse_args()
 
     provider = get_provider()
-    print(f"AI_MODE={get_settings().ai_mode}")
+    print(f"AI_MODE={get_settings().ai_mode}  chat={get_settings().chat_provider}:{provider.chat_model}")
     offers = [Offer(**o) for o in json.loads((ROOT / "data" / "offers.json").read_text(encoding="utf-8"))]
     by_id = {o.id: o for o in offers}
     for pdf in sorted((ROOT / "data" / "cvs").glob("*.pdf")):

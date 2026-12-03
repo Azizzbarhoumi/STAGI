@@ -94,7 +94,7 @@ def get_settings() -> Settings:
     mode = os.getenv("AI_MODE", "live").strip().lower()
     if mode not in VALID_MODES:
         raise ValueError(f"AI_MODE must be one of {VALID_MODES}, got {mode!r}")
-    chat_provider = os.getenv("AI_CHAT_PROVIDER", "mistral").strip().lower()
+    chat_provider = os.getenv("AI_CHAT_PROVIDER", "groq").strip().lower()
     if chat_provider not in VALID_CHAT_PROVIDERS:
         raise ValueError(f"AI_CHAT_PROVIDER must be one of {VALID_CHAT_PROVIDERS}, got {chat_provider!r}")
     return Settings(

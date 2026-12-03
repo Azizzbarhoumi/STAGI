@@ -8,8 +8,9 @@ from app.providers.base import LLMOutputError
 from tests.conftest import FakeProvider
 
 CV = "Sami Ben Salah. Formation, Expérience, Projets RAG avec LangChain et FastAPI. " * 5
+CRIT = {"structure": 18, "clarte": 15, "mots_cles": 17, "impact": 16, "completude": 16}
 VALID = json.dumps({
-    "score_ats": 82,
+    "criteres": CRIT,
     "points_forts": ["Sections standard", "Résultats chiffrés"],
     "competences_manquantes": ["Docker"],
     "suggestions": ["Ajouter un chiffre au projet RAG"],
@@ -19,7 +20,8 @@ VALID = json.dumps({
 def test_valid_json() -> None:
     fake = FakeProvider([VALID])
     report = analyse_cv(CV, lang="fr", provider=fake)
-    assert report.score_ats == 82
+    assert report.score_ats == 82  # sum of the five criteria, computed by code
+    assert report.criteres.impact == 16
     assert report.date_analyse == date.today()
     assert len(fake.chat_calls) == 1
     assert "French" in fake.chat_calls[0][0]["content"]
@@ -42,13 +44,13 @@ def test_invalid_json_then_successful_retry() -> None:
 
 
 def test_schema_violation_triggers_retry() -> None:
-    bad = json.dumps({"score_ats": 140, "points_forts": [], "competences_manquantes": [], "suggestions": ["x"]})
+    bad = json.dumps({"criteres": CRIT | {"impact": 35}, "points_forts": [], "competences_manquantes": [], "suggestions": ["x"]})
     fake = FakeProvider([bad, VALID])
     assert analyse_cv(CV, provider=fake).score_ats == 82
 
 
 def test_invalid_twice_raises_clear_error() -> None:
-    fake = FakeProvider(["nope", '{"score_ats": "high"}'])
+    fake = FakeProvider(["nope", '{"criteres": {"structure": "high"}}'])
     with pytest.raises(LLMOutputError, match="invalid JSON for ATSLLMOutput twice"):
         analyse_cv(CV, provider=fake)
     assert len(fake.chat_calls) == 2

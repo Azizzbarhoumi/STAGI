@@ -45,7 +45,7 @@ def main() -> int:
     provider = get_provider()
     offers = [Offer(**o) for o in json.loads((ROOT / "data" / "offers.json").read_text(encoding="utf-8"))]
     ids = [o.id for o in offers]
-    print(f"AI_MODE={s.ai_mode}  chat={s.chat_model}  embed={s.embed_model}")
+    print(f"AI_MODE={s.ai_mode}  chat={s.chat_provider}:{provider.chat_model}  embed={s.embed_model}")
     print(f"weights: w_sem={s.w_sem} w_comp={s.w_comp}  cosine band=[{s.sem_cos_low}, {s.sem_cos_high}]\n")
 
     rows = []

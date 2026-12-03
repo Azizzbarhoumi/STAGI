@@ -35,6 +35,15 @@ class GroqProvider(LLMProvider):
         self.timeout = timeout
         self.max_attempts = max_attempts
 
+    @property
+    def _effort(self) -> str | None:
+        return self.reasoning_effort if self.chat_model.startswith("openai/gpt-oss") else None
+
+    @property
+    def cache_tag(self) -> str:
+        """Model id plus the reasoning effort, used in cache keys."""
+        return f"{self.chat_model}|effort={self._effort}" if self._effort else self.chat_model
+
     def chat_json(self, messages: list[Message]) -> str:
         body: dict = {
             "model": self.chat_model,
@@ -45,8 +54,8 @@ class GroqProvider(LLMProvider):
         if self.seed is not None:
             body["seed"] = self.seed
         # gpt-oss models reason before answering; "low" keeps latency and token use small.
-        if self.reasoning_effort and self.chat_model.startswith("openai/gpt-oss"):
-            body["reasoning_effort"] = self.reasoning_effort
+        if self._effort:
+            body["reasoning_effort"] = self._effort
         data = post_json(f"{self.base_url}/chat/completions", self.api_key, body, timeout=self.timeout,
                          max_attempts=self.max_attempts, name="Groq", key_var="GROQ_API_KEY")
         return message_text(data, "Groq")

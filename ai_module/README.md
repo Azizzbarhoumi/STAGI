@@ -35,11 +35,11 @@ environment wins over the file, so `$env:AI_MODE="replay"` still works for one c
 |---|---|---|
 | `MISTRAL_API_KEY` | (empty) | Mistral API key (embeddings, and chat when the chat provider is Mistral). Not needed in `replay` mode. |
 | `AI_MODE` | `live` | `live`, `record` or `replay` (see below). |
-| `AI_CHAT_PROVIDER` | `mistral` | `mistral` or `groq`: who answers the chat calls. Embeddings always use Mistral. |
+| `AI_CHAT_PROVIDER` | `groq` | `groq` or `mistral`: who answers the chat calls. Embeddings always use Mistral. |
 | `GROQ_API_KEY` | (empty) | Groq API key, needed when `AI_CHAT_PROVIDER=groq`. |
 | `GROQ_CHAT_MODEL` | `openai/gpt-oss-120b` | Groq chat model (a production model on Groq's model list). |
-| `GROQ_REASONING_EFFORT` | `low` | Sent to gpt-oss models only. |
-| `MISTRAL_CHAT_MODEL` | `ministral-14b-2512` | Chat model (JSON mode). |
+| `GROQ_REASONING_EFFORT` | `low` | Sent to gpt-oss models only (part of the cache key). |
+| `MISTRAL_CHAT_MODEL` | `ministral-14b-2512` | Mistral chat model, used when `AI_CHAT_PROVIDER=mistral`. |
 | `MISTRAL_EMBED_MODEL` | `mistral-embed-2312` | Embedding model. |
 | `AI_CACHE_DIR` | `ai_module/cache` | Disk cache folder. |
 | `CV_MIN_TEXT_LENGTH` | `200` | Below this many extracted characters a PDF is rejected. |
@@ -56,20 +56,16 @@ key, and `mistral-large-latest` is not in that key's tier. The default is theref
 chat model the key can call. On a higher tier set `MISTRAL_CHAT_MODEL=mistral-small-latest`
 and re-record the cache. Versions are pinned so cache keys do not change silently.
 
-**Using Groq for chat.** Groq is faster and its free tier allows far more requests per minute
-than the current Mistral key. Groq has no embedding model, so embeddings (and therefore the
-matching scores and their calibration) stay on Mistral; only skills pass 2, the ATS analysis
-and the explanations move to Groq.
+**Groq for chat (default).** Chat calls (skills pass 2, ATS analysis, explanations) go to Groq
+with `openai/gpt-oss-120b`, a production model on Groq's model list: it is much faster than
+the Mistral key's tier (about 2 requests/minute) and follows the scoring rubric better than
+the 14B Ministral model. Groq has no embedding model, so embeddings (and therefore the
+matching scores and their calibration) stay on Mistral. To go back to Mistral for chat, set
+`AI_CHAT_PROVIDER=mistral` and re-record.
 
-```powershell
-$env:AI_CHAT_PROVIDER="groq"
-$env:GROQ_API_KEY="gsk_..."
-python scripts/evaluate.py --ats      # check rankings and ATS scores with the new model
-python scripts/demo.py --top 8 --quiet
-```
-
-The cache is keyed by model, so Groq answers are stored next to the Mistral ones. For a
-replay demo, keep `AI_CHAT_PROVIDER` set to the provider you recorded with.
+The cache key includes the model (and the reasoning effort), so answers from different
+providers live side by side. For a replay demo, keep `AI_CHAT_PROVIDER` set to the provider
+the cache was recorded with (Groq for the committed cache).
 
 **Adding another provider.** Implement `chat_json(messages) -> str` and
 `embed(texts) -> list[list[float]]` from `providers/base.py` (see `providers/groq.py`, about
@@ -107,9 +103,15 @@ view) with the stored values; call `/ai/explain` with the `MatchResult` you got 
   "C#", "Objective-C" or "C'est"); short upper-case acronyms are case-sensitive. Pass 2 is one
   LLM call that only sees the labels pass 1 missed and must quote the CV excerpt that proves
   each skill; a label outside the list, or an excerpt not found in the CV, is rejected.
-- **ATS** (`ats.py`): one JSON call with a definition of an ATS-friendly CV, a 5 × 20 point
-  rubric (structure, clarity, keywords, impact, completeness), a no-invention rule and at most
-  5 actionable suggestions. `date_analyse` is set by code.
+- **ATS** (`ats.py`): one JSON call with a definition of an ATS-friendly CV and a strict
+  rubric: the model scores five criteria from 0 to 20 (`structure`, `clarte`, `mots_cles`,
+  `impact`, `completude`) against written score bands, and the code adds them up into
+  `score_ats` (returned with the detail in `criteres`). The prompt says typical student CVs land
+  between 40 and 70 and that 85+ is rare, forbids invented information, and asks for at most 5
+  actionable suggestions tied to a section of the CV. `date_analyse` is set by code.
+  A first version asked for a single 0-100 score: the model gave 85 to two of the three test
+  CVs, including one with almost no quantified result. Scoring each criterion against bands
+  fixed that (85 / 85 / 50 became 81 / 65 / 43).
 - **Matching** (`matching.py`): `score = 100 * (0.6 * s_sem + 0.4 * c_comp)`.
   `c_comp` = share of the offer's required skills present in the CV skills (0 without
   requirements). `s_sem` = cosine between the CV embedding and the offer embedding (title +
@@ -137,13 +139,13 @@ Every chat and embedding call goes through `providers/cache.py`. The key is
 | `replay` | Cache only. Never touches the network. A miss raises `CacheMissError` (HTTP 503) naming the missing entry. |
 
 The committed `cache/` already holds every call made by the full demo on the test data,
-recorded with the default Mistral models (`AI_CHAT_PROVIDER=mistral`): skills and ATS (fr and
+recorded with the default providers (Groq `openai/gpt-oss-120b` for chat, `mistral-embed-2312`): skills and ATS (fr and
 en) for the 3 CVs, all 24 CV × offer matches, company and student explanations in French for
 all 24 pairs, and in English for each CV's best offer. Replay of all of it was checked with
-`MISTRAL_API_KEY` unset.
+both API keys unset.
 
 ```bash
-# Re-record everything (needs MISTRAL_API_KEY, about 2 requests/minute on the current tier)
+# Re-record everything (needs GROQ_API_KEY and MISTRAL_API_KEY; a few minutes with Groq)
 AI_MODE=record python scripts/demo.py --top 8 --lang fr --quiet
 AI_MODE=record python scripts/demo.py --top 1 --lang en --quiet
 
@@ -203,9 +205,11 @@ then replay, replay miss, live reuse) and the endpoints.
 
 - Small test set (3 CVs, 8 offers): the weights and the cosine band are calibrated on it and
   should be re-checked on real data.
-- The chat model is a 14B model because of the API tier. It follows the rules most of the
-  time, but explanations sometimes run longer than asked or suggest wording beyond what the
-  CV shows. `mistral-small-latest` or larger should do better.
+- LLM answers still need a human eye: suggestions sometimes recommend adding skills the CV
+  lacks (they are also listed in `competences_manquantes`), or ask for a number the CV does
+  not give (for example "specify the frame rate").
+- The ATS score depends a little on the output language: the same CV got 65 in French and 72
+  in English. Compare scores within one language.
 - Temperature 0 and a fixed seed make answers stable but not guaranteed identical across
   model updates; the cache is what makes the demo reproducible.
 - Replay only works for byte-identical inputs (see above).
@@ -213,25 +217,27 @@ then replay, replay miss, live reuse) and the endpoints.
   in PyMuPDF's reading order, which can mix columns.
 - Skill matching only knows the 60 skills of `skills.json`; extend the list (with aliases)
   for new domains.
-- The free tier allows about 2 chat requests per minute: in `live` mode an uncached CV
-  analysis can take up to a minute. The provider waits and retries on HTTP 429.
+- With `AI_CHAT_PROVIDER=mistral`, the current Mistral key allows about 2 chat requests per
+  minute, so an uncached CV analysis can take up to a minute. Both providers wait and retry on
+  HTTP 429.
 
 ## Evaluation results
 
-Run of 3 Dec 2026 (`ministral-14b-2512` + `mistral-embed-2312`, weights 0.6 / 0.4, cosine
-band [0.65, 0.85]); reproduced identically in replay mode.
+Run of 3 Dec 2026 (chat: Groq `openai/gpt-oss-120b`, embeddings: `mistral-embed-2312`,
+weights 0.6 / 0.4, cosine band [0.65, 0.85]); reproduced identically in replay mode with both
+API keys unset.
 
 | CV \ offer | #1 RAG agent | #2 Fall detection | #3 Data pipeline | #4 Full-stack | #5 Embedded | #6 NLP chatbot | #7 Pred. maintenance | #8 BI analyst |
 |---|---|---|---|---|---|---|---|---|
 | Sami Ben Salah | **77.6** | 33.6 | 33.2 | 20.4 | 22.3 | 70.2 | 43.6 | 27.8 |
-| Student B (Yasmine) | 33.7 | **84.6** | 40.1 | 26.7 | 40.1 | 41.2 | 43.1 | 31.9 |
+| Student B (Yasmine) | 33.7 | **84.6** | 40.1 | 26.7 | 40.1 | 41.2 | 51.1 | 31.9 |
 | Student C (Karim) | 15.6 | 19.1 | **61.6** | 40.7 | 21.1 | 26.2 | 21.9 | 34.8 |
 
 | CV | Top 3 | Expected | ATS (fr) |
 |---|---|---|---|
-| Sami Ben Salah | #1 (77.6), #6 (70.2), #7 (43.6) | 1, 6, 7: PASS (full order) | 85 |
-| Student B | #2 (84.6), #7 (43.1), #6 (41.2) | 2: PASS | 85 |
-| Student C | #3 (61.6), #4 (40.7), #8 (34.8) | 3, 4: PASS (full order) | 50 |
+| Sami Ben Salah | #1 (77.6), #6 (70.2), #7 (43.6) | 1, 6, 7: PASS (full order) | 81 (structure 19, clarté 13, mots-clés 18, impact 18, complétude 13) |
+| Student B | #2 (84.6), #7 (51.1), #6 (41.2) | 2: PASS | 65 (15, 12, 18, 8, 12) |
+| Student C | #3 (61.6), #4 (40.7), #8 (34.8) | 3, 4: PASS (full order) | 43 (8, 7, 13, 6, 9) |
 
 Raw cosines ranged from 0.702 to 0.799 over the 24 pairs.
 
@@ -246,5 +252,7 @@ What was tuned during evaluation (no result is hard-coded):
 2. The cosine band moved from [0.60, 0.85] to [0.65, 0.85] after seeing the observed range
    (0.70 to 0.80): unrelated pairs now get `s_sem` of about 0.25 instead of 0.40, so a CV no
    longer scores about 25/100 on an offer it has nothing to do with only from the semantic part.
-3. SQL was removed from Sami's generated CV, because it was not in the profile given in the
+3. The ATS score now comes from five criteria scored against written bands (see How it works):
+   the first version gave 85 / 85 / 50, which overrated Student B's CV (almost no numbers).
+4. SQL was removed from Sami's generated CV, because it was not in the profile given in the
    brief and it tied offer #3 with offer #7 on skill coverage.

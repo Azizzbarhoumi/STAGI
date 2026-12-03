@@ -29,10 +29,23 @@ class Offer(BaseModel):
     required_skills: list[str] = Field(default_factory=list)
 
 
-class ATSLLMOutput(BaseModel):
-    """What the LLM must return for the ATS analysis (the date is added by code)."""
+class ATSCriteria(BaseModel):
+    """Rubric sub-scores, 0-20 each; their sum is the ATS score."""
 
-    score_ats: int = Field(ge=0, le=100)
+    structure: int = Field(ge=0, le=20)
+    clarte: int = Field(ge=0, le=20)
+    mots_cles: int = Field(ge=0, le=20)
+    impact: int = Field(ge=0, le=20)
+    completude: int = Field(ge=0, le=20)
+
+    def total(self) -> int:
+        return self.structure + self.clarte + self.mots_cles + self.impact + self.completude
+
+
+class ATSLLMOutput(BaseModel):
+    """What the LLM must return for the ATS analysis (total and date are computed by code)."""
+
+    criteres: ATSCriteria
     points_forts: list[str]
     competences_manquantes: list[str]
     suggestions: list[str] = Field(min_length=1)
@@ -43,9 +56,14 @@ class ATSLLMOutput(BaseModel):
         return [s for s in v if s.strip()][:5]
 
 
-class ATSReport(ATSLLMOutput):
-    """ATS analysis of a CV on its own."""
+class ATSReport(BaseModel):
+    """ATS analysis of a CV on its own. ``score_ats`` is the sum of ``criteres``."""
 
+    score_ats: int = Field(ge=0, le=100)
+    criteres: ATSCriteria
+    points_forts: list[str]
+    competences_manquantes: list[str]
+    suggestions: list[str]
     date_analyse: date
 
 
