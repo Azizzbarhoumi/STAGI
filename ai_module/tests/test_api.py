@@ -8,13 +8,19 @@ import app.providers as providers
 from app.main import app
 from tests.conftest import FakeProvider
 
-ATS = json.dumps({"criteres": {"structure": 16, "clarte": 16, "mots_cles": 16, "impact": 16, "completude": 16}, "points_forts": ["a"], "competences_manquantes": [], "suggestions": ["b"]})
+from pathlib import Path
+
+from app.ats_engine.weights import weights_hash
+
+VARIANTS = Path(__file__).resolve().parent.parent / "data" / "cvs" / "variants"
 
 
 def _router(messages):
     system = messages[0]["content"]
-    if "Applicant Tracking System" in system:
-        return ATS
+    if "applicant tracking system searched for" in system:
+        return json.dumps({"near_misses": []})
+    if "rate the bullet points" in system:
+        return json.dumps({"clarity": 7, "impact": 6})
     if "closed list" in system:
         return json.dumps({"skills": []})
     return json.dumps({"text": "Le candidat maîtrise **Python**. Il manque Docker. Question : comment ?"})
@@ -30,6 +36,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
 def test_health(client: TestClient) -> None:
     body = client.get("/ai/health").json()
     assert body["mode"] == "live" and body["chat_model"] and body["embed_model"]
+    assert body["ats_weights_hash"] == weights_hash() and len(body["ats_weights_hash"]) == 12
 
 
 def test_analyse_valid_pdf(client: TestClient, sami_pdf: bytes) -> None:
@@ -38,7 +45,33 @@ def test_analyse_valid_pdf(client: TestClient, sami_pdf: bytes) -> None:
     body = r.json()
     assert "RAG" in body["skills"] and body["text"]
     analysis = body["analysis"]
-    assert analysis["score_ats"] == sum(analysis["criteres"].values()) <= 80  # caps can only lower it
+    assert analysis["mode"] == "generic"
+    assert analysis["score_ats"] == round(sum(analysis["subscores"].values()))
+    assert analysis["ats_view"]["name"] == "Sami Ben Salah"
+
+
+def test_analyse_with_offer(client: TestClient, sami_pdf: bytes, offers) -> None:
+    r = client.post("/ai/cv/analyse", files={"file": ("cv.pdf", sami_pdf, "application/pdf")},
+                    data={"offer": offers[0].model_dump_json()}, params={"lang": "en"})
+    assert r.status_code == 200
+    analysis = r.json()["analysis"]
+    assert analysis["mode"] == "offer" and set(analysis["subscores"]) == {"parsing", "keywords", "content"}
+    assert {h["skill"] for h in analysis["keyword_hits"]} == set(offers[0].required_skills)
+
+
+def test_analyse_bad_offer_json_returns_422(client: TestClient, sami_pdf: bytes) -> None:
+    r = client.post("/ai/cv/analyse", files={"file": ("cv.pdf", sami_pdf, "application/pdf")},
+                    data={"offer": '{"id": 1}'})
+    assert r.status_code == 422 and "Invalid offer" in r.json()["detail"]
+
+
+def test_scanned_pdf_gets_a_capped_report(client: TestClient) -> None:
+    scanned = (VARIANTS / "scanned.pdf").read_bytes()
+    r = client.post("/ai/cv/analyse", files={"file": ("cv.pdf", scanned, "application/pdf")})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["skills"] == [] and body["analysis"]["score_ats"] <= 10
+    assert body["analysis"]["parsing_issues"][0]["severity"] == "critical"
 
 
 def test_analyse_invalid_pdf_returns_422(client: TestClient) -> None:

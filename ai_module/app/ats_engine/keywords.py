@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -64,13 +65,22 @@ def _terms(skill: str) -> list[str]:
 
 
 def count_skill(text: str, skill: str) -> int:
-    """Literal occurrences of a skill (label or alias) in ``text``."""
-    folded = fold(text)
-    total = 0
+    """Literal occurrences of a skill (label or alias) in ``text``.
+
+    Overlapping matches of several aliases ("C" inside "langage C", "large language model"
+    inside "large language models") count once.
+    """
+    base = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    folded = base.lower() if len(base.lower()) == len(base) else base
+    spans: list[tuple[int, int]] = []
     for term in _terms(skill):
-        target = text if (len(term) <= 3 and term.isupper()) else folded
-        total += len(_pattern(term).findall(target))
-    return total
+        target = base if (len(term) <= 3 and term.isupper()) else folded
+        spans += [m.span() for m in _pattern(term).finditer(target)]
+    taken: list[tuple[int, int]] = []
+    for start, end in sorted(spans, key=lambda sp: (sp[0], -(sp[1] - sp[0]))):
+        if not taken or start >= taken[-1][1]:
+            taken.append((start, end))
+    return len(taken)
 
 
 def _stem(word: str) -> str:
