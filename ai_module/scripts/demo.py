@@ -1,7 +1,7 @@
 """Run the full pipeline on the test CVs (and fill the cache for a replay demo).
 
-For each CV: PDF extraction, skills, ATS analysis, recommendations, then the company
-explanation and the student advice for the top offers.
+For each CV: PDF extraction, skills, generic ATS analysis, recommendations, then for the top
+offers the offer-mode ATS analysis, the company explanation and the student advice.
 
 Usage (from ai_module/):
     python scripts/demo.py                       # top 3 offers per CV, French
@@ -56,18 +56,16 @@ def main() -> int:
         results = recommend(cv.text, skills, offers, provider=provider)
         for lang in args.lang:
             ats = analyse_cv(data, lang=lang, provider=provider)
-            best = by_id[results[0].offer_id]
-            ats_offer = analyse_cv(data, best, lang=lang, provider=provider)
-            print(f"  ATS [{lang}]: generic {ats.score_ats}/100 {ats.subscores}; "
-                  f"vs offer #{best.id} {ats_offer.score_ats}/100 {ats_offer.subscores}")
+            print(f"  ATS [{lang}] generic: {ats.score_ats}/100 {ats.subscores}")
             if not args.quiet:
-                for s in ats_offer.suggestions:
+                for s in ats.suggestions:
                     print(_wrap("- " + s))
             for res in results[: args.top]:
                 offer = by_id[res.offer_id]
+                ats_offer = analyse_cv(data, offer, lang=lang, provider=provider)
                 company = explain_for_company(res, cv.text, offer, lang=lang, provider=provider)
                 student = advice_for_student(res, cv.text, offer, lang=lang, provider=provider)
-                print(f"  -> #{offer.id} {offer.title}: {res.score:.1f}  [{lang}]")
+                print(f"  -> #{offer.id} {offer.title}: match {res.score:.1f}, ATS {ats_offer.score_ats}  [{lang}]")
                 if not args.quiet:
                     print("    company:\n" + _wrap(company))
                     print("    student:\n" + _wrap(student))
