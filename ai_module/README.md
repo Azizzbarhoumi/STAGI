@@ -27,6 +27,10 @@ pip install -r requirements.txt
 
 ## Environment variables
 
+Put your keys in `ai_module/.env` (git-ignored; `.env.example` lists every option). It is
+loaded at startup by `app/config.py`. A variable already set in the shell or system
+environment wins over the file, so `$env:AI_MODE="replay"` still works for one command.
+
 | Variable | Default | Meaning |
 |---|---|---|
 | `MISTRAL_API_KEY` | (empty) | Mistral API key (embeddings, and chat when the chat provider is Mistral). Not needed in `replay` mode. |

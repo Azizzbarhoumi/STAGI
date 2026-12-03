@@ -1,6 +1,10 @@
 """Shared fixtures: an offline fake provider; no test ever touches the network."""
 from __future__ import annotations
 
+import os
+
+os.environ["AI_DOTENV"] = "0"  # never read the developer's .env during tests
+
 import hashlib
 import json
 import math
@@ -52,6 +56,8 @@ def _bow(text: str, dim: int = 256) -> list[float]:
 def offline_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """No API key and a throw-away cache: a stray real call fails instead of hitting the network."""
     monkeypatch.setenv("MISTRAL_API_KEY", "")
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv("AI_CHAT_PROVIDER", "mistral")
     monkeypatch.setenv("AI_MODE", "live")
     monkeypatch.setenv("AI_CACHE_DIR", str(tmp_path / "cache"))
 

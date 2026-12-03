@@ -11,6 +11,29 @@ from pathlib import Path
 
 MODULE_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = MODULE_ROOT / "data"
+DOTENV_PATH = MODULE_ROOT / ".env"
+
+
+def load_dotenv(path: Path = DOTENV_PATH) -> None:
+    """Load KEY=value lines from ``ai_module/.env`` into the environment.
+
+    Variables already set in the environment win over the file. Set AI_DOTENV=0 to skip
+    (the test suite does, so a local .env never changes test results).
+    """
+    if os.getenv("AI_DOTENV", "1") == "0" or not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.removeprefix("export ").strip()
+        value = value.split(" #", 1)[0].strip().strip('"').strip("'")
+        if key and value and key not in os.environ:
+            os.environ[key] = value
+
+
+load_dotenv()
 
 # Defaults verified against the Mistral API (GET /v1/models + test calls) on 2026-12-03.
 # "ministral-14b-latest" resolves to "ministral-14b-2512" (Ministral 3 14B Instruct) and
