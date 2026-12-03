@@ -1,106 +1,243 @@
-"""ATS analysis of a CV on its own (no offer): one structured LLM call.
+"""Simulated ATS analysis: parse the PDF like an ATS, then match it against an offer.
 
-The model scores five criteria (0-20 each) against explicit anchors. Facts that code can
-measure (contact details, standard headings, quantified bullets, filler words, keywords,
-length; see ats_checks.py) cap each criterion, so the score cannot be generous about them.
-The code adds the capped criteria up into score_ats.
+Offer mode (an offer is given): parsing 30 + keyword match 50 + content 20.
+Generic mode (no offer):         parsing 40 + structure/completeness 30 + content 30.
+All points and penalties come from ``config/ats_weights.yaml``; the total is always computed
+here from the subscores, never by the LLM. See ``app/ats_engine/`` for each block.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import datetime, timezone
 
-from app.ats_checks import describe_caps, measure
-from app.providers.base import LLMProvider, call_structured
-from app.schemas import ATSCriteria, ATSLLMOutput, ATSReport
+from app.ats_engine import texts
+from app.ats_engine.content import ContentStats, content_stats
+from app.ats_engine.keywords import KeywordResult, keyword_points, match_offer, stuffing, stuffing_penalty
+from app.ats_engine.layout import Layout, parse_layout
+from app.ats_engine.llm import judge_content, near_misses
+from app.ats_engine.weights import load_weights
+from app.providers.base import LLMProvider
+from app.schemas import ATSReport, Issue, Offer, ParsedView
+from app.skills import match_skills
 
-_LANG_NAME = {"fr": "French", "en": "English"}
-
-_SYSTEM = """You are a strict recruiter who evaluates how well a CV will be parsed by an
-Applicant Tracking System (ATS) and how convincing it is for a recruiter who skims it.
-
-An ATS-friendly CV has:
-- clear sections with standard headings (Summary/Profil, Education/Formation,
-  Experience/Expérience, Projects/Projets, Skills/Compétences, Languages/Langues);
-- full contact details at the top (email, phone, city, LinkedIn or GitHub);
-- bullet points that start with an action verb and show a measurable result
-  (a number, %, duration, volume, users, accuracy...);
-- no tables, columns, images or icons hiding text;
-- consistent, complete dates (month and year, the same format everywhere);
-- relevant technical keywords for the targeted role, in their standard spelling.
-
-Score each criterion from 0 to 20 with these anchors. Pick the LOWER band when in doubt.
-
-structure  18-20 every standard section present with a standard heading, logical order
-           12-15 one section missing or one non-standard heading
-            6-11 several non-standard headings ("Ce que j'ai fait", "Divers", "Outils") or
-                 experience and projects mixed together
-            0-5  no recognisable sections
-clarte     18-20 concise bullets, every date has month and year in one format
-           12-15 a few long sentences or one date format inconsistency
-            6-11 vague or generic wording ("motivé", "dynamique", "différentes tâches"),
-                 several incomplete or inconsistent dates ("Summer 2024", "2021-2024", "...")
-            0-5  hard to read
-mots_cles  18-20 many precise, standard keywords for the target role, each backed by use
-           12-15 relevant keywords but listed without context, or few of them
-            6-11 few relevant keywords, or generic tools (Word) mixed with technical ones
-            0-5  almost no technical keyword
-impact     18-20 most experience/project bullets contain a quantified result
-           12-15 about half of the bullets are quantified
-            6-11 one or two numbers in the whole CV, most bullets describe duties
-            0-5  no quantified result; vague verbs ("participation", "aide", "travail sur")
-completude 18-20 contact with phone + LinkedIn/GitHub, education with dates, experience or
-                 internship, projects, skills, languages with levels
-           12-15 one of these missing (for example no phone, no links, languages without level)
-            6-11 two or three missing
-            0-5  most missing
-
-Calibration: be as strict as a real ATS checker. Typical student CVs total 35 to 60, a
-strong student CV 65 to 75. 80 or more is exceptional: several experiences, nearly every
-bullet quantified, full contact with links, 400+ words of relevant content.
-The "Measured facts" given with the CV were computed by code: they are true, rely on them.
-
-Rules:
-- Use ONLY information present in the CV text. Never invent experience, skills or facts.
-- points_forts: 2 to 4 concrete strengths of this CV.
-- competences_manquantes: 0 to 5 skills or keywords that are expected for the profile the CV
-  targets but are absent or not evidenced (do not list skills the CV already shows).
-- suggestions: at most 5 specific, actionable changes that name the section or bullet of this
-  CV they apply to, ordered by impact on the score. No generic advice. Judge headings in
-  the CV's own language and never ask to translate the CV. Never suggest writing a skill or
-  result the CV does not show; missing skills belong in competences_manquantes.
-- Write every text field in {language}.
-- Answer with a single JSON object, nothing else:
-  {{"criteres": {{"structure": <0-20>, "clarte": <0-20>, "mots_cles": <0-20>, "impact": <0-20>,
-  "completude": <0-20>}}, "points_forts": [..], "competences_manquantes": [..], "suggestions": [..]}}
-"""
+_CORE = ("profile", "education", "experience_or_projects", "skills", "languages")
 
 
-def analyse_cv(text: str, lang: str = "fr", provider: LLMProvider | None = None) -> ATSReport:
-    """Score the CV for ATS-friendliness and return strengths, gaps and suggestions.
-
-    Raises:
-        LLMOutputError: if the model returns invalid JSON twice.
-    """
-    if lang not in _LANG_NAME:
+def analyse_cv(pdf_bytes: bytes, offer: Offer | None = None, lang: str = "fr",
+               provider: LLMProvider | None = None) -> ATSReport:
+    """Simulate how an ATS would read this CV (and rank it for ``offer`` if given)."""
+    if lang not in ("fr", "en"):
         raise ValueError("lang must be 'fr' or 'en'")
-    if provider is None:
+    w = load_weights()
+    pcfg = w["parsing"]
+    layout = parse_layout(pdf_bytes, pcfg["min_text_chars"], pcfg["header_footer_band"], pcfg["max_pages_ok"])
+    mode = "offer" if offer is not None else "generic"
+    blocks = w["offer_mode" if offer else "generic_mode"]["blocks"]
+    if provider is None and layout.has_text_layer:
         from app.providers import get_provider
 
         provider = get_provider()
-    system = _SYSTEM.format(language=_LANG_NAME[lang])
-    facts = measure(text)
-    user = (
-        f"Measured facts:\n{facts.as_prompt()}\n\n"
-        f"CV text (extracted from PDF):\n<<<\n{text[:12000]}\n>>>"
-    )
-    out = call_structured(provider, system, user, ATSLLMOutput)
-    scores = out.criteres.model_dump()
-    applied = {k: facts.caps[k] for k, v in scores.items() if k in facts.caps and facts.caps[k] < v}
-    criteres = ATSCriteria(**(scores | applied))
+
+    notes: list[str] = []
+    issues = _issues(layout, blocks["parsing"], pcfg, lang)
+    subscores = {"parsing": max(0.0, blocks["parsing"] - sum(i.penalty for i in issues))}
+    candidates: list[tuple[float, str]] = [(i.penalty, i.fix) for i in issues if i.penalty > 0]
+
+    kw: KeywordResult | None = None
+    near: list[str] = []
+    if offer is not None:
+        kw = match_offer(layout, offer, w)
+        subscores["keywords"] = keyword_points(kw, w["offer_mode"]["keywords"], blocks["keywords"],
+                                               len(offer.required_skills), w["stuffing"])
+        if layout.has_text_layer and kw.missing:
+            near, note = near_misses(provider, layout.text, kw.missing)
+            if note:
+                notes.append(texts.NOTES[lang][note])
+        candidates += _keyword_suggestions(kw, offer, near, w, lang)
+    else:
+        kw = KeywordResult()
+        stuffing(layout, kw, w["stuffing"]["max_repeats"])
+        subscores["structure"], extra = _structure(layout, kw, blocks["structure"], w, lang)
+        candidates += extra
+
+    stats = content_stats(layout, w["content"])
+    subscores["content"], extra = _content(layout, stats, blocks["content"], w, provider, notes, lang)
+    candidates += extra
+
+    total = sum(subscores.values())
+    if not layout.has_text_layer:
+        cap = pcfg["scanned_total_cap"]
+        total = min(total, cap)
+        notes.append(texts.NOTES[lang]["scanned_cap"].format(cap=cap))
+
+    suggestions = [msg for _, msg in sorted(candidates, key=lambda c: -c[0])]
     return ATSReport(
-        score_ats=criteres.total(),
-        criteres=criteres,
-        controles=describe_caps(facts, applied, lang),
-        date_analyse=date.today(),
-        **out.model_dump(exclude={"criteres"}),
+        score_ats=int(round(max(0.0, min(100.0, total)))),
+        mode=mode,
+        subscores={k: round(v, 1) for k, v in subscores.items()},
+        max_points={k: float(v) for k, v in blocks.items()},
+        parsing_issues=issues,
+        keyword_hits=kw.hits if offer else [],
+        missing_keywords=kw.missing if offer else [],
+        near_misses=near,
+        ats_view=_view(layout),
+        points_forts=_strengths(layout, issues, kw if offer else None, offer, stats, lang),
+        suggestions=list(dict.fromkeys(suggestions))[:5],
+        notes=notes,
+        date_analyse=datetime.now(timezone.utc),
     )
+
+
+# ---- block 1 ------------------------------------------------------------------------------------
+def _issues(layout: Layout, block: float, pcfg: dict, lang: str) -> list[Issue]:
+    pen = pcfg["penalties"]
+    names = texts.SECTION_NAMES[lang]
+    out: list[Issue] = []
+    heading_budget = pen["nonstandard_heading_max"]
+    for spec in layout.issues:
+        frac = pen.get(spec.key, 0.0)
+        if spec.key == "nonstandard_heading":
+            frac = min(frac, heading_budget)
+            heading_budget -= frac
+        if spec.key == "undated_entries":
+            frac = pen["undated_entries"] * spec.params["share"]
+        params = dict(spec.params)
+        params["hint_name"] = names.get(params.get("hint") or "", " / ".join(
+            names[k] for k in ("education", "experience", "projects", "skills")))
+        params["section_name"] = names.get(params.get("section", ""), params.get("section", ""))
+        msg, fix = texts.ISSUES[lang][spec.key]
+        out.append(Issue(severity=spec.severity, category=spec.category, message=msg.format(**params),
+                         fix=fix.format(**params), penalty=round(frac * block, 2)))
+    return out
+
+
+# ---- block 2 (offer mode) ----------------------------------------------------------------------
+def _keyword_suggestions(kw: KeywordResult, offer: Offer, near: list[str], w: dict,
+                         lang: str) -> list[tuple[float, str]]:
+    cfg = w["offer_mode"]["keywords"]
+    t = texts.SUGGESTIONS[lang]
+    n = max(1, len(offer.required_skills))
+    per_skill = (cfg["hard_skills"] + cfg["evidence"]) / n
+    out = []
+    for skill in kw.missing:
+        key = "near_miss" if skill in near else "missing_skill"
+        # a near miss is the cheapest fix, so it ranks a little higher
+        out.append((per_skill * (1.1 if key == "near_miss" else 1.0), t[key].format(skill=skill)))
+    listed_only = [h.skill for h in kw.hits if not h.in_context]
+    if listed_only:
+        gain = cfg["evidence"] / n * (1 - cfg["evidence_partial"]) * len(listed_only)
+        out.append((gain, t["evidence"].format(skills=", ".join(listed_only))))
+    if kw.title_share < 1:
+        out.append((cfg["title_relevance"] * (1 - kw.title_share), t["title"].format(title=offer.title)))
+    if kw.edu_lang_missing:
+        out.append((cfg["education_languages"] * (1 - kw.edu_lang_share),
+                    t["edu_lang"].format(items=", ".join(kw.edu_lang_missing))))
+    pen = stuffing_penalty(kw, w["stuffing"])
+    if pen:
+        out.append((pen, t["stuffing"].format(skills=", ".join(kw.stuffed) or "Compétences")))
+    return out
+
+
+# ---- block 2 (generic mode) --------------------------------------------------------------------
+def _structure(layout: Layout, kw: KeywordResult, block: float, w: dict,
+               lang: str) -> tuple[float, list[tuple[float, str]]]:
+    c = w["generic_mode"]["structure"]
+    t = texts.SUGGESTIONS[lang]
+    found = {canon for _, canon in layout.headings if canon}
+    has = {"profile": "profile" in found, "education": "education" in found,
+           "experience_or_projects": bool({"experience", "projects"} & found),
+           "skills": "skills" in found, "languages": "languages" in found}
+    entries = [e for s in ("education", "experience") for e in layout.entries.get(s, [])]
+    from app.ats_engine.layout import has_date
+
+    dated = sum(has_date(e) for e in entries) / len(entries) if entries else 0.0
+    n_skills = len(match_skills(layout.text))
+    words = len(layout.text.split())
+    parts = {
+        "sections": c["sections"] * sum(has.values()) / len(has),
+        "email": c["email"] * bool(layout.email),
+        "phone": c["phone"] * bool(layout.phone),
+        "dated": c["dated_entries"] * dated,
+        "skills": c["skills"] * min(1.0, n_skills / c["skills_target"]),
+        "length": c["length"] * min(1.0, words / c["words_target"]),
+    }
+    score = sum(parts.values()) * block / 30.0 - stuffing_penalty(kw, w["stuffing"])
+    out = []
+    if parts["skills"] < c["skills"]:
+        out.append((c["skills"] - parts["skills"], t["skills_count"].format(n=n_skills)))
+    if parts["length"] < c["length"] and layout.has_text_layer:
+        out.append((c["length"] - parts["length"], t["length"].format(words=words)))
+    pen = stuffing_penalty(kw, w["stuffing"])
+    if pen:
+        out.append((pen, t["stuffing"].format(skills=", ".join(kw.stuffed) or "-")))
+    return max(0.0, min(block, score)), out
+
+
+# ---- block 3 ---------------------------------------------------------------------------------
+def _content(layout: Layout, stats: ContentStats, block: float, w: dict, provider: LLMProvider | None,
+             notes: list[str], lang: str) -> tuple[float, list[tuple[float, str]]]:
+    cfg = w["content"]
+    share = stats.score
+    if cfg.get("use_llm", True) and layout.bullets and provider is not None:
+        judgment, note = judge_content(provider, [b for _, b in layout.bullets])
+        if judgment is not None:
+            llm = (judgment.clarity + judgment.impact) / 20.0
+            share = cfg["heuristic_weight"] * stats.score + cfg["llm_weight"] * llm
+        elif note:
+            notes.append(texts.NOTES[lang][note])
+    t = texts.SUGGESTIONS[lang]
+    h = cfg["heuristics"]
+    weight = cfg["heuristic_weight"] if cfg.get("use_llm", True) else 1.0
+    out = []
+    if stats.bullets:
+        n_q = stats.bullets - round(stats.quantified_share * stats.bullets)
+        if n_q:
+            out.append((block * weight * h["quantified"] * (1 - stats.quantified_share),
+                        t["quantify"].format(n=n_q, total=stats.bullets)))
+        n_a = stats.bullets - round(stats.action_share * stats.bullets)
+        if n_a:
+            out.append((block * weight * h["action_verbs"] * (1 - stats.action_share),
+                        t["action"].format(n=n_a, total=stats.bullets)))
+    return block * share, out
+
+
+# ---- report helpers -----------------------------------------------------------------------------
+def _view(layout: Layout) -> ParsedView:
+    return ParsedView(
+        name=layout.name,
+        email=layout.email,
+        phone=layout.phone,
+        sections_found=[c for _, c in layout.headings if c],
+        education_entries=layout.entries.get("education", []),
+        experience_count=len(layout.entries.get("experience", [])),
+        project_count=len(layout.entries.get("projects", [])),
+        skills=match_skills(layout.text) if layout.has_text_layer else [],
+        pages=layout.pages,
+        columns=layout.columns,
+        text_chars=layout.chars,
+    )
+
+
+def _strengths(layout: Layout, issues: list[Issue], kw: KeywordResult | None, offer: Offer | None,
+               stats: ContentStats, lang: str) -> list[str]:
+    s = texts.STRENGTHS[lang]
+    names = texts.SECTION_NAMES[lang]
+    out = []
+    if layout.has_text_layer and not any(i.severity in ("critical", "warning") for i in issues):
+        out.append(s["clean_parse"])
+    found = [c for _, c in layout.headings if c]
+    if {"education", "skills"} <= set(found) and ({"experience", "projects"} & set(found)) \
+            and not any(i.category == "headings" for i in issues):
+        out.append(s["all_sections"].format(sections=", ".join(names[c] for c in found)))
+    if kw is not None and offer is not None and offer.required_skills and kw.hits:
+        if len(kw.hits) / len(offer.required_skills) >= 0.6:
+            out.append(s["keywords"].format(k=len(kw.hits), n=len(offer.required_skills),
+                                            skills=", ".join(h.skill for h in kw.hits)))
+        in_ctx = sum(h.in_context for h in kw.hits)
+        if in_ctx >= 2:
+            out.append(s["evidence"].format(k=in_ctx))
+    q = round(stats.quantified_share * stats.bullets)
+    if q >= 2:
+        out.append(s["quantified"].format(q=q, n=stats.bullets))
+    if layout.email and layout.phone:
+        out.append(s["contact"])
+    return out[:4]
