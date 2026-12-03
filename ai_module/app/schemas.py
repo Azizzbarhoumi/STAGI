@@ -1,10 +1,10 @@
 """All Pydantic models of the AI module (API payloads and LLM outputs)."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 Lang = Literal["fr", "en"]
 
@@ -16,6 +16,10 @@ class ExtractedCV(BaseModel):
     n_pages: int
     format_valid: bool
     reason_if_invalid: str | None = None
+    # "unreadable" / "encrypted": the file cannot be used at all (API 422).
+    # "no_text": the PDF opens but has (almost) no text layer, e.g. a scan: the ATS
+    # analysis still runs and reports it.
+    error_kind: Literal["unreadable", "encrypted", "no_text"] | None = None
 
 
 class Offer(BaseModel):
@@ -27,45 +31,79 @@ class Offer(BaseModel):
     duration_months: int = Field(ge=0)
     city: str
     required_skills: list[str] = Field(default_factory=list)
+    nice_to_have_skills: list[str] = Field(default_factory=list)
+    required_education_level: str | None = None
+    required_languages: list[str] = Field(default_factory=list)
 
 
-class ATSCriteria(BaseModel):
-    """Rubric sub-scores, 0-20 each; their sum is the ATS score."""
+class Issue(BaseModel):
+    """One problem an ATS parser would have with the CV."""
 
-    structure: int = Field(ge=0, le=20)
-    clarte: int = Field(ge=0, le=20)
-    mots_cles: int = Field(ge=0, le=20)
-    impact: int = Field(ge=0, le=20)
-    completude: int = Field(ge=0, le=20)
-
-    def total(self) -> int:
-        return self.structure + self.clarte + self.mots_cles + self.impact + self.completude
+    severity: Literal["critical", "warning", "info"]
+    category: str  # layout, tables, graphics, header_footer, headings, dates, contact, symbols, length, text_layer
+    message: str
+    fix: str
+    penalty: float = 0.0  # points lost in the parsing block
 
 
-class ATSLLMOutput(BaseModel):
-    """What the LLM must return for the ATS analysis (total and date are computed by code)."""
+class KeywordHit(BaseModel):
+    """A skill of the offer found literally in the CV."""
 
-    criteres: ATSCriteria
-    points_forts: list[str]
-    competences_manquantes: list[str]
-    suggestions: list[str] = Field(min_length=1)
+    skill: str
+    count: int
+    in_context: bool  # appears in a project or experience section
 
-    @field_validator("suggestions")
-    @classmethod
-    def _at_most_five(cls, v: list[str]) -> list[str]:
-        return [s for s in v if s.strip()][:5]
+
+class ParsedView(BaseModel):
+    """What a simulated ATS parser understood from the file."""
+
+    name: str | None = None
+    email: str | None = None
+    phone: str | None = None
+    sections_found: list[str] = Field(default_factory=list)
+    education_entries: list[str] = Field(default_factory=list)
+    experience_count: int = 0
+    project_count: int = 0
+    skills: list[str] = Field(default_factory=list)
+    pages: int = 0
+    columns: int = 1
+    text_chars: int = 0
 
 
 class ATSReport(BaseModel):
-    """ATS analysis of a CV on its own. ``score_ats`` is the sum of ``criteres``."""
+    """Simulated ATS report: parsing + keyword match (offer mode) or general quality."""
 
     score_ats: int = Field(ge=0, le=100)
-    criteres: ATSCriteria
+    mode: Literal["offer", "generic"]
+    subscores: dict[str, float]
+    max_points: dict[str, float]
+    parsing_issues: list[Issue]
+    keyword_hits: list[KeywordHit] = Field(default_factory=list)
+    missing_keywords: list[str] = Field(default_factory=list)
+    near_misses: list[str] = Field(default_factory=list)
+    ats_view: ParsedView
     points_forts: list[str]
-    competences_manquantes: list[str]
     suggestions: list[str]
-    controles: list[str] = Field(default_factory=list)  # code-measured caps that lowered a criterion
-    date_analyse: date
+    notes: list[str] = Field(default_factory=list)  # e.g. LLM step skipped in replay mode
+    date_analyse: datetime
+
+
+class NearMiss(BaseModel):
+    skill: str
+    evidence: str = ""
+
+
+class NearMissLLMOutput(BaseModel):
+    """Skills the CV expresses in other words (LLM, not counted in the score)."""
+
+    near_misses: list[NearMiss] = Field(default_factory=list)
+
+
+class ContentJudgment(BaseModel):
+    """Optional LLM judgment of the bullets' content quality."""
+
+    clarity: int = Field(ge=0, le=10)
+    impact: int = Field(ge=0, le=10)
 
 
 class SkillEvidence(BaseModel):
@@ -99,7 +137,7 @@ class MatchResult(BaseModel):
 
 
 # ---- API payloads -----------------------------------------------------------
-class CVAnalysisResponse(BaseModel):
+class CVAnalysisResponse(BaseModel):  # noqa: D101
     text: str
     skills: list[str]
     analysis: ATSReport
@@ -136,3 +174,4 @@ class HealthResponse(BaseModel):
     embed_model: str
     api_key_set: bool
     cache_entries: int
+    ats_weights_hash: str
