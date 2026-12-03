@@ -67,7 +67,9 @@ _SYSTEM = (
     "names that skill explicitly, possibly with a different spelling, abbreviation, translation "
     "or a specific tool of that category (for example 'YOLO' does not prove TensorFlow, but "
     "'convolutional neural network' proves Deep learning). Do not infer skills from related "
-    "tools or from the field of study. For each label, copy the exact CV excerpt (3 to 12 words) "
+    "tools, from the hardware used or from the field of study. Be conservative: when the excerpt "
+    "does not name the skill itself or a product that unambiguously belongs to it, leave the "
+    "label out. For each label, copy the exact CV excerpt (3 to 12 words) "
     "that proves it. Never return a label that is not in the list. "
     'Answer with JSON only: {"skills": [{"label": "<label from the list>", '
     '"evidence": "<exact excerpt from the CV>"}]} (an empty list if none).'
