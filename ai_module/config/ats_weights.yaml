@@ -38,15 +38,15 @@ parsing:
   penalties:                   # fraction of the parsing block lost per issue
     no_text_layer: 1.0
     multi_column: 0.35
-    table: 0.25
-    graphics: 0.15             # skill bars / many drawn shapes
+    table: 0.35                # same as multi_column: both scramble the reading order
+    graphics: 0.25             # skill bars / many drawn shapes
     icons: 0.05                # several small images
-    contact_in_header_footer: 0.20
-    missing_email: 0.20
-    missing_phone: 0.05
-    nonstandard_heading: 0.08  # per heading...
-    nonstandard_heading_max: 0.32
-    missing_core_section: 0.06 # per missing core section (education, experience/projects, skills)
+    contact_in_header_footer: 0.35  # = missing email for an ATS that skips headers
+    missing_email: 0.35
+    missing_phone: 0.10
+    nonstandard_heading: 0.05  # per heading...
+    nonstandard_heading_max: 0.20
+    missing_core_section: 0.04 # per missing core section (education, experience/projects, skills)
     undated_entries: 0.20      # times the share of education/experience entries without a date
     unusual_symbols: 0.03
     too_long: 0.10             # more than 2 pages
