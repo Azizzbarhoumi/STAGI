@@ -1,0 +1,484 @@
+[
+ {
+  "label": "Python",
+  "aliases": [
+   "python3"
+  ],
+  "domain": "language"
+ },
+ {
+  "label": "Java",
+  "aliases": [],
+  "domain": "language"
+ },
+ {
+  "label": "C",
+  "aliases": [
+   "langage C"
+  ],
+  "domain": "language"
+ },
+ {
+  "label": "C++",
+  "aliases": [
+   "cpp"
+  ],
+  "domain": "language"
+ },
+ {
+  "label": "JavaScript",
+  "aliases": [
+   "JS",
+   "ECMAScript"
+  ],
+  "domain": "language"
+ },
+ {
+  "label": "TypeScript",
+  "aliases": [],
+  "domain": "language"
+ },
+ {
+  "label": "SQL",
+  "aliases": [
+   "requêtes SQL",
+   "SQL queries"
+  ],
+  "domain": "language"
+ },
+ {
+  "label": "MATLAB",
+  "aliases": [
+   "Simulink"
+  ],
+  "domain": "language"
+ },
+ {
+  "label": "Machine learning",
+  "aliases": [
+   "ML",
+   "apprentissage automatique",
+   "machine-learning",
+   "apprentissage statistique"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "Deep learning",
+  "aliases": [
+   "apprentissage profond",
+   "deep-learning",
+   "réseaux de neurones",
+   "neural networks",
+   "neural network",
+   "CNN",
+   "CNNs"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "Computer vision",
+  "aliases": [
+   "vision par ordinateur",
+   "vision artificielle",
+   "computer-vision"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "NLP",
+  "aliases": [
+   "natural language processing",
+   "traitement automatique du langage",
+   "traitement du langage naturel",
+   "TALN"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "LLM",
+  "aliases": [
+   "LLMs",
+   "large language model",
+   "large language models",
+   "grands modèles de langage",
+   "grand modèle de langage"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "RAG",
+  "aliases": [
+   "retrieval-augmented generation",
+   "retrieval augmented generation",
+   "génération augmentée par récupération"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "Generative AI",
+  "aliases": [
+   "IA générative",
+   "GenAI",
+   "generative artificial intelligence",
+   "intelligence artificielle générative"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "Scikit-learn",
+  "aliases": [
+   "sklearn",
+   "scikit learn"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "PyTorch",
+  "aliases": [
+   "torch"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "TensorFlow",
+  "aliases": [],
+  "domain": "ai"
+ },
+ {
+  "label": "Keras",
+  "aliases": [],
+  "domain": "ai"
+ },
+ {
+  "label": "OpenCV",
+  "aliases": [
+   "cv2"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "LangChain",
+  "aliases": [],
+  "domain": "ai"
+ },
+ {
+  "label": "Hugging Face",
+  "aliases": [
+   "HuggingFace",
+   "Hugging Face Transformers"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "Vector databases",
+  "aliases": [
+   "vector database",
+   "vector store",
+   "vector stores",
+   "base de données vectorielle",
+   "bases de données vectorielles",
+   "base vectorielle",
+   "FAISS",
+   "ChromaDB",
+   "Chroma",
+   "Pinecone",
+   "Qdrant",
+   "pgvector",
+   "Milvus"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "Time series",
+  "aliases": [
+   "séries temporelles",
+   "série temporelle",
+   "time-series",
+   "time series forecasting"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "Prompt engineering",
+  "aliases": [
+   "prompting",
+   "ingénierie de prompts"
+  ],
+  "domain": "ai"
+ },
+ {
+  "label": "Statistics",
+  "aliases": [
+   "statistiques",
+   "statistique",
+   "statistical analysis"
+  ],
+  "domain": "data"
+ },
+ {
+  "label": "Pandas",
+  "aliases": [],
+  "domain": "data"
+ },
+ {
+  "label": "NumPy",
+  "aliases": [],
+  "domain": "data"
+ },
+ {
+  "label": "Data visualization",
+  "aliases": [
+   "data visualisation",
+   "dataviz",
+   "data viz",
+   "visualisation de données",
+   "visualisation des données"
+  ],
+  "domain": "data"
+ },
+ {
+  "label": "Power BI",
+  "aliases": [
+   "PowerBI",
+   "Power-BI"
+  ],
+  "domain": "data"
+ },
+ {
+  "label": "Tableau",
+  "aliases": [
+   "Tableau Software",
+   "Tableau Desktop",
+   "Tableau Public"
+  ],
+  "domain": "data",
+  "match_label": false
+ },
+ {
+  "label": "Excel",
+  "aliases": [
+   "Microsoft Excel",
+   "MS Excel"
+  ],
+  "domain": "data"
+ },
+ {
+  "label": "ETL",
+  "aliases": [
+   "extract transform load",
+   "extract, transform, load"
+  ],
+  "domain": "data"
+ },
+ {
+  "label": "Airflow",
+  "aliases": [
+   "Apache Airflow"
+  ],
+  "domain": "data"
+ },
+ {
+  "label": "Spark",
+  "aliases": [
+   "Apache Spark",
+   "PySpark"
+  ],
+  "domain": "data",
+  "case_sensitive": true
+ },
+ {
+  "label": "Data analysis",
+  "aliases": [
+   "analyse de données",
+   "analyse des données",
+   "data analytics"
+  ],
+  "domain": "data"
+ },
+ {
+  "label": "PostgreSQL",
+  "aliases": [
+   "Postgres"
+  ],
+  "domain": "data"
+ },
+ {
+  "label": "MySQL",
+  "aliases": [],
+  "domain": "data"
+ },
+ {
+  "label": "MongoDB",
+  "aliases": [
+   "Mongo"
+  ],
+  "domain": "data"
+ },
+ {
+  "label": "React",
+  "aliases": [
+   "React.js",
+   "ReactJS"
+  ],
+  "domain": "web",
+  "case_sensitive": true
+ },
+ {
+  "label": "Node.js",
+  "aliases": [
+   "NodeJS",
+   "Node JS"
+  ],
+  "domain": "web"
+ },
+ {
+  "label": "Next.js",
+  "aliases": [
+   "NextJS"
+  ],
+  "domain": "web"
+ },
+ {
+  "label": "HTML",
+  "aliases": [
+   "HTML5"
+  ],
+  "domain": "web"
+ },
+ {
+  "label": "CSS",
+  "aliases": [
+   "CSS3",
+   "Tailwind",
+   "TailwindCSS"
+  ],
+  "domain": "web"
+ },
+ {
+  "label": "REST APIs",
+  "aliases": [
+   "REST API",
+   "RESTful",
+   "API REST",
+   "APIs REST",
+   "API RESTful"
+  ],
+  "domain": "web"
+ },
+ {
+  "label": "FastAPI",
+  "aliases": [],
+  "domain": "web"
+ },
+ {
+  "label": "Django",
+  "aliases": [],
+  "domain": "web"
+ },
+ {
+  "label": "Flask",
+  "aliases": [],
+  "domain": "web"
+ },
+ {
+  "label": "UML",
+  "aliases": [],
+  "domain": "software"
+ },
+ {
+  "label": "Docker",
+  "aliases": [
+   "docker-compose",
+   "Docker Compose"
+  ],
+  "domain": "devops"
+ },
+ {
+  "label": "Kubernetes",
+  "aliases": [
+   "K8s"
+  ],
+  "domain": "devops"
+ },
+ {
+  "label": "Git",
+  "aliases": [
+   "GitHub",
+   "GitLab"
+  ],
+  "domain": "devops"
+ },
+ {
+  "label": "Linux",
+  "aliases": [
+   "Ubuntu"
+  ],
+  "domain": "devops"
+ },
+ {
+  "label": "CI/CD",
+  "aliases": [
+   "CI CD",
+   "continuous integration",
+   "intégration continue",
+   "GitHub Actions"
+  ],
+  "domain": "devops"
+ },
+ {
+  "label": "AWS",
+  "aliases": [
+   "Amazon Web Services"
+  ],
+  "domain": "devops"
+ },
+ {
+  "label": "Embedded systems",
+  "aliases": [
+   "systèmes embarqués",
+   "système embarqué",
+   "embedded system",
+   "informatique embarquée",
+   "embedded software",
+   "logiciel embarqué"
+  ],
+  "domain": "embedded"
+ },
+ {
+  "label": "RTOS",
+  "aliases": [
+   "FreeRTOS",
+   "real-time operating system",
+   "Zephyr"
+  ],
+  "domain": "embedded"
+ },
+ {
+  "label": "Microcontrollers",
+  "aliases": [
+   "microcontrôleurs",
+   "microcontrôleur",
+   "microcontroller",
+   "MCU",
+   "STM32",
+   "ESP32",
+   "PIC"
+  ],
+  "domain": "embedded"
+ },
+ {
+  "label": "Arduino",
+  "aliases": [],
+  "domain": "embedded"
+ },
+ {
+  "label": "IoT",
+  "aliases": [
+   "Internet of Things",
+   "Internet des objets",
+   "objets connectés"
+  ],
+  "domain": "embedded"
+ }
+]
