@@ -29,8 +29,12 @@ pip install -r requirements.txt
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `MISTRAL_API_KEY` | (empty) | Mistral API key. Not needed in `replay` mode. |
+| `MISTRAL_API_KEY` | (empty) | Mistral API key (embeddings, and chat when the chat provider is Mistral). Not needed in `replay` mode. |
 | `AI_MODE` | `live` | `live`, `record` or `replay` (see below). |
+| `AI_CHAT_PROVIDER` | `mistral` | `mistral` or `groq`: who answers the chat calls. Embeddings always use Mistral. |
+| `GROQ_API_KEY` | (empty) | Groq API key, needed when `AI_CHAT_PROVIDER=groq`. |
+| `GROQ_CHAT_MODEL` | `openai/gpt-oss-120b` | Groq chat model (a production model on Groq's model list). |
+| `GROQ_REASONING_EFFORT` | `low` | Sent to gpt-oss models only. |
 | `MISTRAL_CHAT_MODEL` | `ministral-14b-2512` | Chat model (JSON mode). |
 | `MISTRAL_EMBED_MODEL` | `mistral-embed-2312` | Embedding model. |
 | `AI_CACHE_DIR` | `ai_module/cache` | Disk cache folder. |
@@ -47,6 +51,25 @@ key, and `mistral-large-latest` is not in that key's tier. The default is theref
 `ministral-14b-2512` (Ministral 3 14B, what `ministral-14b-latest` points to), the strongest
 chat model the key can call. On a higher tier set `MISTRAL_CHAT_MODEL=mistral-small-latest`
 and re-record the cache. Versions are pinned so cache keys do not change silently.
+
+**Using Groq for chat.** Groq is faster and its free tier allows far more requests per minute
+than the current Mistral key. Groq has no embedding model, so embeddings (and therefore the
+matching scores and their calibration) stay on Mistral; only skills pass 2, the ATS analysis
+and the explanations move to Groq.
+
+```powershell
+$env:AI_CHAT_PROVIDER="groq"
+$env:GROQ_API_KEY="gsk_..."
+python scripts/evaluate.py --ats      # check rankings and ATS scores with the new model
+python scripts/demo.py --top 8 --quiet
+```
+
+The cache is keyed by model, so Groq answers are stored next to the Mistral ones. For a
+replay demo, keep `AI_CHAT_PROVIDER` set to the provider you recorded with.
+
+**Adding another provider.** Implement `chat_json(messages) -> str` and
+`embed(texts) -> list[list[float]]` from `providers/base.py` (see `providers/groq.py`, about
+50 lines) and select it in `providers/__init__.py:get_provider()`.
 
 ## Run the API
 
@@ -109,9 +132,11 @@ Every chat and embedding call goes through `providers/cache.py`. The key is
 | `record` | Always call Mistral and overwrite the cache entry (refresh). |
 | `replay` | Cache only. Never touches the network. A miss raises `CacheMissError` (HTTP 503) naming the missing entry. |
 
-The committed `cache/` already holds every call made by the full demo on the test data:
-skills and ATS (fr and en) for the 3 CVs, all 24 CV × offer matches, company and student
-explanations in French for all 24 pairs, and in English for each CV's best offer.
+The committed `cache/` already holds every call made by the full demo on the test data,
+recorded with the default Mistral models (`AI_CHAT_PROVIDER=mistral`): skills and ATS (fr and
+en) for the 3 CVs, all 24 CV × offer matches, company and student explanations in French for
+all 24 pairs, and in English for each CV's best offer. Replay of all of it was checked with
+`MISTRAL_API_KEY` unset.
 
 ```bash
 # Re-record everything (needs MISTRAL_API_KEY, about 2 requests/minute on the current tier)
@@ -189,4 +214,33 @@ then replay, replay miss, live reuse) and the endpoints.
 
 ## Evaluation results
 
-(filled in below after the recorded run)
+Run of 3 Dec 2026 (`ministral-14b-2512` + `mistral-embed-2312`, weights 0.6 / 0.4, cosine
+band [0.65, 0.85]); reproduced identically in replay mode.
+
+| CV \ offer | #1 RAG agent | #2 Fall detection | #3 Data pipeline | #4 Full-stack | #5 Embedded | #6 NLP chatbot | #7 Pred. maintenance | #8 BI analyst |
+|---|---|---|---|---|---|---|---|---|
+| Sami Ben Salah | **77.6** | 33.6 | 33.2 | 20.4 | 22.3 | 70.2 | 43.6 | 27.8 |
+| Student B (Yasmine) | 33.7 | **84.6** | 40.1 | 26.7 | 40.1 | 41.2 | 43.1 | 31.9 |
+| Student C (Karim) | 15.6 | 19.1 | **61.6** | 40.7 | 21.1 | 26.2 | 21.9 | 34.8 |
+
+| CV | Top 3 | Expected | ATS (fr) |
+|---|---|---|---|
+| Sami Ben Salah | #1 (77.6), #6 (70.2), #7 (43.6) | 1, 6, 7: PASS (full order) | 85 |
+| Student B | #2 (84.6), #7 (43.1), #6 (41.2) | 2: PASS | 85 |
+| Student C | #3 (61.6), #4 (40.7), #8 (34.8) | 3, 4: PASS (full order) | 50 |
+
+Raw cosines ranged from 0.702 to 0.799 over the 24 pairs.
+
+What was tuned during evaluation (no result is hard-coded):
+
+1. The first run already passed every expectation, but the LLM skill pass had added skills the
+   CVs never mention (TensorFlow, Data visualization for Student B; Deep learning for Sami;
+   later Microcontrollers for Student B because of a Jetson Nano). The pass now has to quote
+   the CV excerpt for each skill, the excerpt is checked against the CV text, and the prompt
+   asks it to be conservative. Student B's skills went from 11 to the 8 the CV really shows,
+   which also removed a misleading second place for the embedded-systems offer.
+2. The cosine band moved from [0.60, 0.85] to [0.65, 0.85] after seeing the observed range
+   (0.70 to 0.80): unrelated pairs now get `s_sem` of about 0.25 instead of 0.40, so a CV no
+   longer scores about 25/100 on an offer it has nothing to do with only from the semantic part.
+3. SQL was removed from Sami's generated CV, because it was not in the profile given in the
+   brief and it tied offer #3 with offer #7 on skill coverage.
