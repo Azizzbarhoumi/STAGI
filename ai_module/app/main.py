@@ -6,11 +6,13 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 
 from app.ats import analyse_cv
+from app.ats_engine.weights import weights_hash
 from app.config import get_settings
 from app.explain import advice_for_student, explain_for_company
 from app.matching import match, recommend
@@ -24,6 +26,7 @@ from app.schemas import (
     HealthResponse,
     MatchRequest,
     MatchResult,
+    Offer,
     RecommendRequest,
 )
 from app.skills import extract_skills
@@ -50,16 +53,31 @@ async def _llm_error(_: Request, exc: LLMError) -> JSONResponse:
 
 
 @app.post("/ai/cv/analyse", response_model=CVAnalysisResponse)
-def cv_analyse(file: UploadFile = File(...), lang: Literal["fr", "en"] = Query("fr")) -> CVAnalysisResponse:
-    """Upload a PDF CV: extracted text, detected skills and ATS analysis (422 if unusable)."""
+def cv_analyse(
+    file: UploadFile = File(...),
+    offer: str | None = Form(None, description="Optional offer as a JSON string: enables offer mode."),
+    lang: Literal["fr", "en"] = Query("fr"),
+) -> CVAnalysisResponse:
+    """Upload a PDF CV: extracted text, detected skills and the simulated ATS report.
+
+    Without ``offer`` the ATS runs in generic mode; with it, in offer mode (keyword match).
+    422 only when the file cannot be read at all (not a PDF, empty, encrypted, too large) or the
+    offer is malformed. A scanned PDF is not an error: it gets a report capped at 10/100.
+    """
     data = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=422, detail="File too large (max 5 MB).")
+    parsed_offer = None
+    if offer:
+        try:
+            parsed_offer = Offer.model_validate_json(offer)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail=f"Invalid offer JSON: {exc.errors()[:3]}") from exc
     cv = extract_text(data)
-    if not cv.format_valid:
+    if cv.error_kind in ("unreadable", "encrypted"):
         raise HTTPException(status_code=422, detail=cv.reason_if_invalid)
-    skills = extract_skills(cv.text)
-    analysis = analyse_cv(cv.text, lang=lang)
+    skills = extract_skills(cv.text) if cv.format_valid else []
+    analysis = analyse_cv(data, parsed_offer, lang=lang)
     return CVAnalysisResponse(text=cv.text, skills=skills, analysis=analysis)
 
 
@@ -84,7 +102,7 @@ def ai_explain(req: ExplainRequest) -> ExplainResponse:
 
 @app.get("/ai/health", response_model=HealthResponse)
 def health() -> HealthResponse:
-    """Current AI_MODE, configured models and cache size."""
+    """Current AI_MODE, configured models, cache size and the hash of the ATS weights file."""
     s = get_settings()
     entries = sum(1 for _ in s.cache_dir.glob("*/*.json")) if s.cache_dir.exists() else 0
     groq = s.chat_provider == "groq"
@@ -95,4 +113,5 @@ def health() -> HealthResponse:
         embed_model=s.embed_model,
         api_key_set=bool(s.mistral_api_key) and (bool(s.groq_api_key) if groq else True),
         cache_entries=entries,
+        ats_weights_hash=weights_hash(),
     )

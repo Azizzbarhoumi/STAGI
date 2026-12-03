@@ -47,17 +47,21 @@ def main() -> int:
     offers = [Offer(**o) for o in json.loads((ROOT / "data" / "offers.json").read_text(encoding="utf-8"))]
     by_id = {o.id: o for o in offers}
     for pdf in sorted((ROOT / "data" / "cvs").glob("*.pdf")):
-        cv = extract_text(pdf.read_bytes())
+        data = pdf.read_bytes()
+        cv = extract_text(data)
         skills = extract_skills(cv.text, provider=provider)
         print(f"\n=== {pdf.name}  ({len(cv.text)} chars, {len(skills)} skills)")
         if not args.quiet:
             print("  skills:", ", ".join(skills))
         results = recommend(cv.text, skills, offers, provider=provider)
         for lang in args.lang:
-            ats = analyse_cv(cv.text, lang=lang, provider=provider)
-            print(f"  ATS [{lang}]: {ats.score_ats}/100")
+            ats = analyse_cv(data, lang=lang, provider=provider)
+            best = by_id[results[0].offer_id]
+            ats_offer = analyse_cv(data, best, lang=lang, provider=provider)
+            print(f"  ATS [{lang}]: generic {ats.score_ats}/100 {ats.subscores}; "
+                  f"vs offer #{best.id} {ats_offer.score_ats}/100 {ats_offer.subscores}")
             if not args.quiet:
-                for s in ats.suggestions:
+                for s in ats_offer.suggestions:
                     print(_wrap("- " + s))
             for res in results[: args.top]:
                 offer = by_id[res.offer_id]
