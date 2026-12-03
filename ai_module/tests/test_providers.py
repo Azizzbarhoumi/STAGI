@@ -82,3 +82,12 @@ def test_reasoning_effort_is_part_of_the_cache_key() -> None:
     llama = GroqProvider(api_key="k", chat_model="llama-3.3-70b-versatile", embedder=FakeProvider())
     assert low.cache_tag != med.cache_tag
     assert llama.cache_tag == "llama-3.3-70b-versatile"
+
+
+def test_groq_json_validate_failed_falls_back_to_plain_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    err = {"error": {"code": "json_validate_failed", "message": "Failed to validate JSON."}}
+    rec = Recorder([(400, err), (200, _chat('{"ok": true}'))])
+    monkeypatch.setattr(http.httpx, "post", rec)
+    p = GroqProvider(api_key="k", chat_model="openai/gpt-oss-120b", embedder=FakeProvider())
+    assert p.chat_json([{"role": "user", "content": "x"}]) == '{"ok": true}'
+    assert "response_format" in rec.calls[0][1] and "response_format" not in rec.calls[1][1]

@@ -64,6 +64,7 @@ class ATSReport(BaseModel):
     points_forts: list[str]
     competences_manquantes: list[str]
     suggestions: list[str]
+    controles: list[str] = Field(default_factory=list)  # code-measured caps that lowered a criterion
     date_analyse: date
 
 

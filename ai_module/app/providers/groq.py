@@ -5,7 +5,7 @@ default). Keeping the same embeddings also keeps the matching calibration unchan
 """
 from __future__ import annotations
 
-from app.providers.base import LLMProvider, Message
+from app.providers.base import LLMError, LLMProvider, Message
 from app.providers.http import message_text, post_json
 
 
@@ -56,9 +56,21 @@ class GroqProvider(LLMProvider):
         # gpt-oss models reason before answering; "low" keeps latency and token use small.
         if self._effort:
             body["reasoning_effort"] = self._effort
-        data = post_json(f"{self.base_url}/chat/completions", self.api_key, body, timeout=self.timeout,
-                         max_attempts=self.max_attempts, name="Groq", key_var="GROQ_API_KEY")
+        try:
+            data = self._post(body)
+        except LLMError as exc:
+            # Groq's JSON mode sometimes rejects a generation server-side (HTTP 400
+            # "json_validate_failed"). Ask again without JSON mode: the prompt still requires
+            # JSON and call_structured() validates it (and retries once if needed).
+            if "json_validate_failed" not in str(exc):
+                raise
+            body = {k: v for k, v in body.items() if k != "response_format"}
+            data = self._post(body)
         return message_text(data, "Groq")
+
+    def _post(self, body: dict) -> dict:
+        return post_json(f"{self.base_url}/chat/completions", self.api_key, body, timeout=self.timeout,
+                         max_attempts=self.max_attempts, name="Groq", key_var="GROQ_API_KEY")
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         return self.embedder.embed(texts)

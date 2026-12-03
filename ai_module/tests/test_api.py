@@ -36,7 +36,9 @@ def test_analyse_valid_pdf(client: TestClient, sami_pdf: bytes) -> None:
     r = client.post("/ai/cv/analyse", files={"file": ("cv.pdf", sami_pdf, "application/pdf")})
     assert r.status_code == 200
     body = r.json()
-    assert "RAG" in body["skills"] and body["analysis"]["score_ats"] == 80 and body["text"]
+    assert "RAG" in body["skills"] and body["text"]
+    analysis = body["analysis"]
+    assert analysis["score_ats"] == sum(analysis["criteres"].values()) <= 80  # caps can only lower it
 
 
 def test_analyse_invalid_pdf_returns_422(client: TestClient) -> None:

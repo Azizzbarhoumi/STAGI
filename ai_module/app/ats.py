@@ -1,14 +1,17 @@
 """ATS analysis of a CV on its own (no offer): one structured LLM call.
 
-The model scores five criteria (0-20 each) against explicit anchors; the code adds them up,
-so the total is consistent with the detail and cannot drift to a vague "80ish".
+The model scores five criteria (0-20 each) against explicit anchors. Facts that code can
+measure (contact details, standard headings, quantified bullets, filler words, keywords,
+length; see ats_checks.py) cap each criterion, so the score cannot be generous about them.
+The code adds the capped criteria up into score_ats.
 """
 from __future__ import annotations
 
 from datetime import date
 
+from app.ats_checks import describe_caps, measure
 from app.providers.base import LLMProvider, call_structured
-from app.schemas import ATSLLMOutput, ATSReport
+from app.schemas import ATSCriteria, ATSLLMOutput, ATSReport
 
 _LANG_NAME = {"fr": "French", "en": "English"}
 
@@ -51,8 +54,10 @@ completude 18-20 contact with phone + LinkedIn/GitHub, education with dates, exp
             6-11 two or three missing
             0-5  most missing
 
-Calibration: typical student CVs total 40 to 70. A total of 85 or more means nothing
-important is left to improve; it is rare.
+Calibration: be as strict as a real ATS checker. Typical student CVs total 35 to 60, a
+strong student CV 65 to 75. 80 or more is exceptional: several experiences, nearly every
+bullet quantified, full contact with links, 400+ words of relevant content.
+The "Measured facts" given with the CV were computed by code: they are true, rely on them.
 
 Rules:
 - Use ONLY information present in the CV text. Never invent experience, skills or facts.
@@ -83,6 +88,19 @@ def analyse_cv(text: str, lang: str = "fr", provider: LLMProvider | None = None)
 
         provider = get_provider()
     system = _SYSTEM.format(language=_LANG_NAME[lang])
-    user = f"CV text (extracted from PDF):\n<<<\n{text[:12000]}\n>>>"
+    facts = measure(text)
+    user = (
+        f"Measured facts:\n{facts.as_prompt()}\n\n"
+        f"CV text (extracted from PDF):\n<<<\n{text[:12000]}\n>>>"
+    )
     out = call_structured(provider, system, user, ATSLLMOutput)
-    return ATSReport(score_ats=out.criteres.total(), date_analyse=date.today(), **out.model_dump())
+    scores = out.criteres.model_dump()
+    applied = {k: facts.caps[k] for k, v in scores.items() if k in facts.caps and facts.caps[k] < v}
+    criteres = ATSCriteria(**(scores | applied))
+    return ATSReport(
+        score_ats=criteres.total(),
+        criteres=criteres,
+        controles=describe_caps(facts, applied, lang),
+        date_analyse=date.today(),
+        **out.model_dump(exclude={"criteres"}),
+    )

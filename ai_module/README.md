@@ -103,15 +103,21 @@ view) with the stored values; call `/ai/explain` with the `MatchResult` you got 
   "C#", "Objective-C" or "C'est"); short upper-case acronyms are case-sensitive. Pass 2 is one
   LLM call that only sees the labels pass 1 missed and must quote the CV excerpt that proves
   each skill; a label outside the list, or an excerpt not found in the CV, is rejected.
-- **ATS** (`ats.py`): one JSON call with a definition of an ATS-friendly CV and a strict
-  rubric: the model scores five criteria from 0 to 20 (`structure`, `clarte`, `mots_cles`,
-  `impact`, `completude`) against written score bands, and the code adds them up into
-  `score_ats` (returned with the detail in `criteres`). The prompt says typical student CVs land
-  between 40 and 70 and that 85+ is rare, forbids invented information, and asks for at most 5
-  actionable suggestions tied to a section of the CV. `date_analyse` is set by code.
-  A first version asked for a single 0-100 score: the model gave 85 to two of the three test
-  CVs, including one with almost no quantified result. Scoring each criterion against bands
-  fixed that (85 / 85 / 50 became 81 / 65 / 43).
+- **ATS** (`ats.py`, `ats_checks.py`): scored in two layers so it cannot be generous.
+  1. Code measures hard facts on the text: email, phone, LinkedIn/GitHub link, which of the 6
+     standard sections exist (Profil/Summary, Formation/Education, Expérience/Experience,
+     Projets/Projects, Compétences/Skills, Langues/Languages), how many bullets carry a number
+     that is not a year, bullets starting with a vague verb ("Participation", "Helped"...),
+     filler words ("motivé", "dynamique"...), recognised technical skills and word count. Each
+     fact caps one criterion (for example `impact <= 2 + 16 x share of quantified bullets`,
+     `completude` loses points for a missing phone, link or a CV under 450 words).
+  2. One LLM call scores five criteria from 0 to 20 (`structure`, `clarte`, `mots_cles`,
+     `impact`, `completude`) against written bands, with the measured facts in the prompt and
+     a strict calibration (typical student CV 35-60, strong 65-75, 80+ exceptional).
+  The final criterion is `min(LLM score, cap)`; `score_ats` is their sum, computed by code.
+  The report returns `criteres` (the five sub-scores) and `controles` (which caps lowered the
+  score and why), plus strengths, missing skills and at most 5 suggestions tied to a section
+  of the CV. `date_analyse` is set by code.
 - **Matching** (`matching.py`): `score = 100 * (0.6 * s_sem + 0.4 * c_comp)`.
   `c_comp` = share of the offer's required skills present in the CV skills (0 without
   requirements). `s_sem` = cosine between the CV embedding and the offer embedding (title +
@@ -205,11 +211,16 @@ then replay, replay miss, live reuse) and the endpoints.
 
 - Small test set (3 CVs, 8 offers): the weights and the cosine band are calibrated on it and
   should be re-checked on real data.
+- Groq's JSON mode occasionally rejects a generation (HTTP 400 `json_validate_failed`); the
+  provider then asks again without JSON mode and the answer is still validated.
 - LLM answers still need a human eye: suggestions sometimes recommend adding skills the CV
   lacks (they are also listed in `competences_manquantes`), or ask for a number the CV does
   not give (for example "specify the frame rate").
-- The ATS score depends a little on the output language: the same CV got 65 in French and 72
-  in English. Compare scores within one language.
+- The ATS score depends a little on the output language and the run (the caps are fixed, the
+  LLM part is not): within a few points between French and English. Compare scores within one
+  language.
+- The measured checks are heuristics on extracted text: a heading spelled differently from the
+  lists in `ats_checks.py`, or bullets drawn as images, are not recognised.
 - Temperature 0 and a fixed seed make answers stable but not guaranteed identical across
   model updates; the cache is what makes the demo reproducible.
 - Replay only works for byte-identical inputs (see above).
@@ -235,9 +246,9 @@ API keys unset.
 
 | CV | Top 3 | Expected | ATS (fr) |
 |---|---|---|---|
-| Sami Ben Salah | #1 (77.6), #6 (70.2), #7 (43.6) | 1, 6, 7: PASS (full order) | 81 (structure 19, clarté 13, mots-clés 18, impact 18, complétude 13) |
-| Student B | #2 (84.6), #7 (51.1), #6 (41.2) | 2: PASS | 65 (15, 12, 18, 8, 12) |
-| Student C | #3 (61.6), #4 (40.7), #8 (34.8) | 3, 4: PASS (full order) | 43 (8, 7, 13, 6, 9) |
+| Sami Ben Salah | #1 (77.6), #6 (70.2), #7 (43.6) | 1, 6, 7: PASS (full order) | 77 (structure 19, clarté 14, mots-clés 18, impact 15, complétude 11) |
+| Student B | #2 (84.6), #7 (51.1), #6 (41.2) | 2: PASS | 54 (20, 8, 15, 3, 8) |
+| Student C | #3 (61.6), #4 (40.7), #8 (34.8) | 3, 4: PASS (full order) | 20 (0, 3, 11, 0, 6) |
 
 Raw cosines ranged from 0.702 to 0.799 over the 24 pairs.
 
@@ -252,7 +263,10 @@ What was tuned during evaluation (no result is hard-coded):
 2. The cosine band moved from [0.60, 0.85] to [0.65, 0.85] after seeing the observed range
    (0.70 to 0.80): unrelated pairs now get `s_sem` of about 0.25 instead of 0.40, so a CV no
    longer scores about 25/100 on an offer it has nothing to do with only from the semantic part.
-3. The ATS score now comes from five criteria scored against written bands (see How it works):
-   the first version gave 85 / 85 / 50, which overrated Student B's CV (almost no numbers).
+3. ATS scoring was too generous. A single 0-100 score gave 85 / 85 / 50; five sub-scores
+   against bands gave 81 / 65 / 43, still high for thin student CVs. Adding the code-measured
+   caps gives 77 / 54 / 20: Sami's CV (standard sections, 4 of 5 bullets quantified) stays the
+   best but loses points for no LinkedIn/GitHub and only 234 words; Student B has no number in
+   any bullet and no phone; Karim has no standard heading, vague bullets and filler words.
 4. SQL was removed from Sami's generated CV, because it was not in the profile given in the
    brief and it tied offer #3 with offer #7 on skill coverage.

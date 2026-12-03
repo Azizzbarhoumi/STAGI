@@ -7,7 +7,24 @@ from app.ats import analyse_cv
 from app.providers.base import LLMOutputError
 from tests.conftest import FakeProvider
 
-CV = "Sami Ben Salah. Formation, Expérience, Projets RAG avec LangChain et FastAPI. " * 5
+# A CV that passes every measured check, so the LLM sub-scores are kept as they are.
+CV = """Sami Ben Salah
+sami@example.com · +216 20 000 000 · linkedin.com/in/sami · github.com/sami
+Profil
+Ingénieur IA générative.
+Formation
+2024 – 2027 Cycle ingénieur
+Expérience
+• Développé un modèle de machine learning sur 1,2 million de transactions.
+• Réduit le temps de reporting Python de 6 h à 30 min.
+Projets
+• Pipeline RAG LangChain sur 3 000 pages avec FAISS et un LLM.
+• API FastAPI avec Docker et PostgreSQL, précision portée de 62 % à 81 %.
+Compétences
+Python, SQL, Docker, PostgreSQL, FastAPI, LangChain, RAG, LLM, Git, Linux
+Langues
+Français C1, Anglais B2
+""" + "Détail des réalisations et du contexte technique du projet. " * 50
 CRIT = {"structure": 18, "clarte": 15, "mots_cles": 17, "impact": 16, "completude": 16}
 VALID = json.dumps({
     "criteres": CRIT,
