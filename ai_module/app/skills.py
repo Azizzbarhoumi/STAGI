@@ -63,18 +63,29 @@ def match_skills(text: str) -> list[str]:
 
 _SYSTEM = (
     "You extract technical skills from a CV. You receive the CV text and a closed list of "
-    "candidate skill labels. Return the labels from that list that the CV explicitly mentions "
-    "or clearly demonstrates (a tool used in a project counts; a vague topic does not). "
-    "Never return a label that is not in the list, never invent skills. "
-    'Answer with JSON only: {"skills": ["<label>", ...]} (empty list if none).'
+    "candidate skill labels that a keyword search did NOT find. Return a label only if the CV "
+    "names that skill explicitly, possibly with a different spelling, abbreviation, translation "
+    "or a specific tool of that category (for example 'YOLO' does not prove TensorFlow, but "
+    "'convolutional neural network' proves Deep learning). Do not infer skills from related "
+    "tools or from the field of study. For each label, copy the exact CV excerpt (3 to 12 words) "
+    "that proves it. Never return a label that is not in the list. "
+    'Answer with JSON only: {"skills": [{"label": "<label from the list>", '
+    '"evidence": "<exact excerpt from the CV>"}]} (an empty list if none).'
 )
+
+_WS = re.compile(r"\s+")
+
+
+def _squash(text: str) -> str:
+    return _WS.sub(" ", text).strip().lower()
 
 
 def extract_skills(text: str, provider: LLMProvider | None = None) -> list[str]:
     """Return normalized skill labels from ``skills.json`` found in ``text``.
 
     Pass 1 is regex matching on labels and aliases. Pass 2 is one LLM call restricted to the
-    labels pass 1 missed; anything outside the reference list is rejected.
+    labels pass 1 missed; anything outside the reference list is rejected, and so is any
+    label whose evidence excerpt does not appear in the CV text (anti-hallucination check).
     """
     found = match_skills(text)
     remaining = [label for label in reference_labels() if label not in found]
@@ -90,9 +101,11 @@ def extract_skills(text: str, provider: LLMProvider | None = None) -> list[str]:
     )
     extra = call_structured(provider, _SYSTEM, user, SkillsLLMOutput).skills
     allowed = set(remaining)
-    for name in extra:
-        label = normalize_label(name)
-        if label in allowed and label not in found:
+    haystack = _squash(text)
+    for item in extra:
+        label = normalize_label(item.label)
+        evidence = _squash(item.evidence)
+        if label in allowed and label not in found and evidence and evidence in haystack:
             found.append(label)
     order = {label: i for i, label in enumerate(reference_labels())}
     return sorted(found, key=order.__getitem__)

@@ -75,6 +75,6 @@ def get_settings() -> Settings:
         min_text_length=_int("CV_MIN_TEXT_LENGTH", 200),
         w_sem=_float("MATCH_W_SEM", 0.6),
         w_comp=_float("MATCH_W_COMP", 0.4),
-        sem_cos_low=_float("MATCH_SEM_COS_LOW", 0.60),
+        sem_cos_low=_float("MATCH_SEM_COS_LOW", 0.65),
         sem_cos_high=_float("MATCH_SEM_COS_HIGH", 0.85),
     )

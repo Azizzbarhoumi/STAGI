@@ -49,10 +49,17 @@ class ATSReport(ATSLLMOutput):
     date_analyse: date
 
 
+class SkillEvidence(BaseModel):
+    """One skill proposed by the LLM, with the CV excerpt that proves it."""
+
+    label: str
+    evidence: str = ""
+
+
 class SkillsLLMOutput(BaseModel):
     """LLM output of the second skill-detection pass."""
 
-    skills: list[str] = Field(default_factory=list)
+    skills: list[SkillEvidence] = Field(default_factory=list)
 
 
 class TextLLMOutput(BaseModel):
