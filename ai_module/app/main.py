@@ -87,10 +87,12 @@ def health() -> HealthResponse:
     """Current AI_MODE, configured models and cache size."""
     s = get_settings()
     entries = sum(1 for _ in s.cache_dir.glob("*/*.json")) if s.cache_dir.exists() else 0
+    groq = s.chat_provider == "groq"
     return HealthResponse(
         mode=s.ai_mode,
-        chat_model=s.chat_model,
+        chat_provider=s.chat_provider,
+        chat_model=s.groq_chat_model if groq else s.chat_model,
         embed_model=s.embed_model,
-        api_key_set=bool(s.mistral_api_key),
+        api_key_set=bool(s.mistral_api_key) and (bool(s.groq_api_key) if groq else True),
         cache_entries=entries,
     )

@@ -22,7 +22,12 @@ DATA_DIR = MODULE_ROOT / "data"
 DEFAULT_CHAT_MODEL = "ministral-14b-2512"
 DEFAULT_EMBED_MODEL = "mistral-embed-2312"
 
+# Groq (optional chat provider). "openai/gpt-oss-120b" is listed as a production model on
+# console.groq.com/docs/models (checked 2026-12-03); Groq has no embedding model.
+DEFAULT_GROQ_CHAT_MODEL = "openai/gpt-oss-120b"
+
 VALID_MODES = ("live", "record", "replay")
+VALID_CHAT_PROVIDERS = ("mistral", "groq")
 
 
 def _float(name: str, default: float) -> float:
@@ -39,6 +44,10 @@ def _int(name: str, default: int) -> int:
 class Settings:
     """All tunable parameters of the module."""
 
+    chat_provider: str
+    groq_api_key: str
+    groq_chat_model: str
+    groq_reasoning_effort: str
     mistral_api_key: str
     mistral_base_url: str
     chat_model: str
@@ -62,7 +71,14 @@ def get_settings() -> Settings:
     mode = os.getenv("AI_MODE", "live").strip().lower()
     if mode not in VALID_MODES:
         raise ValueError(f"AI_MODE must be one of {VALID_MODES}, got {mode!r}")
+    chat_provider = os.getenv("AI_CHAT_PROVIDER", "mistral").strip().lower()
+    if chat_provider not in VALID_CHAT_PROVIDERS:
+        raise ValueError(f"AI_CHAT_PROVIDER must be one of {VALID_CHAT_PROVIDERS}, got {chat_provider!r}")
     return Settings(
+        chat_provider=chat_provider,
+        groq_api_key=os.getenv("GROQ_API_KEY", ""),
+        groq_chat_model=os.getenv("GROQ_CHAT_MODEL", DEFAULT_GROQ_CHAT_MODEL),
+        groq_reasoning_effort=os.getenv("GROQ_REASONING_EFFORT", "low"),
         mistral_api_key=os.getenv("MISTRAL_API_KEY", ""),
         mistral_base_url=os.getenv("MISTRAL_BASE_URL", "https://api.mistral.ai/v1"),
         chat_model=os.getenv("MISTRAL_CHAT_MODEL", DEFAULT_CHAT_MODEL),

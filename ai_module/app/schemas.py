@@ -112,6 +112,7 @@ class ExplainResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     mode: str
+    chat_provider: str
     chat_model: str
     embed_model: str
     api_key_set: bool

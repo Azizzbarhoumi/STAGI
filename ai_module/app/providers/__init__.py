@@ -7,11 +7,14 @@ from app.providers.cache import CachedProvider
 
 
 def get_provider() -> LLMProvider:
-    """Return the configured provider (Mistral) wrapped by the disk cache."""
+    """Return the configured chat provider (Mistral or Groq) wrapped by the disk cache.
+
+    Embeddings always come from Mistral (Groq has no embedding model).
+    """
     from app.providers.mistral import MistralProvider
 
     s = get_settings()
-    inner = MistralProvider(
+    mistral = MistralProvider(
         api_key=s.mistral_api_key,
         chat_model=s.chat_model,
         embed_model=s.embed_model,
@@ -20,4 +23,17 @@ def get_provider() -> LLMProvider:
         random_seed=s.random_seed,
         timeout=s.http_timeout,
     )
+    inner: LLMProvider = mistral
+    if s.chat_provider == "groq":
+        from app.providers.groq import GroqProvider
+
+        inner = GroqProvider(
+            api_key=s.groq_api_key,
+            chat_model=s.groq_chat_model,
+            embedder=mistral,
+            temperature=s.temperature,
+            seed=s.random_seed,
+            reasoning_effort=s.groq_reasoning_effort or None,
+            timeout=s.http_timeout,
+        )
     return CachedProvider(inner, mode=s.ai_mode, cache_dir=s.cache_dir)
