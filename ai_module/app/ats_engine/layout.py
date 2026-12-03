@@ -36,6 +36,8 @@ STANDARD_HEADINGS: dict[str, tuple[str, ...]] = {
                  "personal projects", "projet"),
     "skills": ("competences", "competences techniques", "skills", "technical skills", "hard skills"),
     "languages": ("langues", "languages"),
+    "contact": ("contact", "contacts", "coordonnees", "contact information", "contact details",
+                "informations personnelles", "personal information", "personal details"),
     "certifications": ("certifications", "certificats", "certificates", "certification"),
     "interests": ("centres d'interet", "centres d’interet", "interests", "hobbies", "loisirs",
                   "activites", "activities", "vie associative"),
@@ -151,7 +153,7 @@ def _columns(doc: fitz.Document) -> int:
                 continue
             top = max(min(b[1] for b in left), min(b[1] for b in right))
             bottom = min(max(b[3] for b in left), max(b[3] for b in right))
-            if bottom - top >= 0.25 * h:
+            if bottom - top >= 0.15 * h:
                 return 2
     return 1
 
@@ -244,8 +246,9 @@ def _sections(lay: Layout, body: float) -> None:
     current = "top"
     lay.sections = {"top": []}
     max_size = max(ln.size for ln in lay.lines)
-    for i, ln in enumerate(lay.lines):
-        if i < 3 and ln.size == max_size and lay.name is None and ln.page == 0 and _is_heading(ln, body) \
+    for ln in lay.lines:
+        # the name is the largest line of page 1 (not always the first: a sidebar may come first)
+        if ln.size == max_size and lay.name is None and ln.page == 0 and _is_heading(ln, body) \
                 and _classify_heading(ln.text) is None:
             lay.name = ln.text
             continue

@@ -4,10 +4,10 @@ from __future__ import annotations
 SECTION_NAMES = {
     "fr": {"profile": "Profil", "education": "Formation", "experience": "Expérience", "projects": "Projets",
            "skills": "Compétences", "languages": "Langues", "experience_or_projects": "Expérience ou Projets",
-           "certifications": "Certifications", "interests": "Centres d'intérêt"},
+           "certifications": "Certifications", "interests": "Centres d'intérêt", "contact": "Contact"},
     "en": {"profile": "Summary", "education": "Education", "experience": "Experience", "projects": "Projects",
            "skills": "Skills", "languages": "Languages", "experience_or_projects": "Experience or Projects",
-           "certifications": "Certifications", "interests": "Interests"},
+           "certifications": "Certifications", "interests": "Interests", "contact": "Contact"},
 }
 
 # key -> (message, fix), formatted with the issue params

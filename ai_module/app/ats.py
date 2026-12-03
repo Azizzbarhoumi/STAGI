@@ -63,6 +63,8 @@ def analyse_cv(pdf_bytes: bytes, offer: Offer | None = None, lang: str = "fr",
     subscores["content"], extra = _content(layout, stats, blocks["content"], w, provider, notes, lang)
     candidates += extra
 
+    if not layout.has_text_layer:  # the ATS read nothing: no keyword, structure or content credit
+        subscores = {k: 0.0 for k in subscores}
     total = sum(subscores.values())
     if not layout.has_text_layer:
         cap = pcfg["scanned_total_cap"]
