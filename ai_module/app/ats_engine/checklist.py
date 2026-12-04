@@ -116,3 +116,98 @@ def content_code_items(lay: Layout, cfg: dict, lang: str) -> list[ChecklistItem]
         out.append(make_item("content", item_id, pts[item_id] * banded(share, bands[item_id]), pts[item_id], lang,
                              ev, bad=bad, n=n))
     return out
+
+
+# ---- C. Skills and keywords ---------------------------------------------------------------------
+def _has_word(folded: str, words: list[str]) -> str | None:
+    for w in words:
+        if re.search(rf"(?<![\w]){re.escape(fold(w))}(?![\w])", folded):
+            return w
+    return None
+
+
+def skills_items(lay: Layout, offer, w: dict, lang: str) -> tuple[list[ChecklistItem], dict]:
+    """Block C items, plus the keyword facts reported elsewhere (hits, missing, stuffing)."""
+    from app.ats_engine.content import context_bullets
+    from app.ats_engine.keywords import KeywordResult, count_skill, match_offer, stuffing, stuffing_penalty
+    from app.ats_engine.layout import has_date
+    from app.schemas import KeywordHit
+    from app.skills import match_skills
+
+    scfg = w["skills"]
+    bullets_text = "\n".join(context_bullets(lay))
+    out: list[ChecklistItem] = []
+    facts: dict = {"hits": [], "missing": [], "stuffed": []}
+    if offer is not None:
+        pts = scfg["offer_items"]
+        kw = match_offer(lay, offer, w["stuffing"]["max_repeats"])
+        found = [h.skill for h in kw.hits]
+        req = offer.required_skills
+        share = len(found) / len(req) if req else 1.0
+        out.append(make_item("skills", "required_literal", pts["required_literal"] * share, pts["required_literal"],
+                             lang, f"{len(found)}/{len(req)} found: " + (", ".join(found) or "none"),
+                             missing=", ".join(kw.missing)))
+        in_ctx = [s for s in found if count_skill(bullets_text, s)]
+        listed_only = [s for s in found if s not in in_ctx]
+        share = len(in_ctx) / len(found) if found else 0.0
+        out.append(make_item("skills", "in_context", pts["in_context"] * share, pts["in_context"], lang,
+                             f"{len(in_ctx)}/{len(found)} found skills used in a bullet"
+                             + (f"; only listed: {', '.join(listed_only)}" if listed_only else ""),
+                             skills=", ".join(listed_only) or "-"))
+        out.append(make_item("skills", "title_relevance", pts["title_relevance"] * kw.title_share,
+                             pts["title_relevance"], lang, f"{pct(kw.title_share)} of the title words found",
+                             title=offer.title))
+        out.append(make_item("skills", "education_languages", pts["education_languages"] * kw.edu_lang_share,
+                             pts["education_languages"], lang,
+                             "not required by the offer" if not (offer.required_education_level or offer.required_languages)
+                             else ("missing: " + ", ".join(kw.edu_lang_missing) if kw.edu_lang_missing else "all met"),
+                             items=", ".join(kw.edu_lang_missing)))
+        facts["hits"] = [KeywordHit(skill=h.skill, count=h.count, in_context=h.skill in in_ctx) for h in kw.hits]
+        facts["missing"] = kw.missing
+    else:
+        pts = scfg["generic_items"]
+        kw = KeywordResult()
+        stuffing(lay, kw, w["stuffing"]["max_repeats"])
+        skills_lines = lay.sections.get("skills", [])
+        groups = [ln for ln in skills_lines if re.match(r"^[^:]{2,40}:\s*\S", ln)]
+        ok = len(groups) >= scfg["structured_min_groups"]
+        out.append(make_item("skills", "structured_section", pts["structured_section"] if ok else 0,
+                             pts["structured_section"], lang,
+                             f"{len(groups)} categorised line(s) in the skills section" if skills_lines
+                             else "no skills section recognised"))
+        detected = match_skills(lay.text)
+        out.append(make_item("skills", "breadth", pts["breadth"] if len(detected) >= scfg["breadth_min"] else 0,
+                             pts["breadth"], lang, f"{len(detected)} skills: " + ", ".join(detected[:12]),
+                             label_args={"min": scfg["breadth_min"]}, n=len(detected)))
+        in_ctx = [s for s in detected if count_skill(bullets_text, s)]
+        share = len(in_ctx) / len(detected) if detected else 0.0
+        listed_only = [s for s in detected if s not in in_ctx]
+        out.append(make_item("skills", "in_context", pts["in_context"] * share, pts["in_context"], lang,
+                             f"{len(in_ctx)}/{len(detected)} skills used in a bullet",
+                             skills=", ".join(listed_only[:4]) or "-"))
+        work_entries = [e for s in ("experience", "projects") for e in lay.entries.get(s, [])]
+        dated = [e for e in work_entries if has_date(e)]
+        out.append(make_item("skills", "two_entries", pts["two_entries"] if len(dated) >= 2 else 0, pts["two_entries"],
+                             lang, f"{len(dated)} dated project/experience entries", n=len(dated)))
+        edu_ok = next((e for e in lay.entries.get("education", [])
+                       if has_date(e) and _has_word(fold(e), scfg["degree_words"])
+                       and (_has_word(fold(e), scfg["institution_words"]) or re.search(r"\b[A-Z]{3,}\b", e))), None)
+        out.append(make_item("skills", "education_complete", pts["education_complete"] if edu_ok else 0,
+                             pts["education_complete"], lang,
+                             edu_ok[:90] if edu_ok else "no entry with institution, degree and dates"))
+        present = {c for _, c in lay.headings if c}
+        extra = next((h for h in scfg["extras_headings"] if h in present), None) or _has_word(fold(lay.text),
+                                                                                         scfg["extras_words"])
+        out.append(make_item("skills", "extras", pts["extras"] if extra else 0, pts["extras"], lang,
+                             f"found: {extra}" if extra else "no certification, award or activity found"))
+        exp_dated = [e for e in lay.entries.get("experience", []) if has_date(e)]
+        work = exp_dated[0] if exp_dated else next(
+            (e for e in work_entries if has_date(e) and _has_word(fold(e), scfg["work_words"])), None)
+        out.append(make_item("skills", "work_experience", pts["work_experience"] if work else 0,
+                             pts["work_experience"], lang, work[:90] if work else "no dated work or internship entry"))
+    pen = stuffing_penalty(kw, w["stuffing"])
+    facts["stuffed"] = kw.stuffed
+    if pen:
+        why = ", ".join(kw.stuffed) if kw.stuffed else f"skills section = {pct(kw.skills_section_share)} of the text"
+        out.append(make_item("skills", "stuffing", -pen, 0, lang, why, skills=why))
+    return out, facts

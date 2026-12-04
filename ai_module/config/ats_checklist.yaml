@@ -99,9 +99,9 @@ skills:
   work_words: [stage, stagiaire, intern, internship, alternance, apprenti, apprentice, cdd, cdi, job,
                freelance, emploi, work, employe, employee, assistant, developer, developpeur, engineer]
   extras_headings: [certifications, interests]
-  extras_words: [certification, certificat, certified, certifie, award, prix, laureat, winner, place,
+  extras_words: [certification, certificat, certified, certifie, award, prix, laureat, winner,
                  hackathon, competition, concours, club, ieee, association, benevole, volunteer, leadership,
-                 mooc, coursera]
+                 mooc, coursera, finaliste, finalist, olympiade, olympiad]
 
 stuffing:                     # subtracted from block C, never below 0
   max_repeats: 6              # a skill seen more often than this looks stuffed
