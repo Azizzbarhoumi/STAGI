@@ -67,6 +67,14 @@ export function matchLevel(score: number | null | undefined): StatusInfo {
   return {label: 'Partial match', tone: 'neutral'};
 }
 
+/** Level of an ATS score: strong 75+ (green), good 60-74 (amber), weak below (red). */
+export function atsLevel(score: number | null | undefined): StatusInfo {
+  if (score == null) return {label: 'Not scored', tone: 'neutral'};
+  if (score >= 75) return {label: 'Strong', tone: 'success'};
+  if (score >= 60) return {label: 'Good', tone: 'warning'};
+  return {label: 'Weak', tone: 'error'};
+}
+
 export function scoreLevel(score: number | null | undefined): StatusInfo {
   if (score == null) return {label: 'Not scored', tone: 'neutral'};
   if (score >= 70) return {label: 'Good', tone: 'success'};

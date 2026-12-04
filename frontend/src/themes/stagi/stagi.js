@@ -402,7 +402,8 @@ export const stagiTheme = {
         "color": "var(--color-text-gray)"
       },
       "base": {
-        "borderRadius": "9999px"
+        "borderRadius": "9999px",
+        "flexShrink": "0"
       }
     },
     "segmented-control": {
@@ -486,6 +487,12 @@ export const stagiTheme = {
         "borderWidth": "0px",
         "padding": "12px 16px",
         "borderRadius": "10px"
+      },
+      "variant:accent": {
+        "borderWidth": "0px",
+        "padding": "14px 16px",
+        "borderRadius": "10px",
+        "backgroundColor": "var(--color-accent-muted)"
       }
     },
     "section": {

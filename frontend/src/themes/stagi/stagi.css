@@ -509,6 +509,7 @@
 
   .astryx-badge {
     border-radius: 9999px;
+    flex-shrink: 0;
   }
 
   .astryx-segmented-control {
@@ -605,6 +606,24 @@
     --astryx-card-padding-inline: 16px;
     --astryx-card-padding-block-start: 12px;
     --astryx-card-padding-block-end: 12px;
+    --_card-radius: 10px;
+    --_card-radius-top-left: 10px;
+    --_card-radius-top-right: 10px;
+    --_card-radius-bottom-right: 10px;
+    --_card-radius-bottom-left: 10px;
+    --_card-radius-start-start: initial;
+    --_card-radius-start-end: initial;
+    --_card-radius-end-start: initial;
+    --_card-radius-end-end: initial;
+  }
+
+  .astryx-card[data-variant="accent"] {
+    border-width: 0px;
+    border-radius: 10px;
+    background-color: var(--color-accent-muted);
+    --astryx-card-padding-inline: 16px;
+    --astryx-card-padding-block-start: 14px;
+    --astryx-card-padding-block-end: 14px;
     --_card-radius: 10px;
     --_card-radius-top-left: 10px;
     --_card-radius-top-right: 10px;

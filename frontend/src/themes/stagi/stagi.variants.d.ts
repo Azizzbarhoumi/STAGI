@@ -29,6 +29,12 @@ declare module '@astryxdesign/core/ProgressBar' {
   }
 }
 
+declare module '@astryxdesign/core/Card' {
+  interface CardVariantMap {
+    'accent': true;
+  }
+}
+
 declare module '@astryxdesign/core/Token' {
   interface TokenColorMap {
     'matched': true;

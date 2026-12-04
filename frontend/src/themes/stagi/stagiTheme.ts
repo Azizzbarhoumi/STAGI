@@ -47,8 +47,16 @@ export const stagiTheme = defineTheme({
       base: {padding: '24px', borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--color-border)'},
       // the light gray box of the AI texts (advice, explanations)
       'variant:muted': {borderWidth: '0px', padding: '12px 16px', borderRadius: '10px'},
+      // an accent note (the CV potential)
+      'variant:accent': {
+        borderWidth: '0px',
+        padding: '14px 16px',
+        borderRadius: '10px',
+        backgroundColor: 'var(--color-accent-muted)',
+      },
     },
-    badge: {base: {borderRadius: '9999px'}},
+    // pills that never shrink (a squeezed badge would hide its number)
+    badge: {base: {borderRadius: '9999px', flexShrink: '0'}},
     'progress-bar-track': {base: {height: '8px', borderRadius: '9999px'}},
     'progress-bar-fill': {base: {borderRadius: '9999px'}},
     token: {

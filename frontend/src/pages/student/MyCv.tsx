@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {VStack} from '@astryxdesign/core/VStack';
 import {HStack} from '@astryxdesign/core/HStack';
-import {Grid} from '@astryxdesign/core/Grid';
+import {Grid, GridSpan} from '@astryxdesign/core/Grid';
 import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
@@ -11,8 +11,6 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {FileInput} from '@astryxdesign/core/FileInput';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
-import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
-import {List, ListItem} from '@astryxdesign/core/List';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Icon} from '@astryxdesign/core/Icon';
 import {useToast} from '@astryxdesign/core/Toast';
@@ -20,10 +18,10 @@ import {api, call, type Schemas} from '../../api/client';
 import {useApi} from '../../lib/useApi';
 import {formatDateTime} from '../../lib/dates';
 import {isPdf, openPdf} from '../../lib/pdf';
-import {scoreLevel} from '../../lib/status';
+import {atsLevel} from '../../lib/status';
 import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
-import {ScoreGauge} from '../../components/ScoreGauge';
+import {ClampedText} from '../../components/ClampedText';
 import {SkillChip} from '../../components/SkillChip';
 import {AiUnavailableBanner, EmptyState, ErrorBanner, Loading} from '../../components/States';
 
@@ -153,6 +151,21 @@ function UploadDialog({
   );
 }
 
+/** One row of "What the ATS sees": the field on the left, what was found on the right. */
+function SeenRow({label, value}: {label: string; value: string}) {
+  return (
+    <VStack gap={3}>
+      <Divider />
+      <HStack gap={4} vAlign="start">
+        <VStack width={96}>
+          <Text color="secondary">{label}</Text>
+        </VStack>
+        <Text weight="medium">{value}</Text>
+      </HStack>
+    </VStack>
+  );
+}
+
 function AtsSees({view}: {view: AtsView}) {
   const sections = view.sections_found ?? [];
   const edu = view.education_entries?.length ?? 0;
@@ -163,31 +176,49 @@ function AtsSees({view}: {view: AtsView}) {
           <Heading level={2}>{t.cv.atsSees}</Heading>
           <Text color="secondary">{t.cv.atsSeesText}</Text>
         </VStack>
-        <MetadataList label={{width: 120}}>
-          <MetadataListItem label={t.cv.seen.name}>
-            <Text>{view.name || t.cv.notFound}</Text>
-          </MetadataListItem>
-          <MetadataListItem label={t.cv.seen.email}>
-            <Text>{view.email ? `${t.cv.found}: ${view.email}` : t.cv.notFound}</Text>
-          </MetadataListItem>
-          <MetadataListItem label={t.cv.seen.phone}>
-            <Text>{view.phone ? `${t.cv.found}: ${view.phone}` : t.cv.notFound}</Text>
-          </MetadataListItem>
-          <MetadataListItem label={t.cv.seen.sections}>
-            <Text>{t.cv.sectionsFound(sections.length, sections.map(cap).join(', '))}</Text>
-          </MetadataListItem>
-          <MetadataListItem label={t.cv.seen.entries}>
-            <Text>{t.cv.entries(edu, view.experience_count ?? 0, view.project_count ?? 0)}</Text>
-          </MetadataListItem>
-          <MetadataListItem label={t.cv.seen.columns}>
-            <Text>{String(view.columns ?? '–')}</Text>
-          </MetadataListItem>
-          <MetadataListItem label={t.cv.seen.pages}>
-            <Text>{String(view.pages ?? '–')}</Text>
-          </MetadataListItem>
-        </MetadataList>
+        <SeenRow label={t.cv.seen.name} value={view.name || t.cv.notFound} />
+        <SeenRow label={t.cv.seen.email} value={view.email ? `${t.cv.found}: ${view.email}` : t.cv.notFound} />
+        <SeenRow label={t.cv.seen.phone} value={view.phone ? `${t.cv.found}: ${view.phone}` : t.cv.notFound} />
+        <SeenRow label={t.cv.seen.sections} value={t.cv.sectionsFound(sections.length, sections.map(cap).join(', '))} />
+        <SeenRow label={t.cv.seen.entries} value={t.cv.entries(edu, view.experience_count ?? 0, view.project_count ?? 0)} />
+        <SeenRow label={t.cv.seen.columns} value={String(view.columns ?? '–')} />
+        <SeenRow label={t.cv.seen.pages} value={String(view.pages ?? '–')} />
       </VStack>
     </Card>
+  );
+}
+
+/** One ATS check: points lost in a red pill, the title with its block, the evidence, the fix. */
+function CheckRow({c}: {c: Check}) {
+  const lostPts = c.max - c.earned;
+  return (
+    <VStack gap={4}>
+      <Divider />
+      <HStack gap={4} vAlign="start">
+        <Badge
+          label={lostPts > 0 ? `−${fmt(lostPts)}` : `${fmt(c.earned)}/${fmt(c.max)}`}
+          variant={lostPts <= 0 ? 'green' : c.earned === 0 ? 'red' : 'yellow'}
+        />
+        <VStack gap={1}>
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <Text weight="semibold">{c.label}</Text>
+            <Badge label={t.cv.blocks[c.block] ?? c.block} />
+          </HStack>
+          {c.evidence && <ClampedText text={`${t.cv.evidence}: ${c.evidence}`} lines={3} color="secondary" charsPerLine={70} />}
+          {c.fix && (
+            <Text display="block">
+              <Text weight="semibold">{`${t.cv.fix}: `}</Text>
+              {c.fix}
+            </Text>
+          )}
+          {c.how_checked && (
+            <Text type="supporting" color="secondary">
+              {t.cv.checkedBy[c.how_checked] ?? c.how_checked}
+            </Text>
+          )}
+        </VStack>
+      </HStack>
+    </VStack>
   );
 }
 
@@ -196,101 +227,131 @@ function Checks({lost, all}: {lost: Check[]; all: Check[]}) {
   const rows = showAll ? all : lost;
   return (
     <Card>
-      <VStack gap={3}>
+      <VStack gap={4}>
         <HStack justify="between" vAlign="center">
           <Heading level={2}>{showAll ? t.cv.allChecks : t.cv.pointsLost}</Heading>
           {all.length > 0 && (
-            <Button
-              label={showAll ? t.cv.showLess : t.cv.showAll(all.length)}
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowAll(s => !s)}
-            />
+            <Button label={showAll ? t.cv.showLess : t.cv.showAll(all.length)} size="sm" onClick={() => setShowAll(s => !s)} />
           )}
         </HStack>
         {rows.length === 0 ? (
           <Text color="secondary">{t.cv.noPointsLost}</Text>
         ) : (
-          <List hasDividers>
-            {rows.map(c => {
-              const lostPts = c.max - c.earned;
-              return (
-                <ListItem
-                  key={c.id}
-                  align="start"
-                  label={<Text weight="medium">{c.label}</Text>}
-                  description={
-                    <VStack gap={1}>
-                      {c.evidence && (
-                        <Text type="supporting" color="secondary">
-                          {`${t.cv.evidence}: ${c.evidence}`}
-                        </Text>
-                      )}
-                      {c.fix && <Text type="supporting">{`${t.cv.fix}: ${c.fix}`}</Text>}
-                      {c.how_checked && (
-                        <Text type="supporting" color="secondary">
-                          {t.cv.checkedBy[c.how_checked] ?? c.how_checked}
-                        </Text>
-                      )}
-                    </VStack>
-                  }
-                  startContent={
-                    <Badge
-                      label={lostPts > 0 ? `−${fmt(lostPts)}` : `${fmt(c.earned)}/${fmt(c.max)}`}
-                      variant={lostPts <= 0 ? 'success' : c.earned === 0 ? 'error' : 'warning'}
-                    />
-                  }
-                  endContent={<Badge label={t.cv.blocks[c.block] ?? c.block} />}
-                />
-              );
-            })}
-          </List>
+          rows.map(c => <CheckRow key={c.id} c={c} />)
         )}
       </VStack>
     </Card>
   );
 }
 
+/** A rewritten bullet: the [N] placeholders (numbers only the student knows) stand out in amber pills. */
+function WithPlaceholders({text}: {text: string}) {
+  const parts = text.split(/(\[N\])/);
+  return (
+    <Text display="block">
+      {parts.map((p, i) => (p === '[N]' ? <Badge key={i} label="[N]" variant="yellow" /> : p))}
+    </Text>
+  );
+}
+
 function PlanCard({plan}: {plan: Plan}) {
   const steps = plan.steps ?? [];
   if (!steps.length) return null;
-  const withExample = steps.find(s => s.example);
+  const exampleIndex = steps.findIndex(s => s.example);
+  const withExample = exampleIndex >= 0 ? steps[exampleIndex] : null;
   return (
     <Card>
-      <VStack gap={3}>
-        <HStack justify="between" vAlign="center">
-          <Heading level={2}>{t.cv.plan}</Heading>
-          {plan.potential_gain != null && <Badge label={t.cv.planGain(plan.potential_gain)} variant="success" />}
-        </HStack>
-        <Text color="secondary">{t.cv.planText}</Text>
-        <List hasDividers listStyle="decimal">
-          {steps.map(s => (
-            <ListItem
-              key={s.item_id}
-              align="start"
-              label={<Text weight="medium">{s.label}</Text>}
-              description={<Text type="supporting">{s.action}</Text>}
-              endContent={
-                <HStack gap={2}>
-                  <Badge label={t.cv.effort[s.effort] ?? s.effort} />
-                  <Badge label={`+${fmt(s.points_gain)}`} variant="success" />
-                </HStack>
-              }
-            />
-          ))}
-        </List>
-        {withExample?.example && (
-          <VStack gap={2}>
-            <Divider />
-            <Text weight="medium">{`${t.cv.example}: ${withExample.label}`}</Text>
-            <Text type="supporting" color="secondary">{`${t.cv.before}: ${withExample.example.original}`}</Text>
-            <Text type="supporting">{`${t.cv.after}: ${withExample.example.suggested}`}</Text>
-            {/\[N\]/.test(withExample.example.suggested) && (
-              <Text type="supporting" color="secondary">
-                {t.cv.placeholderNote}
+      <VStack gap={4}>
+        <VStack gap={1}>
+          <HStack justify="between" vAlign="center" wrap="wrap">
+            <Heading level={2}>{t.cv.plan}</Heading>
+            {plan.potential_gain != null && (
+              <Text size="xl" weight="bold" color="success">
+                {t.cv.planGain(plan.potential_gain)}
               </Text>
             )}
+          </HStack>
+          <Text color="secondary">{t.cv.planText}</Text>
+        </VStack>
+        {steps.map((s, i) => (
+          <VStack key={s.item_id} gap={3}>
+            <Divider />
+            <HStack gap={4} justify="between" vAlign="center">
+              <VStack gap={1}>
+                <Text weight="semibold">{`${i + 1}. ${s.label}`}</Text>
+                <Text type="supporting" color="secondary">
+                  {s.action}
+                </Text>
+              </VStack>
+              <HStack gap={2} vAlign="center">
+                <Badge label={t.cv.effort[s.effort] ?? s.effort} />
+                <Badge label={`+${fmt(s.points_gain)}`} variant="green" />
+              </HStack>
+            </HStack>
           </VStack>
+        ))}
+        {withExample?.example && (
+          <Card variant="muted">
+            <VStack gap={2}>
+              <Text weight="semibold">{t.cv.exampleFor(exampleIndex + 1)}</Text>
+              <Text display="block" color="secondary" hasStrikethrough>
+                {withExample.example.original}
+              </Text>
+              <WithPlaceholders text={withExample.example.suggested} />
+              {/\[N\]/.test(withExample.example.suggested) && (
+                <Text type="supporting" color="secondary">
+                  {t.cv.placeholderNote}
+                </Text>
+              )}
+            </VStack>
+          </Card>
+        )}
+      </VStack>
+    </Card>
+  );
+}
+
+const BADGE_TONE = {success: 'green', warning: 'yellow', error: 'red', neutral: 'neutral', info: 'neutral'} as const;
+
+/** The ATS score as the hero: 96 px number, "/100", the level in a colored pill, then the three blocks. */
+function AtsScoreCard({score, label, blocks, plan}: {score: number; label: string; blocks: Record<string, Block>; plan: Plan}) {
+  const tone = atsLevel(score).tone;
+  return (
+    <Card>
+      <VStack gap={6}>
+        <VStack gap={2}>
+          <Text weight="semibold" color="secondary">
+            {t.score.ats}
+          </Text>
+          <HStack gap={2} justify="between" vAlign="end" wrap="wrap">
+            <HStack gap={2} vAlign="end">
+              <Text type="display-1" hasTabularNumbers aria-label={`${t.score.ats}: ${Math.round(score)} / 100, ${label}`}>
+                {String(Math.round(score))}
+              </Text>
+              <Text size="2xl" color="secondary">
+                {t.score.outOf100}
+              </Text>
+            </HStack>
+            <Badge label={label} variant={BADGE_TONE[tone]} />
+          </HStack>
+        </VStack>
+        <VStack gap={4}>
+          {BLOCK_ORDER.filter(b => blocks[b]).map(b => (
+            <VStack key={b} gap={1}>
+              <HStack justify="between">
+                <Text weight="medium">{t.cv.blocks[b]}</Text>
+                <Text weight="medium" hasTabularNumbers>{`${fmt(blocks[b].earned)} / ${fmt(blocks[b].max)}`}</Text>
+              </HStack>
+              <ProgressBar label={t.cv.blocks[b]} isLabelHidden value={blocks[b].earned} max={blocks[b].max} />
+            </VStack>
+          ))}
+        </VStack>
+        {plan.potential_label && (
+          <Card variant="accent">
+            <Text color="accent" weight="medium">
+              {`${t.cv.potential(plan.potential_label)} ${plan.disclaimer || t.cv.potentialNote}`}
+            </Text>
+          </Card>
         )}
       </VStack>
     </Card>
@@ -304,34 +365,12 @@ function Analysis({cv}: {cv: Cv}) {
   const blocks = (a.blocs ?? {}) as Record<string, Block>;
   const plan = (a.plan ?? {}) as Plan;
   const lost = (a.points_perdus ?? []) as unknown as Check[];
-  const label = a.label ? t.cv.labels[a.label] ?? cap(a.label) : scoreLevel(a.score_ats).label;
+  const label = a.label ? t.cv.labels[a.label] ?? cap(a.label) : atsLevel(a.score_ats).label;
 
   return (
-    <Grid columns={2} gap={4} align="start">
-      <VStack gap={4}>
-        <Card>
-          <VStack gap={4}>
-            <ScoreGauge label={t.score.ats} score={a.score_ats} size="lg" caption={label} />
-            <VStack gap={3}>
-              {BLOCK_ORDER.filter(b => blocks[b]).map(b => (
-                <ProgressBar
-                  key={b}
-                  label={t.cv.blocks[b]}
-                  value={blocks[b].earned}
-                  max={blocks[b].max}
-                  hasValueLabel
-                  formatValueLabel={(v, m) => `${fmt(v)} / ${fmt(m)}`}
-                  variant="neutral"
-                />
-              ))}
-            </VStack>
-            {plan.potential_label && (
-              <Text type="supporting" color="secondary">
-                {`${t.cv.potential(plan.potential_label)} ${plan.disclaimer || t.cv.potentialNote}`}
-              </Text>
-            )}
-          </VStack>
-        </Card>
+    <Grid columns={3} gap={6} align="start">
+      <VStack gap={6}>
+        <AtsScoreCard score={a.score_ats} label={label} blocks={blocks} plan={plan} />
         {rapport.ats_view && <AtsSees view={rapport.ats_view} />}
         {cv.competences.length > 0 && (
           <Card>
@@ -346,10 +385,12 @@ function Analysis({cv}: {cv: Cv}) {
           </Card>
         )}
       </VStack>
-      <VStack gap={4}>
-        <Checks lost={lost} all={rapport.items ?? []} />
-        <PlanCard plan={plan} />
-      </VStack>
+      <GridSpan columns={2}>
+        <VStack gap={6}>
+          <Checks lost={lost} all={rapport.items ?? []} />
+          <PlanCard plan={plan} />
+        </VStack>
+      </GridSpan>
     </Grid>
   );
 }

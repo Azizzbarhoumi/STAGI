@@ -133,6 +133,7 @@ export const t = {
     planText: 'Do the quick steps first. Only add skills you really used.',
     effort: {quick: 'Quick', medium: 'Medium', long: 'Longer'} as Record<string, string>,
     example: 'Example',
+    exampleFor: (n: number) => `Example for step ${n}`,
     before: 'Before',
     after: 'After',
     placeholderNote: '[N] marks a number only you know: put your real figure.',
