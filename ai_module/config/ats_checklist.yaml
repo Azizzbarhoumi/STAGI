@@ -109,3 +109,40 @@ stuffing:                     # subtracted from block C, never below 0
   skills_section_max_share: 0.40
   skills_section_penalty: 5
   max_penalty: 10
+
+# ---- Improvement plan --------------------------------------------------------------------------
+# Effort to earn back an item's points: quick (minutes, a line to edit), medium (rework several
+# bullets or the layout), long (new project, experience or certification). Every item id has one.
+improvement:
+  max_steps: 6
+  potential_cap: 90           # potential_score never exceeds this (shown as "up to N")
+  effort:
+    single_column: medium
+    no_tables: medium
+    email_in_body: quick
+    phone_in_body: quick
+    profile_link: quick
+    standard_headings: quick
+    dates: quick
+    length: medium
+    clean_bullets: quick
+    action_verbs: medium
+    quantified: medium
+    named_tech: medium
+    project_completeness: medium
+    bullet_length: medium
+    specific_profile: quick
+    spelling: quick
+    required_literal: medium
+    in_context: medium
+    title_relevance: quick
+    education_languages: quick
+    structured_section: quick
+    breadth: long
+    two_entries: long
+    education_complete: quick
+    extras: long
+    work_experience: long
+    stuffing: quick
+  # items whose advice is about bullets: the plan may show one rewritten CV bullet as an example
+  bullet_items: [action_verbs, quantified, named_tech, bullet_length]

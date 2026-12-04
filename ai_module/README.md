@@ -2,7 +2,8 @@
 
 Standalone FastAPI module for the STAGI internship platform. It reads a PDF CV, detects
 skills, scores the CV for ATS-friendliness, matches a CV against internship offers, ranks
-offers, and writes short explanations for companies and students. No database, no
+offers, writes short explanations for companies and students, lists the skills to learn to
+match more offers and builds a prioritized CV improvement plan. No database, no
 authentication: the CRUD backend calls these endpoints and stores the results.
 
 ```
@@ -84,10 +85,12 @@ uvicorn app.main:app --reload --port 8001
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| POST | `/ai/cv/analyse?lang=fr` | multipart `file` (PDF, max 5 MB), optional form field `offer` (an offer as a JSON string) | `{text, skills, analysis}`; 422 only if the file cannot be read (not a PDF, empty, encrypted, too large) or `offer` is malformed |
+| POST | `/ai/cv/analyse?lang=fr&with_plan=false` | multipart `file` (PDF, max 5 MB), optional form field `offer` (an offer as a JSON string) | `{text, skills, analysis}` (+ `plan` with `with_plan=true`); 422 only if the file cannot be read (not a PDF, empty, encrypted, too large) or `offer` is malformed |
 | POST | `/ai/match` | `{cv_text, cv_skills, offer}` | `MatchResult` |
 | POST | `/ai/recommendations` | `{cv_text, cv_skills, offers}` | `MatchResult[]`, best first |
 | POST | `/ai/explain` | `{match, cv_text, offer, audience: "company"\|"student", lang}` | `{text}` |
+| POST | `/ai/skill-gaps` | `{cv_text, cv_skills, offers, top_n?, lang?}` | `SkillGapReport`: skills to learn, offers affected, match-score gain |
+| POST | `/ai/improvement-plan` | `{report, cv_text, lang?}` | `ImprovementPlan`: CV changes with the ATS points each earns back |
 | GET | `/ai/health` | | mode, models, whether a key is set, number of cache entries, `ats_weights_hash` (of `config/ats_checklist.yaml`) |
 
 `analysis` is the ATS report (see [How the ATS score is computed](#how-the-ats-score-is-computed)).
@@ -264,6 +267,120 @@ The endpoints, their parameters and the error codes are unchanged. In the `analy
 - Scores are lower than before for the same CV: the old scale started near full marks and
   removed points; the checklist starts at 0.
 
+## Skill gaps and CV improvement plan
+
+Two features help the student after the CV analysis and the matching. **Every number comes from
+code**; the LLM only writes the advice text, and code checks that text before using it.
+
+### Skill gaps: `POST /ai/skill-gaps`
+
+`skill_gaps(cv_text, cv_skills, offers, top_n=5, lang="fr")` in `app/guidance.py`:
+
+1. Rank the offers with the match formula (same as `/ai/recommendations`) and keep the `top_n`.
+2. Collect the required skills of those offers that the CV lacks. A skill the CV already has
+   (same canonical label or alias) is never a gap.
+3. For each missing skill: `offers_affected` (how many of those offers require it, and their
+   `offer_ids`) and `score_gain` = the average increase of the match score over those offers when
+   the skill is added to `cv_skills`. Only the skill-coverage part of the score changes, so the
+   embeddings are reused and no extra call is made.
+4. `priority`: more offers affected first, then the larger gain; ties go to the skill needed by
+   the better-matching offer. At most 8 skills.
+5. One cached LLM call writes `how_to_learn` for each skill: at most two sentences with the
+   topics to practise and a small project idea that would show the skill on a CV. A tip that
+   names a course, a platform (Coursera, Udemy, YouTube, Kaggle...), an author or a URL is
+   dropped (`how_to_learn: null` and a note).
+
+Request (`cv_text` is needed to rank the offers by the semantic part of the match):
+
+```json
+{"cv_text": "<text from /ai/cv/analyse>", "cv_skills": ["SQL", "Airflow", "PostgreSQL", "React", "Docker"],
+ "offers": [{"id": 3, "title": "Data pipeline engineer", "...": "..."}], "top_n": 5, "lang": "en"}
+```
+
+Response (Student C, first 2 of 8 gaps):
+
+```json
+{
+  "offers_considered": [3, 4, 8, 6, 7],
+  "gaps": [
+    {"skill": "Python", "priority": 1, "offers_affected": 3, "offer_ids": [3, 6, 7], "score_gain": 8.0,
+     "how_to_learn": "Study core syntax, data structures, and libraries like pandas and requests; practice writing scripts that read, process, and visualize data. Build a small command-line tool that fetches data from a public API, stores it in PostgreSQL, and generates a summary report."},
+    {"skill": "Node.js", "priority": 2, "offers_affected": 1, "offer_ids": [4], "score_gain": 8.0,
+     "how_to_learn": "Learn JavaScript runtime basics, asynchronous programming with callbacks/promises, and the Express framework for building servers. Create a simple RESTful service that reads from and writes to a PostgreSQL database, containerized with Docker."}
+  ],
+  "notes": []
+}
+```
+
+### CV improvement plan: `POST /ai/improvement-plan`
+
+`improvement_plan(report, cv_text, lang="fr")` in `app/guidance.py`:
+
+1. One step per checklist item of the ATS report that lost points (including the stuffing
+   penalty): `item_id`, `block`, `label`, `action` (starts from the item's `fix`),
+   `points_gain` = `max - earned`, and `effort` (`quick`, `medium` or `long`, from
+   `improvement.effort` in `config/ats_checklist.yaml`: a GitHub link is quick, quantifying
+   bullets is medium, adding a project or an internship is long).
+2. Sorted by `points_gain`, quick steps first on ties, top 6.
+3. `potential_gain` = sum of the listed steps, `potential_score` = `score_ats +
+   potential_gain` capped at `improvement.potential_cap` (90 in `config/ats_checklist.yaml`,
+   never below the current score), `potential_label` = "up to N" ("jusqu'à N" in French), and a
+   `disclaimer`: it is a potential, not a prediction.
+4. One cached LLM call rephrases each action in the requested language. A rephrasing that adds
+   a figure or a skill the code's action does not contain is discarded (the code's text stays).
+   For the bullet items (`action_verbs`, `quantified`, `named_tech`, `bullet_length`) it may
+   rewrite **one real bullet** as an `example`: `original` must be found in the CV text, every
+   figure in `suggested` that the original does not contain must be a placeholder in brackets
+   (`[N]%`, `[N] users`), and `suggested` may not name a skill the CV does not show. Otherwise
+   the example is dropped with a note. Skill advice stays conditional ("if you have used
+   Docker, write the exact term").
+
+Request: `{"report": <the analysis object from /ai/cv/analyse>, "cv_text": "<text>", "lang": "en"}`.
+
+Response (Student C, first 2 of 6 steps, in replay without the LLM wording):
+
+```json
+{
+  "score_ats": 34,
+  "steps": [
+    {"item_id": "quantified", "block": "content", "label": "Quantified results",
+     "action": "Add a measurable result (%, time, volume, number of users): 4 of 4 bullets have none.",
+     "points_gain": 10.0, "effort": "medium", "example": null},
+    {"item_id": "standard_headings", "block": "parsing", "label": "Standard section headings",
+     "action": "Use the missing standard headings: Education, Experience or Projects, Skills, Languages, Summary.",
+     "points_gain": 5.0, "effort": "quick", "example": null}
+  ],
+  "potential_gain": 35.0,
+  "potential_score": 69,
+  "potential_label": "up to 69",
+  "disclaimer": "Potential score if every step is done: an order of magnitude, not a prediction.",
+  "notes": ["Plan wording not in the cache (AI_MODE=replay): checklist actions, no example."]
+}
+```
+
+With the LLM wording a bullet step looks like `"example": {"original": "Automatisé le reporting
+en Python, de 6 h à 30 min par semaine.", "suggested": "Automatisé le reporting en Python : de
+6 h à 30 min par semaine, [N] rapports par mois."}`.
+
+`POST /ai/cv/analyse?with_plan=true` also returns the plan for the analysis it just made, under
+the key `plan`. Without the parameter the response has no `plan` key (unchanged contract).
+
+**Degradation.** On a replay cache miss or an LLM error both features still return all the
+code-computed data (skills, offers, gains, steps, points, effort, potential) with no LLM text
+and a sentence in `notes`. They never fail because of the LLM.
+
+### What the CRUD team and the front end call and store
+
+| When | Call | Store | Show |
+|---|---|---|---|
+| CV upload | `POST /ai/cv/analyse` (add `?with_plan=true` to get the plan in the same call) | `text`, `skills`, `analysis` (and `plan`) | ATS score, label, items, plan |
+| Student opens "skills to learn" | `POST /ai/skill-gaps` with the stored `text` and `skills` and the current offers | nothing required (recompute when offers change) or cache the `SkillGapReport` per CV | each gap: skill, offers affected (link the `offer_ids`), `+score_gain` points of match, `how_to_learn` |
+| Student opens "improve my CV" | `POST /ai/improvement-plan` with the stored `analysis` and `text` (not needed if `with_plan` was used) | the `ImprovementPlan` per analysis | steps with `+points_gain` and `effort`, the example if any, `potential_label` ("up to N") with its `disclaimer` |
+
+Pass `text`, `skills` and `analysis` back exactly as `/ai/cv/analyse` returned them (replay needs
+byte-identical inputs, and the plan reads the item `evidence`). Show `notes` when not empty.
+Recompute both when the student uploads a new CV; recompute the gaps when the offer list changes.
+
 ## Cache and the record / replay demo mode
 
 Every chat and embedding call goes through `providers/cache.py`. The key is
@@ -318,7 +435,13 @@ The ATS part runs the checklist on the 3 test CVs (generic, and against their be
 the 8 variants of `data/cvs/variants/` (`scripts/make_test_cvs.py`; generic and against offer
 #1). For each CV it prints the block totals, the total, the label and every item that lost
 points, with its evidence. It checks, in both modes: scanned <= 10, bad_generic <= 35,
-bad_layout at least 15 below clean, and no CV above 85. When a CV scores higher than expected,
+bad_layout at least 15 below clean, and no CV above 85. Then, for the 3 test CVs, it prints the
+top 5 skill gaps (skill, offers affected, score gain, learning tip) and the improvement plan
+(item, points gain, effort, action, example) with the potential score, and checks: no CV skill
+among its gaps, adding the top gap raises the match score of an affected offer, plan points =
+`max - earned` with the biggest losses first, every example's original bullet is in the CV and
+no figure is invented (a number outside `[brackets]` that the original does not contain).
+When a CV scores higher than expected,
 look for a bug in the item first (the evidence column says what was measured), and only then
 at the YAML.
 
@@ -340,7 +463,12 @@ in "Docker", title words without translation), stuffing, quote verification (a h
 quote scores 0, an invented spelling error costs nothing), a mocked LLM returning inflated
 answers and scores that changes no code item and no total, weights summing to 100, a replay
 miss giving the llm+quote items 0 with a note, the scanned cap without any LLM call, the
-labels, the legacy fields and the suggestion order), matching (`c_comp` with and without requirements, score bounds,
+labels, the legacy fields and the suggestion order), the skill gaps (numbers on a tiny
+fixture, priority, the CV's own skills excluded, the cap of 8, learning tips naming a platform
+or a URL dropped, a replay miss keeping the numbers) and the improvement plan (points, order,
+quick first on ties, effort from the YAML, stuffing as a step, examples dropped when the
+original is not in the CV, a figure is invented or a skill is added, a replay miss or an LLM
+error returning the code plan with a note), the two new endpoints and `with_plan`, matching (`c_comp` with and without requirements, score bounds,
 weights, sorting), the cache (record then replay, replay miss, live reuse) and the endpoints
 (including the `offer` field and the weights hash).
 
@@ -351,6 +479,12 @@ weights, sorting), the cache (record then replay, replay miss, live reuse) and t
 - The ATS has a generic mode for `/ai/cv/analyse` without an offer (upload time) and an offer
   mode once the student targets an offer; both share the parsing and content blocks and differ
   only in the skills block.
+- `/ai/skill-gaps` also takes `cv_text`: the brief's signature had only `cv_skills`, but the
+  top offers are ranked with the match score, whose semantic part needs the CV text.
+- An example bullet may keep the figures of its original bullet ("de 6 h à 30 min"); only
+  figures the original does not contain must be `[placeholders]`. They are real, not invented.
+- Skill-gap ties: when offers affected and gain are equal, the skill of the better-matching
+  offer comes first.
 - A scanned PDF gets a report (score at most 10, one critical issue) instead of a 422, so the
   student sees why it fails rather than an error.
 - The LLM skill pass must quote evidence from the CV. This is stricter than the brief, but it
@@ -399,6 +533,16 @@ weights, sorting), the cache (record then replay, replay miss, live reuse) and t
 - Scanned PDFs are not OCR'd (on purpose: many ATS do not OCR either).
 - Skill matching only knows the 60 skills of `skills.json`; extend the list (with aliases)
   for new domains.
+- `score_gain` of a skill gap is often the same number for many skills: every test offer lists
+  5 required skills, so one more skill always adds 100 × 0.4 / 5 = 8 points of match. The gain
+  differs only when offers list different numbers of skills; the priority then rests on
+  `offers_affected` and the offer ranking.
+- The `potential_score` of a plan assumes every step earns all its points, which is not always
+  possible (an internship cannot be added in a week): it is an upper bound, not a prediction.
+- Learning tips and plan wording are checked for platforms, URLs, invented figures and skills
+  the CV does not show, not for being good advice.
+- Groq's free tier allows 200 000 tokens per day for `gpt-oss-120b`; recording the whole demo
+  uses most of it, so re-record in parts across days or on a paid tier.
 - With `AI_CHAT_PROVIDER=mistral`, the current Mistral key allows about 2 chat requests per
   minute, so an uncached CV analysis can take up to a minute. Both providers wait and retry on
   HTTP 429.

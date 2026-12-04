@@ -32,6 +32,13 @@ def load_weights() -> dict[str, Any]:
         _check("parsing", data["parsing"]["items"], blocks["parsing"])
         _check("content", data["content"]["items"], blocks["content"])
         _check(f"skills ({mode})", data["skills"][f"{mode}_items"], blocks["skills"])
+    ids = (set(data["parsing"]["items"]) | set(data["content"]["items"]) | set(data["skills"]["offer_items"])
+           | set(data["skills"]["generic_items"]) | {"stuffing"})
+    if not 0 < data["improvement"]["potential_cap"] <= 100:
+        raise ValueError("improvement.potential_cap must be in (0, 100]")
+    effort = data["improvement"]["effort"]
+    if ids - set(effort) or set(effort.values()) - {"quick", "medium", "long"}:
+        raise ValueError(f"improvement.effort needs quick/medium/long for every item; missing: {sorted(ids - set(effort))}")
     return data
 
 
