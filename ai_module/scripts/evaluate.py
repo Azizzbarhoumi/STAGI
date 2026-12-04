@@ -9,6 +9,10 @@ Usage (from ai_module/):
 
 Exit code 0 when every expectation passes, 1 otherwise. The ATS checks are: scanned <= 10,
 bad_generic <= 35, bad_layout at least 15 below clean, and no CV above 85 (both modes).
+Section 6 prints the skill gaps and the improvement plan of the 3 test CVs and checks them:
+no CV skill among its gaps, the top gap raises the match score of an affected offer, plan
+points = max - earned with the biggest losses first, example bullets found in the CV and no
+invented figure (a number outside [brackets] that the original bullet does not contain).
 """
 from __future__ import annotations
 
@@ -53,7 +57,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paths", nargs="*", help="PDF files or folders: ATS report only, for your own CVs")
     parser.add_argument("-v", "--verbose", action="store_true", help="show matching details and every ATS item")
-    parser.add_argument("--no-ats", action="store_true", help="skip the ATS part")
+    parser.add_argument("--no-ats", action="store_true", help="skip the ATS part (and the guidance part)")
     parser.add_argument("--offer", type=int, help="with paths: also run the ATS against this offer id")
     parser.add_argument("--lang", default="en", choices=["fr", "en"], help="language of the ATS texts")
     args = parser.parse_args()
@@ -78,6 +82,7 @@ def main() -> int:
         reports = ats_reports(ATS_SET, by_id, provider, args.lang)
         print_ats(reports, args.verbose)
         ok &= ats_checks(reports)
+        ok &= guidance(reports, offers, provider, args.lang)
     print(f"\nRESULT: {'ALL EXPECTATIONS PASS' if ok else 'SOME EXPECTATIONS FAIL'}")
     return 0 if ok else 1
 
@@ -191,6 +196,65 @@ def ats_checks(reports) -> bool:
         ]
         top = max(sc, key=sc.get)
         checks.append((f"no CV above {MAX_SCORE} ({mode}: highest {top} {sc[top]})", sc[top] <= MAX_SCORE))
+    for text, ok in checks:
+        print(f"  [{'PASS' if ok else 'FAIL'}] {text}")
+    return all(ok for _, ok in checks)
+
+
+# ---- skill gaps and improvement plan -----------------------------------------------------------
+def guidance(reports, offers: list[Offer], provider, lang: str) -> bool:
+    from app.guidance import improvement_plan, skill_gaps
+    from app.ats_engine.llm import verified
+    from app.guidance_llm import invented_numbers
+    from app.matching import _canon
+
+    print("\n6. Skill gaps (top 5 offers) and CV improvement plan (generic ATS report)")
+    generic = {n: g for n, g, _, _ in reports}
+    checks = []
+    for (label, filename, _), name in zip(EXPECTATIONS, ("sami", "yasmine", "karim")):
+        cv = extract_text((CVS / filename).read_bytes())
+        skills = extract_skills(cv.text, provider=provider)
+        gaps = skill_gaps(cv.text, skills, offers, top_n=5, lang=lang, provider=provider)
+        print(f"\n  -- {label}: offers considered {', '.join('#' + str(i) for i in gaps.offers_considered)}")
+        print(f"     {'skill':<22}{'offers':>7}  {'ids':<12}{'gain':>6}  how to learn")
+        for g in gaps.gaps[:5]:
+            ids = ",".join(str(i) for i in g.offer_ids)
+            print(f"     {g.skill:<22}{g.offers_affected:>7}  {ids:<12}{g.score_gain:>+6.1f}  {(g.how_to_learn or '-')[:70]}")
+        for n in gaps.notes:
+            print(f"     note: {n}")
+        have = {_canon(x) for x in skills}
+        checks.append((f"{name}: no CV skill among its gaps", not any(_canon(g.skill) in have for g in gaps.gaps)))
+        if gaps.gaps:
+            top = gaps.gaps[0]
+            before = {r.offer_id: r.score for r in recommend(cv.text, skills, offers, provider=provider)}
+            after = {r.offer_id: r.score for r in recommend(cv.text, skills + [top.skill], offers, provider=provider)}
+            up = [i for i in top.offer_ids if after[i] > before[i]]
+            checks.append((f"{name}: adding {top.skill} raises the match score of offer(s) {up}", bool(up)))
+
+        report = generic[name]
+        plan = improvement_plan(report, cv.text, lang=lang, provider=provider)
+        print(f"     plan: score {plan.score_ats} -> potential {plan.potential_score} (+{plan.potential_gain:g}); "
+              f"{plan.disclaimer}")
+        for st in plan.steps:
+            print(f"     {st.item_id:<22}{st.points_gain:>+6.2f}  {st.effort:<7}{st.action[:80]}")
+            if st.example:
+                print(f"{'':>36}e.g. \"{st.example.original[:60]}\"")
+                print(f"{'':>36} ->  \"{st.example.suggested[:60]}\"")
+        for n in plan.notes:
+            print(f"     note: {n}")
+        items = {i.id: i for i in report.items}
+        lost = sorted((i.max - i.earned for i in report.items if i.earned < i.max), reverse=True)
+        gains = [st.points_gain for st in plan.steps]
+        checks.append((f"{name}: plan points = max - earned",
+                       all(abs(st.points_gain - (items[st.item_id].max - items[st.item_id].earned)) < 0.01
+                           for st in plan.steps)))
+        checks.append((f"{name}: biggest losses first", gains == sorted(gains, reverse=True)
+                       and [round(x, 2) for x in gains] == [round(x, 2) for x in lost[: len(gains)]]))
+        examples = [st.example for st in plan.steps if st.example]
+        checks.append((f"{name}: {len(examples)} example(s), originals in the CV, no invented figure",
+                       all(verified(ex.original, cv.text) for ex in examples)
+                       and not any(invented_numbers(ex.suggested, ex.original) for ex in examples)))
+    print("\n7. Guidance expectations")
     for text, ok in checks:
         print(f"  [{'PASS' if ok else 'FAIL'}] {text}")
     return all(ok for _, ok in checks)
