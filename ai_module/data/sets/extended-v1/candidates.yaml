@@ -41,7 +41,7 @@ candidates:
       - [Development & Tools, "Docker, Git, Streamlit, Linux"]
     entries:
       - title: "LexiQA – Contract Question Answering"
-        subtitle: "RAG assistant over 2,400 contracts"
+        subtitle: "RAG over contracts"
         tag: "End-of-Third-Year Project"
         date: "Feb 2026 – May 2026"
         bullets:
