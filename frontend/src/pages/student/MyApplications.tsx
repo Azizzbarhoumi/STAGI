@@ -20,6 +20,7 @@ import {applicationStatus, interviewStatus, INTERVIEW_MODE, matchLevel} from '..
 import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
 import {StatusBadge} from '../../components/StatusBadge';
+import {ScoreCell} from '../../components/ScoreGauge';
 import {EmptyState, ErrorBanner, Loading} from '../../components/States';
 
 type Application = Schemas['CandidatureEtudiantOut'];
@@ -122,9 +123,14 @@ export default function MyApplicationsPage() {
                       {`${t.offers.meta(a.offre.entreprise.nom, a.offre.ville, t.common.months(a.offre.duree))} · ${t.applications.sent(formatDateTime(a.date_depot))}`}
                     </Text>
                   </VStack>
-                  <HStack gap={2} vAlign="center">
+                  <HStack gap={4} vAlign="center">
                     {a.score_matching != null && (
-                      <Text color="secondary">{`${t.score.match}: ${Math.round(a.score_matching)} / 100 · ${matchLevel(a.score_matching).label}`}</Text>
+                      <VStack gap={0.5} hAlign="end">
+                        <Text type="supporting" color="secondary">
+                          {t.score.match}
+                        </Text>
+                        <ScoreCell score={a.score_matching} level={matchLevel(a.score_matching)} />
+                      </VStack>
                     )}
                     <StatusBadge status={applicationStatus(a.statut)} />
                   </HStack>

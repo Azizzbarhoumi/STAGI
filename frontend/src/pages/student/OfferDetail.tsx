@@ -94,17 +94,7 @@ export default function OfferDetailPage() {
                 </Text>
                 <HStack gap={2} wrap="wrap">
                   {o.competences.map(s => (
-                    <SkillChip
-                      key={s}
-                      label={s}
-                      kind={
-                        data.competences_communes?.includes(s)
-                          ? 'matched'
-                          : data.competences_manquantes?.includes(s)
-                            ? 'missing'
-                            : 'neutral'
-                      }
-                    />
+                    <SkillChip key={s} label={s} />
                   ))}
                 </HStack>
               </VStack>
@@ -149,7 +139,7 @@ export default function OfferDetailPage() {
                 <ScoreHero label={t.score.match} score={data.score} level={matchLevel(data.score)} />
                 <Breakdown match={data} />
                 <SkillLists match={data} />
-                <Advice text={data.conseil} />
+                <Advice text={data.conseil} lines={0} />
                 <Text type="supporting" color="secondary">
                   {t.score.formula}
                 </Text>
