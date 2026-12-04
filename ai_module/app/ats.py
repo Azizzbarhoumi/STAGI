@@ -148,7 +148,7 @@ def _suggestions(items: list[ChecklistItem], near: list[str], lang: str) -> list
 
 def _strengths(items: list[ChecklistItem]) -> list[str]:
     full = sorted((i for i in items if i.max >= 3 and i.earned >= i.max), key=lambda i: -i.max)
-    return [f"{i.label} ({i.evidence})" if i.evidence else i.label for i in full[:4]]
+    return [f"{i.label} ({i.evidence.split('; e.g.')[0]})" if i.evidence else i.label for i in full[:4]]
 
 
 def _criteria(items: list[ChecklistItem]) -> ATSCriteria:
