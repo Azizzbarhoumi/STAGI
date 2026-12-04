@@ -187,11 +187,73 @@ class MatchResult(BaseModel):
     missing_skills: list[str]
 
 
+# ---- Skill gaps and CV improvement plan ---------------------------------------
+class SkillGap(BaseModel):
+    """A required skill the CV lacks in its best offers. Numbers computed in code."""
+
+    skill: str
+    priority: int = Field(ge=1)          # 1 = learn first
+    offers_affected: int = Field(ge=1)   # how many of the considered offers require it
+    offer_ids: list[int]
+    score_gain: float                    # average match-score increase over those offers
+    how_to_learn: str | None = None      # LLM phrasing (None if unavailable)
+
+
+class SkillGapReport(BaseModel):
+    offers_considered: list[int]         # the top_n offers by match score
+    gaps: list[SkillGap]                 # at most 8, by priority
+    notes: list[str] = Field(default_factory=list)
+
+
+class BulletExample(BaseModel):
+    original: str                        # a real bullet of the CV (verified substring)
+    suggested: str                       # figures only as placeholders such as [N]%
+
+
+class PlanStep(BaseModel):
+    item_id: str
+    block: str
+    label: str
+    action: str
+    points_gain: float                   # max - earned of the checklist item
+    effort: Literal["quick", "medium", "long"]
+    example: BulletExample | None = None
+
+
+class ImprovementPlan(BaseModel):
+    score_ats: int
+    steps: list[PlanStep]                # at most 6, most points first, quick first on ties
+    potential_gain: float
+    potential_score: int                 # min(score_ats + potential_gain, 100): a potential, not a prediction
+    disclaimer: str
+    notes: list[str] = Field(default_factory=list)
+
+
+class LearnTip(BaseModel):
+    skill: str
+    how_to_learn: str = ""
+
+
+class SkillGapLLMOutput(BaseModel):
+    skills: list[LearnTip] = Field(default_factory=list)
+
+
+class StepPhrasing(BaseModel):
+    item_id: str
+    action: str = ""
+    example: BulletExample | None = None
+
+
+class PlanLLMOutput(BaseModel):
+    steps: list[StepPhrasing] = Field(default_factory=list)
+
+
 # ---- API payloads -----------------------------------------------------------
 class CVAnalysisResponse(BaseModel):  # noqa: D101
     text: str
     skills: list[str]
     analysis: ATSReport
+    plan: ImprovementPlan | None = None  # only with ?with_plan=true (key absent otherwise)
 
 
 class MatchRequest(BaseModel):
@@ -211,6 +273,20 @@ class ExplainRequest(BaseModel):
     cv_text: str
     offer: Offer
     audience: Literal["company", "student"]
+    lang: Lang = "fr"
+
+
+class SkillGapRequest(BaseModel):
+    cv_text: str                         # needed to rank the offers (semantic part of the match)
+    cv_skills: list[str]
+    offers: list[Offer]
+    top_n: int = Field(5, ge=1, le=50)
+    lang: Lang = "fr"
+
+
+class ImprovementPlanRequest(BaseModel):
+    report: ATSReport
+    cv_text: str
     lang: Lang = "fr"
 
 
