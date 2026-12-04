@@ -45,8 +45,10 @@ _PLAN_SYSTEM = (
     "to satisfy the step, in the language of the original bullet. Every number or percentage that is not "
     "already in the original MUST be a placeholder in brackets, such as [N]%, [N] users, [X] h; never "
     "invent a figure. Do not add technologies the CV does not mention. If no bullet fits, example is null.\n"
-    "Plain text, no markdown. Answer with JSON only: "
-    '{{"steps": [{{"item_id": "...", "action": "...", "example": {{"original": "...", "suggested": "..."}} or null}}]}}'
+    "Plain text, no markdown. Answer with one JSON object only, with one entry in steps per plan step, "
+    "for example: "
+    '{{"steps": [{{"item_id": "quantified", "action": "...", "example": {{"original": "...", "suggested": "..."}}}}, '
+    '{{"item_id": "profile_link", "action": "...", "example": null}}]}}'
 )
 
 NOTES = {
