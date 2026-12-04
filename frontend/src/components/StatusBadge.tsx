@@ -1,8 +1,17 @@
 import {Badge} from '@astryxdesign/core/Badge';
-import type {StatusInfo} from '../lib/status';
+import type {StatusInfo, Tone} from '../lib/status';
 
-/** A status as an English badge: the label carries the meaning, the color repeats it. */
+/** Pill colors: plain statuses gray, good green, waiting amber, flagged or critical red. */
+const PILL: Record<Tone, 'neutral' | 'green' | 'yellow' | 'red'> = {
+  neutral: 'neutral',
+  info: 'neutral',
+  success: 'green',
+  warning: 'yellow',
+  error: 'red',
+};
+
+/** A status as an English pill: the label carries the meaning, the color repeats it. */
 export function StatusBadge({status}: {status: StatusInfo}) {
   if (!status.label) return null;
-  return <Badge label={status.label} variant={status.tone} />;
+  return <Badge label={status.label} variant={PILL[status.tone]} />;
 }

@@ -15,10 +15,10 @@ import {api, ApiError, call} from '../../api/client';
 import {useNotifications} from '../../auth/NotificationsContext';
 import {useApi} from '../../lib/useApi';
 import {formatDate, formatDateTime} from '../../lib/dates';
-import {scoreLevel} from '../../lib/status';
+import {matchLevel} from '../../lib/status';
 import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
-import {ScoreGauge} from '../../components/ScoreGauge';
+import {ScoreHero} from '../../components/ScoreGauge';
 import {SkillChip} from '../../components/SkillChip';
 import {Advice, Breakdown, SkillLists} from '../../components/MatchDetails';
 import {AiUnavailableBanner, EmptyState, ErrorBanner, Loading} from '../../components/States';
@@ -146,7 +146,7 @@ export default function OfferDetailPage() {
           {data.score != null && (
             <Card>
               <VStack gap={3}>
-                <ScoreGauge label={t.score.match} score={data.score} size="lg" caption={t.score.matchLevel(scoreLevel(data.score).label)} />
+                <ScoreHero label={t.score.match} score={data.score} level={matchLevel(data.score)} />
                 <Breakdown match={data} />
                 <SkillLists match={data} />
                 <Advice text={data.conseil} />

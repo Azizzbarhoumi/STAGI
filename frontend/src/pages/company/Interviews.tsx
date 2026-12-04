@@ -47,24 +47,29 @@ export default function CompanyInterviewsPage() {
   const isOpen = (e: Interview) => e.statut === 'propose' || e.statut === 'confirme';
 
   const columns = [
-    {key: 'date_heure', header: t.company.when, renderCell: (e: Interview) => <Text weight="medium">{formatDateTime(e.date_heure)}</Text>},
     {
       key: 'student',
       header: t.company.student,
-      renderCell: (e: Interview) => <Link href={`/company/applications/${e.candidature_id}`}>{e.etudiant_nom ?? `#${e.candidature_id}`}</Link>,
-    },
-    {key: 'offer', header: t.company.offer, renderCell: (e: Interview) => e.offre_titre ?? ''},
-    {
-      key: 'mode',
-      header: t.company.mode,
       renderCell: (e: Interview) => (
         <VStack gap={0.5}>
-          <Text>{INTERVIEW_MODE[e.mode] ?? e.mode}</Text>
-          {e.lieu && (
-            <Text type="supporting" color="secondary">
-              {e.lieu}
-            </Text>
-          )}
+          <Link href={`/company/applications/${e.candidature_id}`} weight="semibold">
+            {e.etudiant_nom ?? `#${e.candidature_id}`}
+          </Link>
+          <Text type="supporting" color="secondary">
+            {e.offre_titre ?? ''}
+          </Text>
+        </VStack>
+      ),
+    },
+    {
+      key: 'date_heure',
+      header: t.company.when,
+      renderCell: (e: Interview) => (
+        <VStack gap={0.5}>
+          <Text weight="medium">{formatDateTime(e.date_heure)}</Text>
+          <Text type="supporting" color="secondary">
+            {[INTERVIEW_MODE[e.mode] ?? e.mode, e.lieu].filter(Boolean).join(' · ')}
+          </Text>
         </VStack>
       ),
     },

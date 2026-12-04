@@ -16,7 +16,7 @@ import {api, call, type Schemas} from '../../api/client';
 import {useNotifications} from '../../auth/NotificationsContext';
 import {useApi} from '../../lib/useApi';
 import {formatDateTime} from '../../lib/dates';
-import {applicationStatus, interviewStatus, INTERVIEW_MODE, scoreLevel} from '../../lib/status';
+import {applicationStatus, interviewStatus, INTERVIEW_MODE, matchLevel} from '../../lib/status';
 import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
 import {StatusBadge} from '../../components/StatusBadge';
@@ -124,7 +124,7 @@ export default function MyApplicationsPage() {
                   </VStack>
                   <HStack gap={2} vAlign="center">
                     {a.score_matching != null && (
-                      <Text color="secondary">{`${t.score.match}: ${Math.round(a.score_matching)} / 100 · ${scoreLevel(a.score_matching).label}`}</Text>
+                      <Text color="secondary">{`${t.score.match}: ${Math.round(a.score_matching)} / 100 · ${matchLevel(a.score_matching).label}`}</Text>
                     )}
                     <StatusBadge status={applicationStatus(a.statut)} />
                   </HStack>

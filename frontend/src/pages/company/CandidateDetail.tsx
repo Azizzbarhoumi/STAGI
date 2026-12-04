@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {useParams} from 'react-router';
 import {VStack} from '@astryxdesign/core/VStack';
 import {HStack} from '@astryxdesign/core/HStack';
-import {Grid} from '@astryxdesign/core/Grid';
+import {Grid, GridSpan} from '@astryxdesign/core/Grid';
 import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
@@ -17,10 +17,10 @@ import {api, call, type Schemas} from '../../api/client';
 import {useApi} from '../../lib/useApi';
 import {formatDateTime, tunisInputToIso} from '../../lib/dates';
 import {openPdf} from '../../lib/pdf';
-import {applicationStatus, interviewStatus, INTERVIEW_MODE, scoreLevel} from '../../lib/status';
+import {applicationStatus, atsLevel, interviewStatus, INTERVIEW_MODE, matchLevel} from '../../lib/status';
 import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
-import {ScoreGauge} from '../../components/ScoreGauge';
+import {ScoreHero} from '../../components/ScoreGauge';
 import {StatusBadge} from '../../components/StatusBadge';
 import {Breakdown, SkillLists} from '../../components/MatchDetails';
 import {emptyInterview, InterviewFields, type InterviewDraft} from '../../components/InterviewForm';
@@ -104,27 +104,34 @@ export default function CandidateDetailPage() {
         }
       />
       <AiUnavailableBanner ia={a.ia} />
-      <Grid columns={2} gap={4} align="start">
-        <VStack gap={4}>
+      <Grid columns={5} gap={6} align="start">
+        <GridSpan columns={3}>
+        <VStack gap={6}>
           <Card>
-            <VStack gap={3}>
-              <Heading level={2}>{t.company.breakdown}</Heading>
-              <Grid columns={2} gap={4}>
-                <ScoreGauge label={t.score.match} score={a.score_matching} size="lg" caption={t.score.matchLevel(scoreLevel(a.score_matching).label)} />
-                <ScoreGauge label={t.score.ats} score={a.score_ats} size="lg" />
-              </Grid>
+            <VStack gap={4}>
+              <HStack gap={6} justify="between" vAlign="start">
+                <VStack gap={1}>
+                  <Heading level={2}>{t.company.breakdown}</Heading>
+                  <Text type="supporting" color="secondary">
+                    {t.score.formula}
+                  </Text>
+                </VStack>
+                <HStack gap={8} vAlign="start">
+                  <ScoreHero label={t.score.match} score={a.score_matching} level={matchLevel(a.score_matching)} size="md" />
+                  <ScoreHero label={t.score.ats} score={a.score_ats} level={atsLevel(a.score_ats)} size="md" />
+                </HStack>
+              </HStack>
               <Breakdown match={match} />
               <SkillLists match={match} />
-              <Text type="supporting" color="secondary">
-                {t.score.formula}
-              </Text>
             </VStack>
           </Card>
           {detail.explication && (
             <Card>
-              <VStack gap={2}>
+              <VStack gap={3}>
                 <Heading level={2}>{t.company.why}</Heading>
-                <Text>{detail.explication}</Text>
+                <Card variant="muted">
+                  <Text display="block">{detail.explication}</Text>
+                </Card>
               </VStack>
             </Card>
           )}
@@ -165,7 +172,9 @@ export default function CandidateDetailPage() {
             </VStack>
           </Card>
         </VStack>
-        <VStack gap={4}>
+        </GridSpan>
+        <GridSpan columns={2}>
+        <VStack gap={6}>
           <Card>
             <VStack gap={3}>
               <Heading level={2}>{t.company.decision}</Heading>
@@ -231,6 +240,7 @@ export default function CandidateDetailPage() {
             </Card>
           )}
         </VStack>
+        </GridSpan>
       </Grid>
       <AlertDialog
         isOpen={confirm !== null}

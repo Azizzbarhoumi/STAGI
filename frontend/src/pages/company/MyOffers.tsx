@@ -53,7 +53,8 @@ export default function MyOffersPage() {
       header: t.company.columns.title,
       renderCell: (o: Offer) => (
         <VStack gap={0.5}>
-          <Text weight="medium">{o.titre}</Text>
+          <Text weight="semibold">{o.titre}</Text>
+          <Text type="supporting" color="secondary">{`${o.ville} · ${t.common.months(o.duree)}`}</Text>
           {o.statut === 'signalee' && (
             <Text type="supporting" color="secondary">
               {o.motif_signalement ? t.company.flagged(o.motif_signalement) : t.company.flaggedNoReason}
@@ -63,8 +64,6 @@ export default function MyOffersPage() {
       ),
     },
     {key: 'statut', header: t.company.columns.status, renderCell: (o: Offer) => <StatusBadge status={offerStatus(o.statut)} />},
-    {key: 'ville', header: t.company.columns.city},
-    {key: 'duree', header: t.company.columns.duration, renderCell: (o: Offer) => t.common.months(o.duree)},
     {
       key: 'nb_candidatures',
       header: t.company.columns.applications,
