@@ -424,12 +424,14 @@ export default function MyCvPage() {
   if (cv.isLoading && cv.data === undefined) body = <Loading />;
   else if (cv.error) body = <ErrorBanner error={cv.error} onRetry={() => void cv.reload()} />;
   else if (!data) body = <EmptyState title={t.cv.noneTitle} description={t.cv.noneText} actions={uploadButton} />;
-  else
+  else {
+    const aiAnswered = data.ia?.disponible !== false;
     body = (
       <VStack gap={4}>
         <AiUnavailableBanner ia={data.ia} />
-        {!data.texte_extrait?.trim() && <Banner status="info" title={t.cv.noText} />}
-        {(!data.analyse || data.analyse.score_ats == null) && data.texte_extrait?.trim() && (
+        {/* the text comes from the AI module: when it did not answer, an empty text says nothing about a scan */}
+        {aiAnswered && !data.texte_extrait?.trim() && <Banner status="info" title={t.cv.noText} />}
+        {(!data.analyse || data.analyse.score_ats == null) && (!aiAnswered || data.texte_extrait?.trim()) && (
           <HStack>
             <Button label={t.cv.reanalyse} isLoading={isAnalysing} onClick={() => void analyse(data.id)} />
           </HStack>
@@ -437,6 +439,7 @@ export default function MyCvPage() {
         <Analysis cv={data} />
       </VStack>
     );
+  }
 
   return (
     <VStack gap={5}>
