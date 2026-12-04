@@ -19,8 +19,8 @@ def _router(messages):
     system = messages[0]["content"]
     if "applicant tracking system searched for" in system:
         return json.dumps({"near_misses": []})
-    if "rate the bullet points" in system:
-        return json.dumps({"clarity": 7, "impact": 6})
+    if "You check a CV for an applicant tracking system" in system:
+        return json.dumps({"projects": [], "profile_target": {"ok": False, "quote": ""}, "spelling_errors": []})
     if "closed list" in system:
         return json.dumps({"skills": []})
     return json.dumps({"text": "Le candidat maîtrise **Python**. Il manque Docker. Question : comment ?"})
@@ -45,8 +45,13 @@ def test_analyse_valid_pdf(client: TestClient, sami_pdf: bytes) -> None:
     body = r.json()
     assert "RAG" in body["skills"] and body["text"]
     analysis = body["analysis"]
-    assert analysis["mode"] == "generic"
-    assert analysis["score_ats"] == round(sum(analysis["subscores"].values()))
+    assert analysis["mode"] == "generic" and analysis["label"] in ("poor", "needs_work", "good", "strong")
+    assert analysis["score_ats"] == round(sum(b["earned"] for b in analysis["blocks"].values()))
+    assert analysis["subscores"] == {b: v["earned"] for b, v in analysis["blocks"].items()}
+    item = analysis["items"][0]
+    assert set(item) == {"block", "id", "label", "earned", "max", "how_checked", "evidence", "fix"}
+    assert set(analysis["criteres"]) == {"structure", "clarte", "mots_cles", "impact", "completude"}
+    assert analysis["issues"] == analysis["parsing_issues"] and len(analysis["suggestions"]) <= 5
     assert analysis["ats_view"]["name"] == "Sami Ben Salah"
 
 
@@ -55,7 +60,7 @@ def test_analyse_with_offer(client: TestClient, sami_pdf: bytes, offers) -> None
                     data={"offer": offers[0].model_dump_json()}, params={"lang": "en"})
     assert r.status_code == 200
     analysis = r.json()["analysis"]
-    assert analysis["mode"] == "offer" and set(analysis["subscores"]) == {"parsing", "keywords", "content"}
+    assert analysis["mode"] == "offer" and set(analysis["subscores"]) == {"parsing", "content", "skills"}
     assert {h["skill"] for h in analysis["keyword_hits"]} == set(offers[0].required_skills)
 
 

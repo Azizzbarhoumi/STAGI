@@ -9,7 +9,7 @@ from app.ats_engine import texts
 from app.ats_engine.layout import Layout, date_precision, fold
 from app.schemas import ChecklistItem
 
-_LINK = re.compile(r"(linkedin\.com/in/|github\.com/|\blinkedin\s*:\s*\S+|\bgithub\s*:\s*\S+)", re.I)
+_LINK = re.compile(r"(linkedin\.com/in/[\w\-%]+|github\.com/[\w\-]+|\blinkedin\s*:\s*\S+|\bgithub\s*:\s*\S+)", re.I)
 
 
 def make_item(block: str, item_id: str, earned: float, max_pts: float, lang: str, evidence: str | None,
