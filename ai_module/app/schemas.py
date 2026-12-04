@@ -70,22 +70,55 @@ class ParsedView(BaseModel):
     text_chars: int = 0
 
 
+class ChecklistItem(BaseModel):
+    """One yes/no check of the ATS checklist (or a ratio banded in code)."""
+
+    block: Literal["parsing", "content", "skills"]
+    id: str
+    label: str
+    earned: float
+    max: float
+    how_checked: Literal["code", "llm+quote"]
+    evidence: str | None = None  # measured value or verified CV quote
+    fix: str | None = None       # only when earned < max
+
+
+class ATSCriteria(BaseModel):
+    """Legacy 0-20 view of the checklist (kept for existing API consumers).
+
+    Each criterion is 20 x (points earned / points available) over a fixed group of checklist
+    items, so their sum is not exactly ``score_ats``.
+    """
+
+    structure: int = Field(ge=0, le=20)
+    clarte: int = Field(ge=0, le=20)
+    mots_cles: int = Field(ge=0, le=20)
+    impact: int = Field(ge=0, le=20)
+    completude: int = Field(ge=0, le=20)
+
+
 class ATSReport(BaseModel):
-    """Simulated ATS report: parsing + keyword match (offer mode) or general quality."""
+    """Evidence-based ATS checklist: every point is earned by a check reported in ``items``."""
 
     score_ats: int = Field(ge=0, le=100)
+    label: Literal["poor", "needs_work", "good", "strong"]
     mode: Literal["offer", "generic"]
-    subscores: dict[str, float]
-    max_points: dict[str, float]
-    parsing_issues: list[Issue]
-    keyword_hits: list[KeywordHit] = Field(default_factory=list)
-    missing_keywords: list[str] = Field(default_factory=list)
+    blocks: dict[str, dict[str, float]]  # {"parsing": {"earned": .., "max": 25}, ...}
+    items: list[ChecklistItem]
+    issues: list[Issue]
     near_misses: list[str] = Field(default_factory=list)
-    ats_view: ParsedView
     points_forts: list[str]
     suggestions: list[str]
     notes: list[str] = Field(default_factory=list)  # e.g. LLM step skipped in replay mode
     date_analyse: datetime
+    # kept for existing consumers
+    criteres: ATSCriteria
+    subscores: dict[str, float]
+    max_points: dict[str, float]
+    parsing_issues: list[Issue]  # same list as ``issues``
+    keyword_hits: list[KeywordHit] = Field(default_factory=list)
+    missing_keywords: list[str] = Field(default_factory=list)
+    ats_view: ParsedView
 
 
 class NearMiss(BaseModel):
@@ -99,11 +132,29 @@ class NearMissLLMOutput(BaseModel):
     near_misses: list[NearMiss] = Field(default_factory=list)
 
 
-class ContentJudgment(BaseModel):
-    """Optional LLM judgment of the bullets' content quality."""
+class QuotedCheck(BaseModel):
+    ok: bool = False
+    quote: str = ""
 
-    clarity: int = Field(ge=0, le=10)
-    impact: int = Field(ge=0, le=10)
+
+class ProjectCheck(BaseModel):
+    name: str = ""
+    goal: QuotedCheck = Field(default_factory=QuotedCheck)
+    technologies: QuotedCheck = Field(default_factory=QuotedCheck)
+    result_or_role: QuotedCheck = Field(default_factory=QuotedCheck)
+
+
+class SpellingError(BaseModel):
+    quote: str
+    correction: str = ""
+
+
+class ChecklistLLMOutput(BaseModel):
+    """Reading-comprehension checks; every true answer must come with an exact CV quote."""
+
+    projects: list[ProjectCheck] = Field(default_factory=list)
+    profile_target: QuotedCheck = Field(default_factory=QuotedCheck)
+    spelling_errors: list[SpellingError] = Field(default_factory=list)
 
 
 class SkillEvidence(BaseModel):
@@ -174,4 +225,4 @@ class HealthResponse(BaseModel):
     embed_model: str
     api_key_set: bool
     cache_entries: int
-    ats_weights_hash: str
+    ats_weights_hash: str  # sha256[:12] of config/ats_checklist.yaml

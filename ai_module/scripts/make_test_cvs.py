@@ -13,6 +13,8 @@ scripts/evaluate.py to check that the simulated ATS ranks them in a sensible ord
     scanned          the clean CV rasterised to an image-only PDF (no text layer)
     keyword_stuffed  the clean CV plus a huge block of repeated offer keywords
     weak_content     same skills, but vague bullets, no numbers and three non-standard headings
+    bad_layout       two columns, skills in a table, email and phone only in the page header
+    bad_generic      another (weak) student: vague duties, no numbers, no dates, odd headings, no links
 
 Usage: python scripts/make_test_cvs.py
 """
@@ -280,8 +282,63 @@ def weak_content(path: Path) -> None:
     build(path, SAMI_NAME, SAMI_SUB, WEAK_SECTIONS)
 
 
+def bad_layout(path: Path) -> None:
+    """Sami's clean CV in a broken layout: two columns, skills in a table in the sidebar,
+    email and phone only in the page header."""
+    w, h = A4
+    margin, side_w, gap = 1.4 * cm, 5.6 * cm, 0.6 * cm
+    side = Frame(margin, margin, side_w, h - 2 * margin - 0.6 * cm, id="side")
+    main = Frame(margin + side_w + gap, margin, w - 2 * margin - side_w - gap, h - 2 * margin - 0.6 * cm, id="main")
+
+    def header(canv, doc) -> None:
+        canv.saveState()
+        canv.setFont("Helvetica", 8.5)
+        canv.drawRightString(w - margin, h - 0.9 * cm, SAMI_CONTACT)
+        canv.restoreState()
+
+    doc = BaseDocTemplate(str(path), pagesize=A4, title=f"CV {SAMI_NAME}", author=SAMI_NAME)
+    doc.addPageTemplates([PageTemplate(id="two", frames=[side, main], onPage=header)])
+    from reportlab.platypus import FrameBreak
+
+    rows = [["Python", "Avancé"], ["Machine learning", "Avancé"], ["RAG", "Avancé"], ["LangChain", "Intermédiaire"],
+            ["LLM", "Avancé"], ["Prompt engineering", "Intermédiaire"], ["FastAPI", "Avancé"], ["Git", "Avancé"],
+            ["UML", "Intermédiaire"]]
+    table = Table(rows, colWidths=[3.1 * cm, 2.4 * cm])
+    table.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.5, colors.grey), ("FONTSIZE", (0, 0), (-1, -1), 8.5)]))
+    story: list = [Paragraph("Compétences", SIDE_H), table, Spacer(1, 6), Paragraph("Langues", SIDE_H)]
+    story += [Paragraph(x, SIDE) for x in ("Arabe (natif)", "Français (courant, C1)", "Anglais (B2, TOEIC 860)")]
+    story += [FrameBreak(), Paragraph(SAMI_NAME, ParagraphStyle("n3", parent=NAME, alignment=0)),
+              Paragraph(SAMI_TITLE, ParagraphStyle("s3", parent=SUB, alignment=0))]
+    for heading in ("Profil", "Formation", "Expérience", "Projets"):
+        story += _section(heading, _sami(heading))
+    doc.build(story)
+
+
+# A weak student CV: vague duties, no numbers, no dates, home-made headings, no links.
+BAD_GENERIC = (
+    "Alex Martin",
+    "alex.martin@example.com",
+    [
+        ("About Me", ["Hard-working and motivated student who loves technology and learning new things. "
+                      "Team player with good communication skills."]),
+        ("My Journey", ["Computer science studies, university", "High school diploma"]),
+        ("Stuff I Did", [
+            "- Responsible for various tasks in a team project.",
+            "- Worked on a website for a club.",
+            "- Helped with data analysis.",
+            "- Participated in different school projects.",
+            "Summer job in a shop, customer service.",
+        ]),
+        ("Tools", ["Python, HTML, Excel, Word"]),
+        ("Other", ["English, French. Hobbies: football, movies."]),
+    ],
+)
+
+
 def make_variants() -> None:
     VARIANTS.mkdir(parents=True, exist_ok=True)
+    bad_layout(VARIANTS / "bad_layout.pdf")
+    build(VARIANTS / "bad_generic.pdf", *BAD_GENERIC)
     build(VARIANTS / "clean.pdf", SAMI_NAME, SAMI_SUB, SAMI_SECTIONS)
     two_column(VARIANTS / "two_column.pdf")
     table_graphics(VARIANTS / "table_graphics.pdf")

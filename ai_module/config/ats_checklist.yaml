@@ -1,0 +1,111 @@
+# Evidence-based ATS checklist. The score starts at 0 and every point is earned by one
+# yes/no check (or a ratio banded in code). Every number, threshold and word list of the
+# score lives here; the code only measures. The LLM never returns a score or a total.
+
+blocks:                       # block maxima, must sum to 100 in each mode
+  offer:   {parsing: 25, content: 35, skills: 40}
+  generic: {parsing: 25, content: 35, skills: 40}
+
+labels:                       # lower bound of each label
+  poor: 0
+  needs_work: 40
+  good: 60
+  strong: 75
+
+gate:
+  min_text_chars: 200         # below this the PDF has no usable text layer (image or scan)
+  scanned_total_cap: 10       # total cap without a text layer
+
+# ---- A. Parsing and format (code only) -----------------------------------------------------
+parsing:
+  items:                      # must sum to blocks.*.parsing
+    single_column: 4
+    no_tables: 3              # no table holding skills, experience or education text
+    email_in_body: 2          # outside the top and bottom header/footer band
+    phone_in_body: 2
+    profile_link: 3           # LinkedIn or GitHub URL, handle or hyperlink
+    standard_headings: 5      # 1 point per heading group below
+    dates: 3
+    length: 2
+    clean_bullets: 1
+  header_footer_band: 0.08
+  heading_groups: [education, experience_or_projects, skills, languages, profile]
+  dates_min_share: 0.80       # share of education/experience entries that must carry a date
+  dates_year_only_credit: 0.5 # credit when dates are there but not to the month
+  max_pages: 2
+
+# ---- B. Content quality (code, and LLM + verified quote where marked) ----------------------
+content:
+  items:                      # must sum to blocks.*.content
+    action_verbs: 5
+    quantified: 10
+    named_tech: 5
+    project_completeness: 5   # llm+quote
+    bullet_length: 3
+    specific_profile: 3       # llm+quote
+    spelling: 4               # llm+quote (code counts only verified errors)
+  # [minimum share, fraction of the item's points], best band first; below the last band: 0
+  bands:
+    action_verbs: [[0.70, 1.0], [0.40, 0.4]]
+    quantified:   [[0.50, 1.0], [0.25, 0.5]]
+    named_tech:   [[0.70, 1.0], [0.40, 0.4]]
+    bullet_length: [[0.80, 1.0]]
+  bullet_words_min: 8
+  bullet_words_max: 30
+  project_completeness_half_share: 0.5   # more than this share of projects complete: half credit
+  profile_max_lines: 3       # the target domain or role must appear in the first N lines of the summary
+  spelling_bands: [[0, 1.0], [3, 0.5]]   # [max verified errors, fraction]
+  # A bullet starts with an action verb if its first word (accents and case folded) is in
+  # these lists. No suffix rule: "Pipeline" or "Participation" are not verbs.
+  verbs:
+    fr: [developpe, concu, realise, automatise, reduit, optimise, deploye, cree, implemente, mis, mene,
+         pilote, construit, entraine, ameliore, analyse, integre, redige, gere, lance, teste, modelise,
+         programme, configure, migre, encadre, anime, obtenu, augmente, porte, livre, coordonne,
+         dirige, organise, evalue, conduit, etabli, fonde, publie, presente, forme, supervise,
+         industrialise, accelere, securise, documente, prototype, collecte, nettoye]
+    en: [built, developed, designed, created, implemented, optimised, optimized, trained, deployed,
+         reduced, improved, automated, led, launched, analysed, analyzed, integrated, wrote, managed,
+         tested, migrated, delivered, increased, achieved, engineered, architected, fine-tuned,
+         finetuned, benchmarked, scraped, collected, cleaned, modelled, modeled, prototyped,
+         coordinated, organised, organized, presented, published, won, founded, mentored,
+         supervised, accelerated, secured, documented, shipped, refactored, evaluated, compared,
+         extracted, cut, saved, raised, grew]
+  # A number counts as a result only as a standalone figure: not a year, not part of a name
+  # like VGG16, Qwen2.5-7B or MP3.
+
+# ---- C. Skills and keywords ------------------------------------------------------------------
+skills:
+  offer_items:                # must sum to blocks.offer.skills
+    required_literal: 25
+    in_context: 8
+    title_relevance: 4
+    education_languages: 3
+  generic_items:              # must sum to blocks.generic.skills
+    structured_section: 5
+    breadth: 5
+    in_context: 10
+    two_entries: 5
+    education_complete: 5
+    extras: 5
+    work_experience: 5
+  breadth_min: 8
+  structured_min_groups: 2    # "Category: a, b" lines (or separate lines) in the skills section
+  degree_words: [licence, bachelor, master, mastere, msc, bsc, mba, doctorat, phd, ingenieur, engineering,
+                 engineer, baccalaureat, baccalaureate, bac, diplome, degree, dut, bts, cycle, prepa,
+                 preparatoire, preparatory, classes preparatoires]
+  institution_words: [ecole, school, universite, university, institut, institute, faculte, faculty,
+                      college, lycee, academy, academie, polytechnique, ipeit, ensit, enit, insat, esprit,
+                      ensi, isi, iset, fst, fss]
+  work_words: [stage, stagiaire, intern, internship, alternance, apprenti, apprentice, cdd, cdi, job,
+               freelance, emploi, work, employe, employee, assistant, developer, developpeur, engineer]
+  extras_headings: [certifications, interests]
+  extras_words: [certification, certificat, certified, certifie, award, prix, laureat, winner,
+                 hackathon, competition, club, ieee, association, benevole, volunteer, leadership,
+                 mooc, coursera, finaliste, finalist, olympiade, olympiad]
+
+stuffing:                     # subtracted from block C, never below 0
+  max_repeats: 6              # a skill seen more often than this looks stuffed
+  per_stuffed_skill: 2
+  skills_section_max_share: 0.40
+  skills_section_penalty: 5
+  max_penalty: 10

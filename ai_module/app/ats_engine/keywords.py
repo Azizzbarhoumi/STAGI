@@ -22,15 +22,6 @@ _STOP = {"de", "des", "du", "la", "le", "les", "et", "en", "pour", "with", "and"
          # generic role words say nothing about the domain
          "engineer", "ingenieur", "intern", "internship", "stage", "stagiaire", "student", "etudiant",
          "eleve", "junior", "trainee"}
-# A few FR/EN equivalents so a French CV can match an English offer title.
-_TRANSLATE = {"ia": "ai", "donnees": "data", "developpeur": "developer", "ingenieur": "engineer",
-              "stagiaire": "intern", "agent": "agent", "conversationnel": "chatbot", "assistant": "agent",
-              "vision": "vision", "detection": "detection", "maintenance": "maintenance",
-              "predictive": "predictive", "analyste": "analyst", "systemes": "system", "systeme": "system",
-              "embarque": "embedded", "embarques": "embedded", "commercial": "commercial", "vente": "commercial",
-              "chute": "fall", "chutes": "fall", "apprentissage": "learning", "automatique": "machine"}
-
-
 @lru_cache(maxsize=1)
 def _reference() -> dict[str, list[str]]:
     raw = json.loads((DATA_DIR / "skills.json").read_text(encoding="utf-8"))
@@ -84,12 +75,13 @@ def count_skill(text: str, skill: str) -> int:
 
 
 def _stem(word: str) -> str:
+    """Folded word without a plural ending. No translation or synonym: an ATS matches words
+    literally, so "IA" does not match "AI" and "assistant" does not match "agent"."""
     w = fold(word)
-    w = _TRANSLATE.get(w, w)
     for suffix in ("s", "e"):
         if len(w) > 4 and w.endswith(suffix):
             w = w[: -len(suffix)]
-    return _TRANSLATE.get(w, w)
+    return w
 
 
 def _words(text: str) -> set[str]:
@@ -103,7 +95,6 @@ class KeywordResult:
     missing: list[str] = field(default_factory=list)
     nice_found: list[str] = field(default_factory=list)
     hard_share: float = 0.0
-    evidence_share: float = 0.0
     title_share: float = 0.0
     edu_lang_share: float = 1.0
     edu_lang_missing: list[str] = field(default_factory=list)
@@ -122,24 +113,20 @@ _LANGS = {"french": ("francais", "french"), "english": ("anglais", "english"), "
           "german": ("allemand", "german"), "spanish": ("espagnol", "spanish")}
 
 
-def match_offer(layout: Layout, offer: Offer, weights: dict) -> KeywordResult:
-    """Coverage, evidence, title relevance, education/languages and stuffing for one offer."""
-    cfg = weights["offer_mode"]["keywords"]
+def match_offer(layout: Layout, offer: Offer, max_repeats: int) -> KeywordResult:
+    """Literal coverage, title relevance, education/languages and stuffing for one offer."""
     res = KeywordResult()
     text = layout.text
     context = "\n".join(layout.sections.get("experience", []) + layout.sections.get("projects", []))
-    evidence_credit = 0.0
     for skill in offer.required_skills:
         n = count_skill(text, skill)
         if n:
             in_ctx = count_skill(context, skill) > 0
             res.hits.append(KeywordHit(skill=skill, count=n, in_context=in_ctx))
-            evidence_credit += 1.0 if in_ctx else cfg["evidence_partial"]
         else:
             res.missing.append(skill)
     req = len(offer.required_skills)
     res.hard_share = len(res.hits) / req if req else 1.0
-    res.evidence_share = evidence_credit / req if req else 1.0
     res.nice_found = [s for s in offer.nice_to_have_skills if count_skill(text, s)]
 
     # title relevance: offer title words in the profile, the top of the CV and project/experience titles
@@ -165,7 +152,7 @@ def match_offer(layout: Layout, offer: Offer, weights: dict) -> KeywordResult:
         if not ok:
             res.edu_lang_missing.append(lang)
     res.edu_lang_share = sum(checks) / len(checks) if checks else 1.0
-    stuffing(layout, res, weights["stuffing"]["max_repeats"])
+    stuffing(layout, res, max_repeats)
     return res
 
 
@@ -183,14 +170,3 @@ def stuffing_penalty(res: KeywordResult, cfg: dict) -> float:
     if res.skills_section_share > cfg["skills_section_max_share"]:
         pen += cfg["skills_section_penalty"]
     return min(cfg["max_penalty"], pen)
-
-
-def keyword_points(res: KeywordResult, kw: dict, block_max: float, n_required: int, stuff_cfg: dict) -> float:
-    """Points of the keyword block, capped at its maximum, minus the stuffing penalty."""
-    pts = (kw["hard_skills"] * res.hard_share + kw["evidence"] * res.evidence_share
-           + kw["title_relevance"] * res.title_share + kw["education_languages"] * res.edu_lang_share)
-    if res.nice_found and n_required:
-        per = kw["hard_skills"] / n_required * kw["nice_to_have_weight"]
-        pts += min(kw["nice_to_have_bonus_max"], per * len(res.nice_found))
-    pts = min(block_max, pts) - stuffing_penalty(res, stuff_cfg)
-    return max(0.0, pts)
