@@ -26,10 +26,17 @@ class Dataset:
     def offers(self) -> list[dict]:
         return json.loads(self.offers_path.read_text(encoding="utf-8"))
 
-    def candidates(self) -> list[dict]:
+    def _spec(self) -> dict:
         if self.candidates_path is None:
-            return []
-        return yaml.safe_load(self.candidates_path.read_text(encoding="utf-8"))["candidates"]
+            return {}
+        return yaml.safe_load(self.candidates_path.read_text(encoding="utf-8")) or {}
+
+    def candidates(self) -> list[dict]:
+        return self._spec().get("candidates", [])
+
+    def demo(self) -> dict | None:
+        """The backend demo block of candidates.yaml (student, offer, applicants), if any."""
+        return self._spec().get("demo")
 
 
 def names() -> list[str]:

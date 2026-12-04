@@ -1,6 +1,6 @@
 """Record the replay cache entries of a dataset: resumable, additive only, budget aware.
 
-Usage (from ai_module/, keys in .env):
+Usage (from ai_module/, keys in .env; phases 1-5 by default):
     python scripts/record_dataset.py --dataset extended-v1 --estimate   # what is missing, nothing sent
     python scripts/record_dataset.py --dataset extended-v1               # record phases 1-4 in order
     python scripts/record_dataset.py --dataset extended-v1 --max-phase 2 # stop after the ATS items
@@ -21,6 +21,8 @@ Priority (a phase starts only when the previous ones are complete):
        check against the expected top-1 offer
     3. company-facing explanation against the expected top-1 offer
     4. student advice against the expected top-1 offer, skill gaps, improvement plan
+    5. what the backend demo needs on top (``demo:`` block of candidates.yaml): the advice on
+       the demo student's first recommendations and the explanations of the other applicants
 When a limit is hit (HTTP 429 that outlasts the retries, or any provider error) it stops cleanly
 and prints the tasks that remain; re-running resumes where it stopped.
 """
@@ -45,7 +47,7 @@ if hasattr(sys.stdout, "reconfigure"):
 from app.ats import analyse_cv  # noqa: E402
 from app.explain import advice_for_student, explain_for_company  # noqa: E402
 from app.guidance import improvement_plan, skill_gaps  # noqa: E402
-from app.matching import match, semantic_cosines  # noqa: E402
+from app.matching import match, recommend, semantic_cosines  # noqa: E402
 from app.pdf import extract_text  # noqa: E402
 from app.providers.base import LLMError, LLMOutputError, LLMProvider  # noqa: E402
 from app.providers.cache import CachedProvider, CacheMissError, cache_key  # noqa: E402
@@ -57,6 +59,7 @@ PHASES = {
     2: "ATS LLM items (reading checks, near misses vs expected top-1)",
     3: "company explanation vs expected top-1",
     4: "student advice vs expected top-1, skill gaps, improvement plan",
+    5: "backend demo extras (advice on the demo student's top offers, other applicants)",
 }
 GAPS_TOP_N = 5  # same as the backend (ai_skill_gaps_top_n)
 
@@ -181,7 +184,37 @@ def build_tasks(ds, lang: str) -> list[Task]:
             Task(4, cid, "skill gaps", t_gaps),
             Task(4, cid, "improvement plan", t_plan),
         ]
+    tasks += demo_tasks(ds, offers, lang)
     return sorted(tasks, key=lambda t: t.phase)  # stable: candidate order inside a phase
+
+
+def demo_tasks(ds, offers: list[Offer], lang: str) -> list[Task]:
+    """Phase 5: the answers the backend demo asks for beyond phases 1-4."""
+    demo = ds.demo()
+    if not demo:
+        return []
+    by_id = {o.id: o for o in offers}
+    specs = {c["id"]: c for c in ds.candidates()}
+    offer = by_id[demo["offer"]]
+    tasks = []
+
+    def text_of(cid):
+        return extract_text((ds.cvs_dir / specs[cid]["file"]).read_bytes()).text
+
+    main_text = text_of(demo["student"])
+    for rank in range(demo.get("advice_top_n", 5)):
+        def t_advice(p, est, rank=rank, text=main_text):
+            results = recommend(text, _skills(text, p, est), offers, provider=p)
+            r = results[rank]
+            advice_for_student(r, text, by_id[r.offer_id], lang=lang, provider=p)
+
+        tasks.append(Task(5, demo["student"], f"student advice on recommendation {rank + 1}", t_advice))
+    for cid in demo["applicants"]:
+        def t_company(p, est, text=text_of(cid)):
+            explain_for_company(match(text, _skills(text, p, est), offer, p), text, offer, lang=lang, provider=p)
+
+        tasks.append(Task(5, cid, f"company explanation vs #{offer.id} (demo application)", t_company))
+    return tasks
 
 
 class _Counting(LLMProvider):
@@ -352,7 +385,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", default="extended-v1")
     ap.add_argument("--lang", default="en", choices=["fr", "en"], help="language of the texts (backend default: en)")
-    ap.add_argument("--max-phase", type=int, default=4, choices=sorted(PHASES))
+    ap.add_argument("--max-phase", type=int, default=5, choices=sorted(PHASES))
     ap.add_argument("--estimate", action="store_true", help="only print what is missing and the estimate")
     ap.add_argument("--baseline", type=Path, help="JSON {kind/file.json: sha256} that must still match")
     ap.add_argument("--retry-every", type=float, default=0, help="minutes to wait before resuming after a limit")

@@ -532,3 +532,13 @@ candidates:
       expected_top1: 102
       expected_top3: [102, 101, 107]
       expected_ats_range: [20, 45]
+
+# Backend demo (scripts/demo_scenario.py --dataset extended-v1, seed --dataset extended-v1):
+# the pending company publishes `offer` (seeded as a draft); `student` uploads a CV, reads the
+# recommendations (advice for the first `advice_top_n`) and applies with the other `applicants`.
+# record_dataset.py phase 5 records these extra AI answers.
+demo:
+  student: c01
+  offer: 101
+  applicants: [c01, c10, c06]
+  advice_top_n: 5
