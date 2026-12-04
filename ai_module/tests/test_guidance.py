@@ -282,3 +282,58 @@ def test_analyse_with_plan_flag(client: TestClient) -> None:
     assert "plan" not in plain  # default: the previous response shape
     with_plan = client.post("/ai/cv/analyse", files=files, params={"with_plan": "true"}).json()
     assert with_plan["plan"]["score_ats"] == with_plan["analysis"]["score_ats"] and with_plan["plan"]["steps"]
+
+
+# ---- language of the plan examples ---------------------------------------------------------------
+EN_REWRITE = "Automatisé le reporting en Python, de 6 h à 30 min par semaine, saving [N] hours for the team."
+FR_REWRITE = "Automatisé le reporting en Python, de 6 h à 30 min par semaine, soit [N] heures gagnées pour l'équipe."
+
+
+def lang_router(first: str, retry: str | None):
+    """First plan answer uses ``first``; the retry (its prompt has 'Correction:') uses ``retry``."""
+    ats = guide_router()
+
+    def reply(messages):
+        system, user = messages[0]["content"], messages[1]["content"]
+        if "improve their CV for applicant tracking systems" in system:
+            text = retry if "Correction:" in user else first
+            if text is None:
+                raise CacheMissError("retry")
+            return plan_answer(quantified={"action": "", "example": {"original": REAL_BULLET, "suggested": text}})
+        return ats(messages)
+    return reply
+
+
+def plan_lang(first, retry):
+    fake = FakeProvider(lang_router(first, retry))
+    plan = improvement_plan(report(), WEAK_TEXT, lang="en", provider=fake)
+    calls = sum("improve their CV" in c[0]["content"] for c in fake.chat_calls)
+    return next(s for s in plan.steps if s.item_id == "quantified"), plan.notes, calls
+
+
+def test_detect_language_with_stopwords() -> None:
+    from app.guidance_llm import detect_lang, same_language
+
+    assert detect_lang(REAL_BULLET) == "fr" and detect_lang("Built a pipeline for the team.") == "en"
+    assert detect_lang("PyTorch OpenCV YOLO") is None
+    assert not same_language(REAL_BULLET, EN_REWRITE)  # French bullet, English additions
+    assert same_language(REAL_BULLET, FR_REWRITE)
+    assert same_language("Built a tracking pipeline with OpenCV.", "Built a tracking pipeline with OpenCV for [N] users.")
+
+
+def test_example_in_the_right_language_needs_no_retry() -> None:
+    step, notes, calls = plan_lang(FR_REWRITE, None)
+    assert step.example.suggested == FR_REWRITE and notes == [] and calls == 1
+
+
+def test_wrong_language_is_retried_once() -> None:
+    step, notes, calls = plan_lang(EN_REWRITE, FR_REWRITE)
+    assert step.example.suggested == FR_REWRITE and notes == [] and calls == 2
+
+
+def test_wrong_language_twice_omits_the_example_with_a_note() -> None:
+    step, notes, calls = plan_lang(EN_REWRITE, EN_REWRITE)
+    assert step.example is None and calls == 2
+    assert notes == ["1 example(s) omitted: the rewrite was not in the language of the original bullet."]
+    step, notes, _ = plan_lang(EN_REWRITE, None)  # retry not in the cache: same outcome, no crash
+    assert step.example is None and notes[0].startswith("1 example(s) omitted")

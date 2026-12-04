@@ -42,7 +42,8 @@ _PLAN_SYSTEM = (
     "action does not mention.\n"
     "2. example: ONLY for steps with \"bullet\": true. Pick ONE bullet of the CV that the step applies to "
     "and copy it EXACTLY as original (same words, same order). Write suggested: the same facts rewritten "
-    "to satisfy the step, in the language of the original bullet. Every number or percentage that is not "
+    "to satisfy the step, entirely in the language of the original bullet, placeholders included (a French "
+    "bullet gets [N] utilisateurs, an English one [N] users). Every number or percentage that is not "
     "already in the original MUST be a placeholder in brackets, such as [N]%, [N] users, [X] h; never "
     "invent a figure. Do not add technologies the CV does not mention. If no bullet fits, example is null.\n"
     "Plain text, no markdown. Answer with one JSON object only, with one entry in steps per plan step, "
@@ -59,6 +60,7 @@ NOTES = {
         "plan_cache_miss": "Reformulation du plan absente du cache (AI_MODE=replay) : actions de la checklist, sans exemple.",
         "plan_llm_error": "Reformulation du plan indisponible (erreur LLM) : actions de la checklist, sans exemple.",
         "plan_dropped": "{n} exemple(s) écarté(s) : puce introuvable dans le CV, chiffre inventé ou compétence absente du CV.",
+        "plan_language": "{n} exemple(s) omis : la réécriture n'était pas dans la langue de la puce d'origine.",
     },
     "en": {
         "learn_cache_miss": "Learning tips not in the cache (AI_MODE=replay): skills and numbers only.",
@@ -67,6 +69,7 @@ NOTES = {
         "plan_cache_miss": "Plan wording not in the cache (AI_MODE=replay): checklist actions, no example.",
         "plan_llm_error": "Plan wording unavailable (LLM error): checklist actions, no example.",
         "plan_dropped": "{n} example(s) dropped: bullet not found in the CV, invented figure or skill the CV does not show.",
+        "plan_language": "{n} example(s) omitted: the rewrite was not in the language of the original bullet.",
     },
 }
 
@@ -147,6 +150,35 @@ def check_example(example: BulletExample | None, cv_text: str) -> BulletExample 
     return BulletExample(original=original, suggested=suggested)
 
 
+# ---- language of a bullet (stopwords, enough to tell French from English) -----------------------
+_FR_STOP = {"le", "la", "les", "l", "de", "des", "du", "d", "un", "une", "et", "en", "à", "au", "aux", "pour",
+            "avec", "sur", "dans", "par", "est", "sont", "qui", "que", "ou", "plus", "son", "sa", "ses", "leur",
+            "leurs", "ce", "cette", "ces", "été", "entre", "lors", "grâce", "chez", "pendant", "environ", "près",
+            "nombre", "temps", "réduit", "gagné", "utilisateurs", "heures", "jours", "mois", "fois", "données"}
+_EN_STOP = {"the", "a", "an", "and", "of", "to", "in", "for", "with", "on", "by", "is", "are", "was", "were",
+            "from", "at", "as", "that", "this", "into", "over", "about", "per", "than", "its", "their", "using",
+            "which", "number", "time", "reduced", "saved", "users", "hours", "days", "months", "times", "data",
+            "processed", "achieving", "improving", "increasing", "resulting"}
+_WORDS = re.compile(r"[^\W\d_]+", re.UNICODE)
+
+
+def detect_lang(text: str) -> str | None:
+    """'fr', 'en', or None when the text has too few clues (or as many of each)."""
+    words = [w.lower() for w in _WORDS.findall(text)]
+    fr = sum(w in _FR_STOP for w in words)
+    en = sum(w in _EN_STOP for w in words)
+    return "fr" if fr > en else "en" if en > fr else None
+
+
+def same_language(original: str, suggested: str) -> bool:
+    """The rewrite, and the words it adds (placeholders included), are in the original's language."""
+    lang = detect_lang(original)
+    if lang is None:
+        return True
+    added = set(w.lower() for w in _WORDS.findall(suggested)) - set(w.lower() for w in _WORDS.findall(original))
+    return detect_lang(suggested) in (lang, None) and detect_lang(" ".join(sorted(added))) in (lang, None)
+
+
 def check_action(action: str, code_action: str) -> bool:
     """A rephrased action may not add a figure or a skill that the code's action does not have."""
     if not action.strip():
@@ -173,7 +205,7 @@ def phrase_plan(provider: LLMProvider, steps: list[dict], cv_text: str, bullet_i
         notes.append(NOTES[lang]["plan_llm_error"])
         return {}
     code_action = {s["item_id"]: s["action"] for s in steps}
-    result, dropped = {}, 0
+    result, dropped, wrong_lang = {}, 0, []
     for st in out.steps:
         if st.item_id not in code_action or st.item_id in result:
             continue
@@ -182,8 +214,39 @@ def phrase_plan(provider: LLMProvider, steps: list[dict], cv_text: str, bullet_i
         example = None
         if st.item_id in bullet_items and st.example is not None:
             example = check_example(st.example, cv_text)
-            dropped += example is None
+            if example is None:
+                dropped += 1
+            elif not same_language(example.original, example.suggested):
+                wrong_lang.append(st.item_id)
+                example = None
         result[st.item_id] = (action, example)
+    if wrong_lang:  # one retry for the examples written in the wrong language
+        fixed = _retry_language(provider, _PLAN_SYSTEM.format(language=_LANG[lang]), user, wrong_lang, cv_text)
+        for item_id in wrong_lang:
+            if item_id in fixed:
+                result[item_id] = (result[item_id][0], fixed[item_id])
+        if len(fixed) < len(wrong_lang):
+            notes.append(NOTES[lang]["plan_language"].format(n=len(wrong_lang) - len(fixed)))
     if dropped:
         notes.append(NOTES[lang]["plan_dropped"].format(n=dropped))
     return result
+
+
+def _retry_language(provider: LLMProvider, system: str, user: str, item_ids: list[str],
+                    cv_text: str) -> dict[str, BulletExample]:
+    """Ask once more for the examples of ``item_ids``; keep those that now pass every check."""
+    retry = (user + "\n\nCorrection: the example of step(s) " + ", ".join(item_ids) + " was not written in the "
+             "language of its original bullet. Rewrite those examples so that suggested is entirely in the language "
+             "of the original bullet, placeholders included (French: [N] utilisateurs, [N] % de temps gagné; "
+             "English: [N] users, [N]% time saved). Return the whole JSON again.")
+    try:
+        out = call_structured(provider, system, retry, PlanLLMOutput)
+    except (CacheMissError, LLMError):
+        return {}
+    fixed = {}
+    for st in out.steps:
+        if st.item_id in item_ids and st.item_id not in fixed and st.example is not None:
+            ex = check_example(st.example, cv_text)
+            if ex is not None and same_language(ex.original, ex.suggested):
+                fixed[st.item_id] = ex
+    return fixed
