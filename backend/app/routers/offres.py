@@ -32,6 +32,11 @@ def list_offres(
     return [offre_out(o) for o in db.scalars(stmt)]
 
 
+@router.get("/competences", response_model=list[str], summary="Skills catalogue (labels), for the offer form")
+def list_competences(db: Session = Depends(get_db)):
+    return list(db.scalars(select(Competence.libelle).order_by(Competence.libelle)))
+
+
 @router.get("/{offre_id}", response_model=OffreOut)
 def get_offre(offre_id: int, db: Session = Depends(get_db)):
     return offre_out(get_visible_offer(db, offre_id))

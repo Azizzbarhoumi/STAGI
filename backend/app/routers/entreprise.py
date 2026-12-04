@@ -16,8 +16,8 @@ from app.models import Candidature, Entreprise, Entretien, OffreStage
 from app.notify import notify
 from app.queries import set_offer_skills
 from app.schemas import (
-    CandidatureEntrepriseOut, EntrepriseOut, EntretienIn, EntretienOut, OffreIn, OffreOut, OffreUpdate,
-    StatutCandidatureIn,
+    CandidatureEntrepriseOut, EntrepriseOut, EntrepriseUpdate, EntretienIn, EntretienOut, EntretienUpdate, OffreIn,
+    OffreOut, OffreUpdate, StatutCandidatureIn,
 )
 from app.views import candidature_entreprise_out, entretien_out, offre_out
 
@@ -33,6 +33,17 @@ def _now() -> datetime:
 
 @router.get("/profil", response_model=EntrepriseOut)
 def get_profil(ent: Entreprise = Depends(current_entreprise)):
+    return ent
+
+
+@router.patch("/profil", response_model=EntrepriseOut, summary="Edit the company profile")
+def update_profil(body: EntrepriseUpdate, ent: Entreprise = Depends(current_entreprise), db: Session = Depends(get_db)):
+    for k, v in body.model_dump(exclude_unset=True).items():
+        if k == "nom" and not (v or "").strip():
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The company name cannot be empty")
+        setattr(ent, k, v)
+    db.commit()
+    db.refresh(ent)
     return ent
 
 
@@ -88,10 +99,23 @@ def update_offer(offre_id: int, body: OffreUpdate, ent: Entreprise = Depends(cur
     return offre_out(o, _counts(db, ent).get(offre_id, 0))
 
 
+@router.delete("/offres/{offre_id}", status_code=204,
+               summary="Delete an offer that has no application (close it otherwise)")
+def delete_offer(offre_id: int, ent: Entreprise = Depends(current_entreprise), db: Session = Depends(get_db)):
+    o = _own_offer(db, ent, offre_id)
+    if _counts(db, ent).get(offre_id, 0):
+        raise HTTPException(status.HTTP_409_CONFLICT, "This offer has applications: close it instead of deleting it")
+    db.delete(o)
+    db.commit()
+
+
 def _set_offer_status(db: Session, ent: Entreprise, offre_id: int, new: str) -> OffreStage:
     o = _own_offer(db, ent, offre_id)
     if o.statut == new:
         return o
+    if o.statut == "signalee" and new == "publiee":
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            "This offer was flagged by the administrator: edit it and wait for the moderation")
     o.statut = new
     if new == "publiee":
         o.date_publication = _now()
@@ -211,6 +235,24 @@ def _own_interview(db: Session, ent: Entreprise, ent_id: int) -> Entretien:
     if e is None or e.candidature.offre.entreprise_id != ent.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Interview not found")
     return e
+
+
+@router.patch("/entretiens/{ent_id}", response_model=EntretienOut,
+              summary="Edit an interview (date, mode, place); the student is notified and asked to confirm again")
+def update_interview(ent_id: int, body: EntretienUpdate, ent: Entreprise = Depends(current_entreprise),
+                     db: Session = Depends(get_db)):
+    e = _own_interview(db, ent, ent_id)
+    if e.statut in ("annule", "termine"):
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Interview already {e.statut}")
+    for k, v in body.model_dump(exclude_unset=True).items():
+        setattr(e, k, v)
+    e.statut = "propose"  # changed: the student confirms the new slot
+    notify(db, e.candidature.etudiant.utilisateur_id, "entretien_modifie",
+           f"{ent.nom} changed the interview for '{e.candidature.offre.titre}': now on {e.date_heure:%Y-%m-%d %H:%M}"
+           f" ({e.mode}{', ' + e.lieu if e.lieu else ''}). Please confirm or cancel.", "/etudiant/entretiens")
+    db.commit()
+    db.refresh(e)
+    return entretien_out(e)
 
 
 @router.post("/entretiens/{ent_id}/annuler", response_model=EntretienOut)

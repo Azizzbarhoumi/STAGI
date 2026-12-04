@@ -18,7 +18,7 @@ from app.db import Base, JSONType
 ROLES = ("etudiant", "entreprise", "admin")
 STATUTS_UTILISATEUR = ("actif", "suspendu")
 STATUTS_ENTREPRISE = ("en_attente", "validee", "rejetee")
-STATUTS_OFFRE = ("brouillon", "publiee", "fermee")
+STATUTS_OFFRE = ("brouillon", "publiee", "fermee", "signalee")  # signalee: flagged by the administrator
 STATUTS_CANDIDATURE = ("soumise", "preselectionnee", "entretien", "acceptee", "refusee", "retiree")
 STATUTS_ENTRETIEN = ("propose", "confirme", "annule", "termine")
 MODES_ENTRETIEN = ("presentiel", "visio", "telephone")
@@ -99,6 +99,7 @@ class OffreStage(Base):
     date_limite: Mapped[date | None] = mapped_column(Date)
     date_creation: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     date_publication: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    motif_signalement: Mapped[str | None] = mapped_column(Text)  # the administrator's reason when flagged
 
     entreprise: Mapped[Entreprise] = relationship(back_populates="offres")
     competences: Mapped[list[OffreCompetence]] = relationship(

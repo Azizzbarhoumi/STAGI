@@ -13,7 +13,8 @@ from app.models import (
     AnalyseCV, Candidature, Competence, Entreprise, Entretien, OffreCompetence, OffreStage, Utilisateur,
 )
 from app.notify import notify
-from app.schemas import EntrepriseOut, MotifIn, StatistiquesOut
+from app.schemas import EntrepriseOut, MotifIn, OffreOut, StatistiquesOut, UtilisateurOut
+from app.views import offre_out
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
@@ -51,6 +52,91 @@ def validate_company(ent_id: int, db: Session = Depends(get_db)):
 @router.post("/entreprises/{ent_id}/rejeter", response_model=EntrepriseOut, summary="Reject a company (it is notified)")
 def reject_company(ent_id: int, body: MotifIn | None = None, db: Session = Depends(get_db)):
     return _decide(db, ent_id, "rejetee", body.motif if body else None)
+
+
+def _user_out(u: Utilisateur) -> UtilisateurOut:
+    if u.etudiant is not None:
+        nom = f"{u.etudiant.prenom} {u.etudiant.nom}"
+    elif u.entreprise is not None:
+        nom = u.entreprise.nom
+    else:
+        nom = "Administrator"
+    return UtilisateurOut(id=u.id, email=u.email, role=u.role, statut=u.statut, date_inscription=u.date_creation, nom=nom)
+
+
+@router.get("/utilisateurs", response_model=list[UtilisateurOut], summary="Every account, optionally by role")
+def list_users(role: str | None = None, db: Session = Depends(get_db)):
+    stmt = select(Utilisateur).order_by(Utilisateur.id)
+    if role:
+        stmt = stmt.where(Utilisateur.role == role)
+    return [_user_out(u) for u in db.scalars(stmt)]
+
+
+def _set_user_status(db: Session, user_id: int, new: str) -> UtilisateurOut:
+    u = db.get(Utilisateur, user_id)
+    if u is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+    if u.role == "admin":
+        raise HTTPException(status.HTTP_409_CONFLICT, "An administrator account cannot be suspended here")
+    if u.statut != new:
+        u.statut = new
+        if new == "actif":
+            notify(db, u.id, "compte_reactive", "Your account has been reactivated", None)
+        db.commit()
+    return _user_out(u)
+
+
+@router.post("/utilisateurs/{user_id}/suspendre", response_model=UtilisateurOut,
+             summary="Suspend an account (it can no longer log in)")
+def suspend_user(user_id: int, db: Session = Depends(get_db)):
+    return _set_user_status(db, user_id, "suspendu")
+
+
+@router.post("/utilisateurs/{user_id}/reactiver", response_model=UtilisateurOut, summary="Reactivate a suspended account")
+def reactivate_user(user_id: int, db: Session = Depends(get_db)):
+    return _set_user_status(db, user_id, "actif")
+
+
+@router.get("/offres", response_model=list[OffreOut], summary="Every offer of every company, optionally by status")
+def list_all_offers(statut: str | None = None, db: Session = Depends(get_db)):
+    stmt = select(OffreStage).order_by(OffreStage.id)
+    if statut:
+        stmt = stmt.where(OffreStage.statut == statut)
+    counts = dict(db.execute(select(Candidature.offre_id, func.count()).group_by(Candidature.offre_id)).all())
+    return [offre_out(o, counts.get(o.id, 0)) for o in db.scalars(stmt)]
+
+
+def _offer(db: Session, offre_id: int) -> OffreStage:
+    o = db.get(OffreStage, offre_id)
+    if o is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Offer not found")
+    return o
+
+
+@router.post("/offres/{offre_id}/signaler", response_model=OffreOut,
+             summary="Flag an offer: hidden from students, the company is notified with the reason")
+def flag_offer(offre_id: int, body: MotifIn | None = None, db: Session = Depends(get_db)):
+    o = _offer(db, offre_id)
+    motif = (body.motif if body else None) or None
+    o.statut, o.motif_signalement = "signalee", motif
+    notify(db, o.entreprise.utilisateur_id, "offre_signalee",
+           f"Your offer '{o.titre}' was flagged by the administrator" + (f": {motif}" if motif else ""),
+           f"/entreprise/offres/{o.id}")
+    db.commit()
+    return offre_out(o)
+
+
+@router.post("/offres/{offre_id}/retablir", response_model=OffreOut,
+             summary="Unflag an offer: published again, the company is notified")
+def unflag_offer(offre_id: int, db: Session = Depends(get_db)):
+    o = _offer(db, offre_id)
+    if o.statut != "signalee":
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Offer is {o.statut}, not flagged")
+    o.statut, o.motif_signalement = "publiee", None
+    notify(db, o.entreprise.utilisateur_id, "offre_retablie",
+           f"Your offer '{o.titre}' passed the moderation and is published again", f"/entreprise/offres/{o.id}")
+    db.commit()
+    return offre_out(o)
 
 
 def _by(db: Session, column) -> dict[str, int]:

@@ -1,0 +1,8 @@
+# context is the repository root: send only the front end and the README
+*
+!README.md
+!frontend/
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report

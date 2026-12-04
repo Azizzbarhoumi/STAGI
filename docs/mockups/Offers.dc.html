@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Student - Recommended offers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#4B5563;text-decoration:none}a:hover{color:#111827}
+</style>
+</helmet>
+<div style="min-height: 1180px; background: #F7F8FA; font-family: Inter, system-ui, sans-serif; color: #111827; font-size: 16px">
+  <div style="height: 64px; background: #FFFFFF; border-bottom: 1px solid #E5E7EB; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; flex-wrap: wrap; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 40px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 32px; height: 32px; border-radius: 8px; background: #4338CA; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center">S</div>
+        <span style="font-weight: 700; font-size: 18px">STAGI</span>
+      </div>
+      <div style="display: flex; gap: 28px; font-weight: 500">
+        <a href="Main.dc.html" style="padding: 21px 0">My CV</a>
+        <a href="Offers.dc.html" style="color: #4338CA; border-bottom: 2px solid #4338CA; padding: 21px 0">Recommended offers</a>
+        <a href="Offers.dc.html" style="padding: 21px 0">My applications</a>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 20px">
+      <div style="position: relative; width: 40px; height: 40px; border: 1px solid #E5E7EB; border-radius: 10px; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" aria-label="Notifications" role="img"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        <span style="position: absolute; top: -6px; right: -6px; background: #B91C1C; color: #FFFFFF; font-size: 12px; font-weight: 600; border-radius: 10px; padding: 1px 6px">2</span>
+      </div>
+      <div style="text-align: right; line-height: 1.25">
+        <div style="font-weight: 600">Sami Ben Salah</div>
+        <div style="font-size: 13px; color: #4B5563">Student</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width: 1280px; margin: 0 auto; padding: 32px 40px 48px; box-sizing: border-box">
+    <h1 style="margin: 0; font-size: 32px; font-weight: 700">Recommended offers</h1>
+    <p style="margin: 6px 0 24px; color: #4B5563">Sorted by match score: 60% meaning of your CV against the offer, 40% required skills found.</p>
+
+    <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start">
+      <div style="flex: 2 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <sc-for list="{{offers}}" as="o" hint-placeholder-count="3">
+          <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px">
+            <div style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start">
+              <div style="min-width: 0">
+                <div style="font-size: 20px; font-weight: 700">{{o.title}}</div>
+                <div style="color: #4B5563; margin-top: 4px">{{o.meta}}</div>
+              </div>
+              <div style="flex: none; text-align: center">
+                <div style="font-size: 56px; font-weight: 700; line-height: 1; color: {{o.tone}}">{{o.score}}</div>
+                <div style="font-size: 13px; font-weight: 600; color: {{o.tone}}">{{o.label}}</div>
+              </div>
+            </div>
+            <div style="display: flex; gap: 24px; margin-top: 16px; flex-wrap: wrap">
+              <div style="flex: 1 1 200px">
+                <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 500; margin-bottom: 4px"><span>Meaning</span><span>{{o.sem}}</span></div>
+                <div style="height: 8px; background: #E5E7EB; border-radius: 6px"><div style="height: 8px; border-radius: 6px; background: #4338CA; width: {{o.sem}}"></div></div>
+              </div>
+              <div style="flex: 1 1 200px">
+                <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 500; margin-bottom: 4px"><span>Skills</span><span>{{o.skl}}</span></div>
+                <div style="height: 8px; background: #E5E7EB; border-radius: 6px"><div style="height: 8px; border-radius: 6px; background: #4338CA; width: {{o.skl}}"></div></div>
+              </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; align-items: center">
+              <span style="font-size: 14px; font-weight: 600; margin-right: 4px">Matched</span>
+              <sc-for list="{{o.matched}}" as="m" hint-placeholder-count="3">
+                <span style="background: #DCFCE7; color: #15803D; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 3px 12px">{{m}}</span>
+              </sc-for>
+              <span style="font-size: 14px; font-weight: 600; margin: 0 4px 0 12px">Missing</span>
+              <sc-for list="{{o.missing}}" as="x" hint-placeholder-count="2">
+                <span style="border: 1px solid #B91C1C; color: #B91C1C; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 2px 12px">{{x}}</span>
+              </sc-for>
+            </div>
+            <div style="margin-top: 16px; padding: 12px 16px; background: #F9FAFB; border-radius: 10px; color: #374151">{{o.advice}}</div>
+            <div style="margin-top: 16px; display: flex; justify-content: flex-end">
+              <div style="background: #4338CA; color: #FFFFFF; font-weight: 600; border-radius: 10px; padding: 12px 20px">View offer</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="flex: 1 1 340px; min-width: 0; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px">
+        <div style="font-weight: 700; font-size: 18px">Skills to work on</div>
+        <div style="color: #4B5563; margin: 4px 0 8px">Ranked by how many of your recommended offers ask for them.</div>
+        <sc-for list="{{gaps}}" as="g" hint-placeholder-count="3">
+          <div style="padding: 16px 0; border-top: 1px solid #E5E7EB">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+              <div style="font-weight: 700; font-size: 18px">{{g.skill}}</div>
+              <div style="background: #DCFCE7; color: #15803D; font-weight: 700; border-radius: 8px; padding: 2px 10px; flex: none">{{g.gain}}</div>
+            </div>
+            <div style="font-weight: 600; margin-top: 2px">{{g.need}}</div>
+            <div style="color: #4B5563; margin-top: 4px">{{g.tip}}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      offers: [
+        { title: 'Commercial AI agent (RAG)', meta: 'TechVision · Tunis · 6 months', score: '86', label: 'Strong match', tone: '#15803D', sem: '90%', skl: '80%', matched: ['Python', 'RAG', 'FastAPI', 'LangChain'], missing: ['LLM fine-tuning'], advice: 'Your RAG project covers the core of this offer. Add one line on how you evaluated it before you apply.' },
+        { title: 'Data pipeline intern', meta: 'DataNova · Sousse · 6 months', score: '72', label: 'Good match', tone: '#92400E', sem: '80%', skl: '60%', matched: ['Python', 'SQL', 'Pandas'], missing: ['Airflow', 'Docker'], advice: 'Good base in Python and SQL. Containerising one project would close the gap on Docker.' },
+        { title: 'Fall detection by vision', meta: 'VisionLab · Sfax · 6 months', score: '59', label: 'Partial match', tone: '#4B5563', sem: '72%', skl: '40%', matched: ['Python', 'OpenCV'], missing: ['PyTorch', 'YOLO', 'Docker'], advice: 'Your profile is closer to language models than to vision. Apply only if you can show a vision project.' }
+      ],
+      gaps: [
+        { skill: 'Docker', need: 'Needed by 2 offers', gain: '+4 pts', tip: 'Containerise one of your projects: a Dockerfile and a compose file take a day.' },
+        { skill: 'PyTorch', need: 'Needed by 1 offer', gain: '+5 pts', tip: 'Train a small image classifier end to end and keep the notebook.' },
+        { skill: 'Airflow', need: 'Needed by 1 offer', gain: '+3 pts', tip: 'Schedule a daily data job as a DAG and publish it on GitHub.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

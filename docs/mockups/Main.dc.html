@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Student - My CV</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#4B5563;text-decoration:none}a:hover{color:#111827}
+</style>
+</helmet>
+<div style="min-height: 1280px; background: #F7F8FA; font-family: Inter, system-ui, sans-serif; color: #111827; font-size: 16px">
+  <div style="height: 64px; background: #FFFFFF; border-bottom: 1px solid #E5E7EB; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; flex-wrap: wrap; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 40px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 32px; height: 32px; border-radius: 8px; background: #4338CA; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center">S</div>
+        <span style="font-weight: 700; font-size: 18px">STAGI</span>
+      </div>
+      <div style="display: flex; gap: 28px; font-weight: 500">
+        <a href="Main.dc.html" style="color: #4338CA; border-bottom: 2px solid #4338CA; padding: 21px 0">My CV</a>
+        <a href="Offers.dc.html" style="padding: 21px 0">Recommended offers</a>
+        <a href="Offers.dc.html" style="padding: 21px 0">My applications</a>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 20px">
+      <div style="position: relative; width: 40px; height: 40px; border: 1px solid #E5E7EB; border-radius: 10px; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" aria-label="Notifications" role="img"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        <span style="position: absolute; top: -6px; right: -6px; background: #B91C1C; color: #FFFFFF; font-size: 12px; font-weight: 600; border-radius: 10px; padding: 1px 6px">2</span>
+      </div>
+      <div style="text-align: right; line-height: 1.25">
+        <div style="font-weight: 600">Sami Ben Salah</div>
+        <div style="font-size: 13px; color: #4B5563">Student</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width: 1280px; margin: 0 auto; padding: 32px 40px 48px; box-sizing: border-box">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 24px">
+      <div>
+        <h1 style="margin: 0; font-size: 32px; font-weight: 700">My CV</h1>
+        <p style="margin: 6px 0 0; color: #4B5563">cv_sami.pdf · analysed Dec 4, 2026, 10:12 · single column, 1 page</p>
+      </div>
+      <div style="display: flex; gap: 12px">
+        <div style="border: 1px solid #E5E7EB; background: #FFFFFF; border-radius: 10px; padding: 12px 20px; font-weight: 600">Download</div>
+        <div style="background: #4338CA; color: #FFFFFF; border-radius: 10px; padding: 12px 20px; font-weight: 600">Upload a new CV</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start">
+      <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px">
+          <div style="font-weight: 600; color: #4B5563">ATS score</div>
+          <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 8px">
+            <span style="font-size: 96px; font-weight: 700; line-height: 1">68</span>
+            <span style="font-size: 24px; color: #4B5563">/100</span>
+            <span style="margin-left: auto; background: #FEF3C7; color: #92400E; font-weight: 600; border-radius: 999px; padding: 4px 14px">Good</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 24px">
+            <sc-for list="{{bars}}" as="b" hint-placeholder-count="3">
+              <div>
+                <div style="display: flex; justify-content: space-between; font-weight: 500; margin-bottom: 6px"><span>{{b.label}}</span><span>{{b.value}}</span></div>
+                <div style="height: 10px; background: #E5E7EB; border-radius: 6px"><div style="height: 10px; border-radius: 6px; background: #4338CA; width: {{b.pct}}"></div></div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="margin-top: 24px; padding: 14px 16px; background: #EEF2FF; border-radius: 10px; color: #3730A3; font-weight: 500">Potential: up to 84 with the plan. It is a potential, not a prediction.</div>
+        </div>
+
+        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px">
+          <div style="font-weight: 700; font-size: 18px; margin-bottom: 4px">What the ATS sees</div>
+          <div style="color: #4B5563; margin-bottom: 16px">What the simulated parser extracted from your PDF.</div>
+          <sc-for list="{{seen}}" as="r" hint-placeholder-count="6">
+            <div style="display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid #E5E7EB"><span style="color: #4B5563">{{r.k}}</span><span style="font-weight: 500; text-align: right">{{r.v}}</span></div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 16px; flex-wrap: wrap">
+            <div style="font-weight: 700; font-size: 18px">Points lost</div>
+            <div style="border: 1px solid #E5E7EB; border-radius: 10px; padding: 8px 14px; font-weight: 500">Show all 19 items</div>
+          </div>
+          <sc-for list="{{lost}}" as="l" hint-placeholder-count="4">
+            <div style="display: flex; gap: 16px; padding: 16px 0; border-top: 1px solid #E5E7EB">
+              <div style="flex: none; background: #FEE2E2; color: #B91C1C; font-weight: 700; border-radius: 10px; padding: 6px 12px; height: fit-content">{{l.pts}}</div>
+              <div style="min-width: 0">
+                <div style="font-weight: 600">{{l.title}} <span style="font-weight: 500; font-size: 13px; color: #4B5563; background: #F3F4F6; border-radius: 6px; padding: 2px 8px; margin-left: 6px">{{l.block}}</span></div>
+                <div style="color: #4B5563; font-style: italic; margin-top: 4px">{{l.evidence}}</div>
+                <div style="margin-top: 4px"><span style="font-weight: 600">Fix:</span> {{l.fix}}</div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap">
+            <div style="font-weight: 700; font-size: 18px">Improvement plan</div>
+            <div style="font-weight: 700; color: #15803D; font-size: 20px">Up to +16 points</div>
+          </div>
+          <div style="color: #4B5563; margin: 4px 0 16px">Do the quick steps first. Only add skills you really used.</div>
+          <sc-for list="{{plan}}" as="s" hint-placeholder-count="3">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid #E5E7EB">
+              <div style="font-weight: 600">{{s.step}}</div>
+              <div style="display: flex; gap: 10px; align-items: center; flex: none">
+                <span style="background: #F3F4F6; color: #374151; font-weight: 500; font-size: 14px; border-radius: 999px; padding: 3px 12px">{{s.effort}}</span>
+                <span style="background: #DCFCE7; color: #15803D; font-weight: 700; border-radius: 8px; padding: 3px 10px">{{s.gain}}</span>
+              </div>
+            </div>
+          </sc-for>
+          <div style="margin-top: 8px; border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px; background: #F9FAFB">
+            <div style="font-weight: 600; margin-bottom: 10px">Example for step 1</div>
+            <div style="color: #4B5563; text-decoration: line-through; margin-bottom: 8px">Developed a recommendation chatbot</div>
+            <div>Built a RAG chatbot that answers <span style="background: #FEF3C7; color: #92400E; font-weight: 600; border-radius: 4px; padding: 0 4px">[N]</span> questions a day, reaching <span style="background: #FEF3C7; color: #92400E; font-weight: 600; border-radius: 4px; padding: 0 4px">[N]%</span> accuracy on a <span style="background: #FEF3C7; color: #92400E; font-weight: 600; border-radius: 4px; padding: 0 4px">[N]</span>-question test set</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":1280}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      bars: [
+        { label: 'Parsing', value: '22 / 25', pct: '88%' },
+        { label: 'Content', value: '23 / 35', pct: '66%' },
+        { label: 'Skills', value: '23 / 40', pct: '58%' }
+      ],
+      seen: [
+        { k: 'Name', v: 'Sami Ben Salah' },
+        { k: 'Email', v: 'Found' },
+        { k: 'Phone', v: 'Found' },
+        { k: 'Sections', v: '5 found: Profile, Education, Skills, Experience, Languages' },
+        { k: 'Entries', v: '4 (2 education, 2 experience)' },
+        { k: 'Columns', v: '1' }
+      ],
+      lost: [
+        { pts: '-9', block: 'Content', title: 'Experience bullets have no measurable results', evidence: 'Developed a recommendation chatbot', fix: 'Add a number: users, accuracy or time saved.' },
+        { pts: '-8', block: 'Skills', title: 'Skills in demand are missing from the skills section', evidence: 'LLM and Docker not found', fix: 'List the tools you really used under Technical Skills.' },
+        { pts: '-5', block: 'Content', title: 'Profile does not name a target role', evidence: 'Engineering student seeking an internship', fix: 'Name the domain, for example generative AI.' },
+        { pts: '-4', block: 'Parsing', title: 'No GitHub or portfolio link', evidence: 'Links line not found', fix: 'Add one link to a project you can show.' }
+      ],
+      plan: [
+        { step: '1. Add measurable results to 3 experience bullets', effort: 'Medium · 1 h', gain: '+9' },
+        { step: '2. List the LLM and Docker work you really did', effort: 'Quick · 10 min', gain: '+5' },
+        { step: '3. Add your GitHub link', effort: 'Quick · 5 min', gain: '+2' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

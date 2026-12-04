@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Company - My offers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#4B5563;text-decoration:none}a:hover{color:#111827}
+</style>
+</helmet>
+<div style="min-height: 1000px; background: #F7F8FA; font-family: Inter, system-ui, sans-serif; color: #111827; font-size: 16px">
+  <div style="height: 64px; background: #FFFFFF; border-bottom: 1px solid #E5E7EB; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; flex-wrap: wrap; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 40px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 32px; height: 32px; border-radius: 8px; background: #4338CA; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center">S</div>
+        <span style="font-weight: 700; font-size: 18px">STAGI</span>
+      </div>
+      <div style="display: flex; gap: 28px; font-weight: 500">
+        <a href="CompanyOffers.dc.html" style="color: #4338CA; border-bottom: 2px solid #4338CA; padding: 21px 0">My offers</a>
+        <a href="Company.dc.html" style="padding: 21px 0">Applications</a>
+        <a href="CompanyInterviews.dc.html" style="padding: 21px 0">Interviews</a>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 20px">
+      <div style="position: relative; width: 40px; height: 40px; border: 1px solid #E5E7EB; border-radius: 10px; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" aria-label="Notifications" role="img"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        <span style="position: absolute; top: -6px; right: -6px; background: #B91C1C; color: #FFFFFF; font-size: 12px; font-weight: 600; border-radius: 10px; padding: 1px 6px">3</span>
+      </div>
+      <div style="text-align: right; line-height: 1.25">
+        <div style="font-weight: 600">TechVision</div>
+        <div style="font-size: 13px; color: #4B5563">Company</div>
+      </div>
+    </div>
+  </div>
+  <div style="max-width: 1280px; margin: 0 auto; padding: 32px 40px 48px; box-sizing: border-box">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 24px">
+      <div>
+        <h1 style="margin: 0; font-size: 32px; font-weight: 700">My internship offers</h1>
+        <p style="margin: 6px 0 0; color: #4B5563">Create, edit, publish and close your offers. Published offers are matched to students automatically.</p>
+      </div>
+      <div style="background: #4338CA; color: #FFFFFF; border-radius: 10px; padding: 12px 20px; font-weight: 600">Create an offer</div>
+    </div>
+    <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start">
+      <div style="flex: 3 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px">
+        <div style="display: flex; gap: 16px; padding: 10px 12px; color: #4B5563; font-size: 14px; font-weight: 600; border-bottom: 1px solid #E5E7EB">
+          <div style="flex: 3 1 0">Offer</div><div style="flex: 1.4 1 0">Status</div><div style="flex: 1 1 0">Applications</div><div style="flex: 1.2 1 0">Deadline</div><div style="flex: 1.6 1 0">Actions</div>
+        </div>
+        <sc-for list="{{offers}}" as="o" hint-placeholder-count="4">
+          <div style="display: flex; gap: 16px; align-items: center; padding: 16px 12px; border-bottom: 1px solid #E5E7EB; background: {{o.bg}}; border-radius: 10px">
+            <div style="flex: 3 1 0; min-width: 0"><div style="font-weight: 600">{{o.title}}</div><div style="font-size: 14px; color: #4B5563">{{o.meta}}</div></div>
+            <div style="flex: 1.4 1 0"><span style="background: {{o.sbg}}; color: {{o.sfg}}; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 3px 12px">{{o.status}}</span></div>
+            <div style="flex: 1 1 0; font-weight: 600">{{o.apps}}</div>
+            <div style="flex: 1.2 1 0">{{o.deadline}}</div>
+            <div style="flex: 1.6 1 0; display: flex; gap: 8px; flex-wrap: wrap"><span style="border: 1px solid #E5E7EB; border-radius: 8px; padding: 5px 12px; font-weight: 500">Edit</span><span style="border: 1px solid #E5E7EB; border-radius: 8px; padding: 5px 12px; font-weight: 500">{{o.action}}</span></div>
+          </div>
+        </sc-for>
+        <div style="color: #4B5563; margin-top: 16px">An offer flagged by the administrator is hidden from students until you edit it and the administrator moderates it again.</div>
+      </div>
+      <div style="flex: 2 1 420px; min-width: 0; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <div style="font-weight: 700; font-size: 18px">Edit offer</div>
+        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; "><div style="font-size: 12px; color: #4B5563">Title</div><div style="font-weight: 500; line-height: 1.4">Commercial AI agent (RAG)</div></div>
+        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; min-height: 64px"><div style="font-size: 12px; color: #4B5563">Description</div><div style="font-weight: 500; line-height: 1.4">Build an assistant that answers sales questions from our product documents, with a RAG pipeline and an evaluation set.</div></div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap">
+          <div style="flex: 1 1 100px"><div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; "><div style="font-size: 12px; color: #4B5563">Duration</div><div style="font-weight: 500; line-height: 1.4">6 months</div></div></div>
+          <div style="flex: 1 1 100px"><div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; "><div style="font-size: 12px; color: #4B5563">City</div><div style="font-weight: 500; line-height: 1.4">Tunis</div></div></div>
+          <div style="flex: 1 1 140px"><div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; "><div style="font-size: 12px; color: #4B5563">Deadline</div><div style="font-weight: 500; line-height: 1.4">Jan 15, 2027</div></div></div>
+        </div>
+        <div>
+          <div style="font-size: 14px; font-weight: 600; margin-bottom: 8px">Required skills</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{skills}}" as="s" hint-placeholder-count="5">
+              <span style="background: #EEF2FF; color: #3730A3; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 3px 12px">{{s}}</span>
+            </sc-for>
+            <span style="border: 1px dashed #4B5563; color: #4B5563; font-weight: 500; font-size: 14px; border-radius: 999px; padding: 2px 12px">+ Add skill</span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px">
+          <div style="background: #4338CA; color: #FFFFFF; font-weight: 600; border-radius: 10px; padding: 11px 18px">Publish</div>
+          <div style="border: 1px solid #E5E7EB; font-weight: 600; border-radius: 10px; padding: 10px 18px">Save as draft</div>
+          <div style="border: 1px solid #B91C1C; color: #B91C1C; font-weight: 600; border-radius: 10px; padding: 10px 18px">Delete</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      offers: [
+        { title: 'Commercial AI agent (RAG)', meta: 'Tunis · 6 months', status: 'Published', sbg: '#DCFCE7', sfg: '#15803D', apps: '3', deadline: 'Jan 15, 2027', action: 'Close', bg: '#EEF2FF' },
+        { title: 'HR chatbot quality tests', meta: 'Tunis · 4 months', status: 'Draft', sbg: '#F3F4F6', sfg: '#374151', apps: '0', deadline: 'Not set', action: 'Publish', bg: '#FFFFFF' },
+        { title: 'Sales data dashboard', meta: 'Sousse · 3 months', status: 'Closed', sbg: '#F3F4F6', sfg: '#374151', apps: '7', deadline: 'Nov 1, 2026', action: 'Reopen', bg: '#FFFFFF' },
+        { title: 'Computer vision for retail', meta: 'Sfax · 6 months', status: 'Flagged', sbg: '#FEE2E2', sfg: '#B91C1C', apps: '1', deadline: 'Dec 20, 2026', action: 'See reason', bg: '#FFFFFF' }
+      ],
+      skills: ['Python', 'RAG', 'LLM', 'FastAPI', 'LangChain']
+    };
+  }
+}
+</script>
+</body>
+</html>
