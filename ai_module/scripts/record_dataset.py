@@ -32,6 +32,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from dataclasses import dataclass
@@ -108,6 +109,38 @@ class Probe(LLMProvider):
     def embed(self, texts):
         self.embeds.update(texts)
         return [[1.0, 0.0] for _ in texts]
+
+
+class ErrorTap(LLMProvider):
+    """Keeps the last provider error, even when the AI code turns it into a note."""
+
+    def __init__(self, inner: LLMProvider) -> None:
+        self.inner, self.chat_model, self.embed_model = inner, inner.chat_model, inner.embed_model
+        self.cache_tag = getattr(inner, "cache_tag", inner.chat_model)
+        self.last_error = ""
+
+    def chat_json(self, messages):
+        try:
+            return self.inner.chat_json(messages)
+        except LLMError as exc:
+            self.last_error = str(exc)
+            raise
+
+    def embed(self, texts):
+        try:
+            return self.inner.embed(texts)
+        except LLMError as exc:
+            self.last_error = str(exc)
+            raise
+
+
+def suggested_wait(error: str) -> float | None:
+    """Seconds asked by a Groq 429 message ("Please try again in 7m12.5s"), if any."""
+    m = re.search(r"try again in (?:(\d+)h)?(?:(\d+)m)?([\d.]+)s", error)
+    if not m:
+        return None
+    h, mi, sec = m.groups()
+    return int(h or 0) * 3600 + int(mi or 0) * 60 + float(sec)
 
 
 class NoWriteCache(CachedProvider):
@@ -356,6 +389,8 @@ def run_once(ds, inner: LLMProvider, cache_dir: Path, lang: str, max_phase: int,
                 break
             ok = is_complete(t, replay)
             print(f"  {'done' if ok else 'INCOMPLETE'} {t.label} ({time.time() - t0:.0f}s, {len(live.written)} new entries so far)")
+            if not ok and getattr(inner, "last_error", ""):
+                print(f"    provider error: {inner.last_error[:300]}")
             if not ok:  # the AI code caught a provider error and degraded (e.g. a note): stop here
                 stopped, code = t, 2
                 break
@@ -398,7 +433,7 @@ def main() -> int:
     ds = datasets.load(args.dataset)
     if ds.candidates_path is None:
         raise SystemExit(f"{ds.name} has no candidates.yaml")
-    inner = get_provider().inner  # the network providers; the cache wrapper is ours
+    inner = ErrorTap(get_provider().inner)  # the network providers; the cache wrapper is ours
     baseline = json.loads(args.baseline.read_text(encoding="utf-8")) if args.baseline else None
     code = 2
     for rnd in range(1, args.max_rounds + 1):
@@ -406,8 +441,12 @@ def main() -> int:
         code = run_once(ds, inner, s.cache_dir, args.lang, args.max_phase, args.estimate, baseline)
         if code != 2 or args.estimate or rnd == args.max_rounds or not args.retry_every:
             break
-        print(f"stopped by a limit: waiting {args.retry_every:g} min before resuming")
-        time.sleep(args.retry_every * 60)
+        asked = suggested_wait(inner.last_error)
+        wait = max(60.0, asked + 30) if asked is not None else args.retry_every * 60
+        print(f"stopped by a limit: waiting {wait / 60:.1f} min before resuming"
+              + (" (as asked by the provider)" if asked is not None else ""))
+        inner.last_error = ""
+        time.sleep(wait)
     return code
 
 
