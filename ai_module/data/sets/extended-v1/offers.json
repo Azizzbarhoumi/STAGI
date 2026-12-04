@@ -1,0 +1,115 @@
+[
+  {
+    "id": 101,
+    "title": "Assistant juridique génératif (RAG)",
+    "description": "Notre cabinet de conseil veut un assistant qui répond aux questions des clients à partir de milliers de contrats et de textes réglementaires. Le stagiaire construira une chaîne RAG complète : extraction des documents, découpage, embeddings stockés dans une base vectorielle et réponses générées par un LLM avec citation des sources. Il comparera plusieurs stratégies de découpage et de recherche hybride et mesurera la fidélité des réponses sur un jeu de questions annoté. Le prototype sera orchestré avec LangChain.",
+    "duration_months": 6,
+    "city": "Tunis",
+    "required_skills": ["Python", "RAG", "LLM", "Vector databases", "LangChain"],
+    "nice_to_have_skills": ["FastAPI", "Docker"],
+    "required_education_level": "bac+5",
+    "required_languages": ["French", "English"]
+  },
+  {
+    "id": 102,
+    "title": "LLM agents for customer operations",
+    "description": "Our operations team handles thousands of order and refund requests every week. The intern will design LLM agents that read a request, call internal tools (order lookup, refund rules, ticket creation) and draft an answer for a human to approve. You will write and version the prompts, build an evaluation set of real anonymised requests, and expose the agents through a FastAPI service. Measuring cost, latency and the rate of answers accepted without edits is part of the job.",
+    "duration_months": 6,
+    "city": "Tunis",
+    "required_skills": ["Python", "LLM", "Generative AI", "Prompt engineering", "FastAPI"],
+    "nice_to_have_skills": ["LangChain", "Docker"],
+    "required_languages": ["English"]
+  },
+  {
+    "id": 103,
+    "title": "Contrôle qualité visuel par deep learning",
+    "description": "Une usine de composants automobiles souhaite détecter automatiquement les défauts de surface sur sa ligne de production. Le stagiaire collectera et annotera des images, entraînera des modèles de détection et de segmentation en PyTorch et préparera le prétraitement des images avec OpenCV. Il évaluera la précision et le rappel par type de défaut et optimisera le temps d'inférence pour tenir la cadence de la ligne.",
+    "duration_months": 6,
+    "city": "Sousse",
+    "required_skills": ["Python", "Computer vision", "Deep learning", "PyTorch", "OpenCV"],
+    "required_education_level": "bac+5"
+  },
+  {
+    "id": 104,
+    "title": "Medical image segmentation",
+    "description": "A radiology start-up is building tools that outline organs and lesions on CT scans to save time for radiologists. The intern will train and compare segmentation networks (U-Net and variants) with TensorFlow and Keras, handle class imbalance and data augmentation, and report Dice scores per structure. You will work with clinicians to review failure cases and document the model for a regulatory file.",
+    "duration_months": 6,
+    "city": "Tunis",
+    "required_skills": ["Python", "Deep learning", "TensorFlow", "Keras", "Computer vision"],
+    "nice_to_have_skills": ["Docker"],
+    "required_languages": ["English"]
+  },
+  {
+    "id": 105,
+    "title": "Streaming and batch data platform",
+    "description": "We process payment events from several mobile apps and need reliable daily and hourly aggregates. The intern will build Spark jobs that clean and aggregate the events, orchestrate them with Airflow, and load the results into SQL tables used by analysts. Every job will run in Docker, with data quality checks and alerts when a load fails or arrives late.",
+    "duration_months": 5,
+    "city": "Tunis",
+    "required_skills": ["Python", "Spark", "Airflow", "SQL", "Docker"],
+    "nice_to_have_skills": ["AWS", "PostgreSQL"]
+  },
+  {
+    "id": 106,
+    "title": "Ingénieur données – entrepôt et ETL",
+    "description": "Notre groupe de distribution centralise les ventes, les stocks et les achats de 40 magasins dans un entrepôt de données. Le stagiaire concevra les flux ETL qui alimentent l'entrepôt PostgreSQL, écrira les transformations SQL et planifiera les traitements avec Airflow. Il mettra en place des contrôles de qualité et documentera le modèle de données pour l'équipe décisionnelle.",
+    "duration_months": 4,
+    "city": "Sfax",
+    "required_skills": ["SQL", "ETL", "PostgreSQL", "Python", "Airflow"],
+    "required_languages": ["French"]
+  },
+  {
+    "id": 107,
+    "title": "Full-stack developer – e-commerce platform",
+    "description": "Join the team rebuilding our online shop for a fashion brand. You will build pages and components with React and Next.js in TypeScript, and the back-office APIs in Node.js backed by MongoDB. The intern will work on the product catalogue, the cart and the checkout flow, write tests and ship to production every two weeks with the rest of the team.",
+    "duration_months": 4,
+    "city": "Tunis",
+    "required_skills": ["React", "Next.js", "TypeScript", "Node.js", "MongoDB"],
+    "nice_to_have_skills": ["Docker", "Git"]
+  },
+  {
+    "id": 108,
+    "title": "Développeur web Python (Django)",
+    "description": "Nous développons une plateforme de gestion des rendez-vous pour des cliniques privées. Le stagiaire développera de nouvelles fonctionnalités côté serveur avec Django, exposera des API REST consommées par l'application mobile et améliorera les écrans en JavaScript. Les données sont stockées dans PostgreSQL ; les tests automatisés et les revues de code font partie du quotidien.",
+    "duration_months": 4,
+    "city": "Sousse",
+    "required_skills": ["Python", "Django", "PostgreSQL", "REST APIs", "JavaScript"],
+    "nice_to_have_skills": ["Docker", "Git"],
+    "required_languages": ["French"]
+  },
+  {
+    "id": 109,
+    "title": "Capteurs connectés pour l'irrigation",
+    "description": "Nous concevons des capteurs d'humidité et de débit pour l'irrigation des exploitations agricoles. Le stagiaire écrira le firmware en C sur microcontrôleur, structurera l'application autour d'un RTOS et transmettra les mesures vers une plateforme IoT. Les mesures de consommation d'énergie et les tests sur le terrain font partie du stage.",
+    "duration_months": 6,
+    "city": "Sfax",
+    "required_skills": ["C", "Embedded systems", "Microcontrollers", "RTOS", "IoT"],
+    "nice_to_have_skills": ["C++", "Arduino"]
+  },
+  {
+    "id": 110,
+    "title": "Business intelligence and reporting analyst",
+    "description": "The finance department of a telecom operator needs clear monthly reporting on revenue, churn and network costs. The intern will query the data with SQL, prepare and check the figures in Excel, and build Power BI dashboards with readable data visualization for managers. You will run ad-hoc data analysis when an indicator moves and document every metric.",
+    "duration_months": 4,
+    "city": "Tunis",
+    "required_skills": ["SQL", "Power BI", "Excel", "Data visualization", "Data analysis"]
+  },
+  {
+    "id": 111,
+    "title": "Application security (DevSecOps) intern",
+    "description": "Our security team wants every release of our web services to be scanned and hardened before it ships. The intern will add dependency, container and secret scanning to the CI/CD pipelines, harden Docker images and Linux servers, and write Python scripts that test our REST APIs against the OWASP Top 10. You will triage the findings with developers and track how fast vulnerabilities get fixed.",
+    "duration_months": 6,
+    "city": "Tunis",
+    "required_skills": ["Linux", "Python", "Docker", "CI/CD", "REST APIs"],
+    "nice_to_have_skills": ["Git", "Kubernetes"],
+    "required_languages": ["English"]
+  },
+  {
+    "id": 112,
+    "title": "MLOps and cloud deployment",
+    "description": "Our data science team has several machine learning models that are still retrained by hand. The intern will package the training and serving code in Docker, deploy the models on Kubernetes in AWS, and automate retraining and deployment with CI/CD pipelines. You will add monitoring of model performance and data drift so the team knows when a model needs attention.",
+    "duration_months": 6,
+    "city": "Tunis",
+    "required_skills": ["Docker", "Kubernetes", "AWS", "CI/CD", "Machine learning"],
+    "nice_to_have_skills": ["Python", "Linux"]
+  }
+]
