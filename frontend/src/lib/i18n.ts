@@ -22,6 +22,8 @@ export const t = {
     search: 'Search',
     all: 'All',
     actions: 'Actions',
+    showMore: 'Show more',
+    showLess: 'Show less',
     months: (n: number) => `${n} month${n === 1 ? '' : 's'}`,
     deadline: (d: string) => `Apply by ${d}`,
   },

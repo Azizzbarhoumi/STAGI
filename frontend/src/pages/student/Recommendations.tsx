@@ -6,14 +6,14 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
 import {Button} from '@astryxdesign/core/Button';
 import {Badge} from '@astryxdesign/core/Badge';
-import {List, ListItem} from '@astryxdesign/core/List';
+import {Divider} from '@astryxdesign/core/Divider';
 import {api, call, type Schemas} from '../../api/client';
 import {useApi} from '../../lib/useApi';
-import {scoreLevel} from '../../lib/status';
+import {matchLevel} from '../../lib/status';
 import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
-import {ScoreGauge} from '../../components/ScoreGauge';
-import {SkillChip} from '../../components/SkillChip';
+import {ScoreHero} from '../../components/ScoreGauge';
+import {ClampedText} from '../../components/ClampedText';
 import {Advice, Breakdown, SkillLists} from '../../components/MatchDetails';
 import {AiUnavailableBanner, EmptyState, ErrorBanner, Loading} from '../../components/States';
 
@@ -29,8 +29,8 @@ function OfferCard({rec, rank}: {rec: Schemas['RecommandationOut']; rank: number
   const o = rec.offre;
   return (
     <Card>
-      <VStack gap={3}>
-        <HStack gap={4} justify="between" vAlign="start">
+      <VStack gap={4}>
+        <HStack gap={6} justify="between" vAlign="start">
           <VStack gap={1}>
             <HStack gap={2} vAlign="center">
               <Badge label={t.offers.rank(rank)} />
@@ -38,19 +38,32 @@ function OfferCard({rec, rank}: {rec: Schemas['RecommandationOut']; rank: number
             </HStack>
             <Text color="secondary">{t.offers.meta(o.entreprise.nom, o.ville, t.common.months(o.duree))}</Text>
           </VStack>
-          <VStack width={220}>
-            <ScoreGauge label={t.score.match} score={rec.score} caption={t.score.matchLevel(scoreLevel(rec.score).label)} />
-          </VStack>
+          <ScoreHero label={t.score.match} score={rec.score} level={matchLevel(rec.score)} />
         </HStack>
         <Breakdown match={rec} />
         <SkillLists match={rec} />
         <Advice text={rec.conseil} />
         <HStack gap={2} justify="end" vAlign="center">
-          {rec.deja_postule && <Badge label={t.offers.applied} variant="success" />}
+          {rec.deja_postule && <Badge label={t.offers.applied} variant="green" />}
           <Button label={t.offers.view} variant={rec.deja_postule ? 'secondary' : 'primary'} href={`/student/offers/${o.id}`} />
         </HStack>
       </VStack>
     </Card>
+  );
+}
+
+function GapItem({gap}: {gap: Gap}) {
+  return (
+    <VStack gap={1}>
+      <HStack gap={3} justify="between" vAlign="center">
+        <Text size="lg" weight="bold">
+          {gap.skill}
+        </Text>
+        <Badge label={t.skills.gain(gap.score_gain)} variant="green" />
+      </HStack>
+      <Text weight="semibold">{t.skills.neededBy(gap.offers_affected)}</Text>
+      {gap.how_to_learn && <ClampedText text={gap.how_to_learn} lines={3} color="secondary" charsPerLine={40} />}
+    </VStack>
   );
 }
 
@@ -59,7 +72,7 @@ function SkillsToWorkOn() {
   const list = ((gaps.data?.lacunes as {gaps?: Gap[]} | null | undefined)?.gaps ?? []).slice(0, 6);
   return (
     <Card>
-      <VStack gap={3}>
+      <VStack gap={4}>
         <VStack gap={1}>
           <Heading level={2}>{t.skills.toWorkOn}</Heading>
           <Text color="secondary">{t.skills.toWorkOnText}</Text>
@@ -74,24 +87,12 @@ function SkillsToWorkOn() {
             {list.length === 0 ? (
               <Text color="secondary">{t.skills.none}</Text>
             ) : (
-              <List hasDividers>
-                {list.map(g => (
-                  <ListItem
-                    key={g.skill}
-                    align="start"
-                    label={<SkillChip label={g.skill} kind="missing" />}
-                    description={
-                      <VStack gap={1}>
-                        <Text type="supporting" color="secondary">
-                          {t.skills.neededBy(g.offers_affected)}
-                        </Text>
-                        {g.how_to_learn && <Text type="supporting">{g.how_to_learn}</Text>}
-                      </VStack>
-                    }
-                    endContent={<Badge label={t.skills.gain(g.score_gain)} variant="success" />}
-                  />
-                ))}
-              </List>
+              list.map(g => (
+                <VStack key={g.skill} gap={4}>
+                  <Divider />
+                  <GapItem gap={g} />
+                </VStack>
+              ))
             )}
           </>
         )}
@@ -117,9 +118,9 @@ export default function RecommendationsPage() {
     );
   else
     body = (
-      <Grid columns={3} gap={4} align="start">
+      <Grid columns={3} gap={6} align="start">
         <GridSpan columns={2}>
-          <VStack gap={4}>
+          <VStack gap={6}>
             <AiUnavailableBanner ia={data?.ia} />
             {data?.recommandations.length ? (
               data.recommandations.map((r, i) => <OfferCard key={r.offre.id} rec={r} rank={i + 1} />)

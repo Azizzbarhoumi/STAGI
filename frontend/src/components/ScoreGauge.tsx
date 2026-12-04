@@ -40,3 +40,38 @@ export function ScoreGauge({
     </VStack>
   );
 }
+
+const TEXT_TONE = {success: 'success', warning: 'warning', error: 'error', neutral: 'secondary', info: 'secondary'} as const;
+const DISPLAY = {md: 'display-3', lg: 'display-2', xl: 'display-1'} as const;
+
+/**
+ * A score as the hero of a block: a very large number in the level's color with the level in words
+ * under it (never color alone). md = 48 px (candidate detail), lg = 56 px (cards), xl = 96 px (My CV).
+ */
+export function ScoreHero({
+  score,
+  level,
+  size = 'lg',
+  label,
+}: {
+  score: number | null | undefined;
+  level: {label: string; tone: keyof typeof TEXT_TONE};
+  size?: keyof typeof DISPLAY;
+  /** what the number is, for screen readers and as a small caption above (e.g. "Match score") */
+  label: string;
+}) {
+  const color = TEXT_TONE[level.tone];
+  return (
+    <VStack gap={1} hAlign="center">
+      <Text type="supporting" color="secondary">
+        {label}
+      </Text>
+      <Text type={DISPLAY[size]} color={color} hasTabularNumbers aria-label={`${label}: ${score == null ? '–' : Math.round(score)} / 100, ${level.label}`}>
+        {score == null ? '–' : String(Math.round(score))}
+      </Text>
+      <Text size="sm" weight="semibold" color={color}>
+        {level.label}
+      </Text>
+    </VStack>
+  );
+}

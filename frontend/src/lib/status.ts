@@ -59,6 +59,14 @@ export const companyStatus = (v: string | null | undefined) => lookup(COMPANY, v
 export const userStatus = (v: string | null | undefined) => lookup(USER, v);
 
 /** Match and ATS scores (0-100): >= 70 good, 40-69 medium, < 40 low. */
+/** Level of a match score (CV against an offer), as in the mockups: strong 75+, good 60-74, partial below. */
+export function matchLevel(score: number | null | undefined): StatusInfo {
+  if (score == null) return {label: 'Not scored', tone: 'neutral'};
+  if (score >= 75) return {label: 'Strong match', tone: 'success'};
+  if (score >= 60) return {label: 'Good match', tone: 'warning'};
+  return {label: 'Partial match', tone: 'neutral'};
+}
+
 export function scoreLevel(score: number | null | undefined): StatusInfo {
   if (score == null) return {label: 'Not scored', tone: 'neutral'};
   if (score >= 70) return {label: 'Good', tone: 'success'};
