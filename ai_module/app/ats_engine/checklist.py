@@ -33,6 +33,14 @@ def pct(x: float) -> str:
     return f"{round(100 * x)} %"
 
 
+def content_tables(lay: Layout) -> list[str]:
+    """Tables holding CV content (a skill, a date or 12+ words), not layout grids."""
+    from app.ats_engine.layout import has_date
+    from app.skills import match_skills
+
+    return [t for t in lay.table_texts if match_skills(t) or has_date(t) or len(t.split()) >= 12]
+
+
 # ---- A. Parsing and format ---------------------------------------------------------------------
 def parsing_items(lay: Layout, cfg: dict, lang: str) -> list[ChecklistItem]:
     pts = cfg["items"]
@@ -43,12 +51,9 @@ def parsing_items(lay: Layout, cfg: dict, lang: str) -> list[ChecklistItem]:
     add(make_item("parsing", "single_column", pts["single_column"] if lay.columns == 1 else 0,
                   pts["single_column"], lang, f"{lay.columns} column(s) detected"))
 
-    from app.ats_engine.layout import has_date
-    from app.skills import match_skills
-
-    content_tables = [t for t in lay.table_texts if match_skills(t) or has_date(t) or len(t.split()) >= 12]
-    add(make_item("parsing", "no_tables", 0 if content_tables else pts["no_tables"], pts["no_tables"], lang,
-                  f"table: {content_tables[0][:80]}" if content_tables else f"{lay.tables} table(s), none with CV content"))
+    tables = content_tables(lay)
+    add(make_item("parsing", "no_tables", 0 if tables else pts["no_tables"], pts["no_tables"], lang,
+                  f"table: {tables[0][:80]}" if tables else f"{lay.tables} table(s), none with CV content"))
 
     add(make_item("parsing", "email_in_body", pts["email_in_body"] if lay.email else 0, pts["email_in_body"], lang,
                   lay.email or ("only in the page header/footer" if lay.contact_header_only else "not found")))
@@ -140,7 +145,7 @@ def skills_items(lay: Layout, offer, w: dict, lang: str) -> tuple[list[Checklist
     facts: dict = {"hits": [], "missing": [], "stuffed": []}
     if offer is not None:
         pts = scfg["offer_items"]
-        kw = match_offer(lay, offer, w["stuffing"]["max_repeats"])
+        kw = match_offer(lay, offer, w["stuffing"])
         found = [h.skill for h in kw.hits]
         req = offer.required_skills
         share = len(found) / len(req) if req else 1.0
@@ -167,7 +172,7 @@ def skills_items(lay: Layout, offer, w: dict, lang: str) -> tuple[list[Checklist
     else:
         pts = scfg["generic_items"]
         kw = KeywordResult()
-        stuffing(lay, kw, w["stuffing"]["max_repeats"])
+        stuffing(lay, kw, w["stuffing"])
         skills_lines = lay.sections.get("skills", [])
         groups = [ln for ln in skills_lines if re.match(r"^[^:]{2,40}:\s*\S", ln)]
         ok = len(groups) >= scfg["structured_min_groups"]
@@ -208,7 +213,7 @@ def skills_items(lay: Layout, offer, w: dict, lang: str) -> tuple[list[Checklist
     pen = stuffing_penalty(kw, w["stuffing"])
     facts["stuffed"] = kw.stuffed
     if pen:
-        why = ", ".join(kw.stuffed) if kw.stuffed else f"skills section = {pct(kw.skills_section_share)} of the text"
+        why = "; ".join(kw.stuffed_detail) if kw.stuffed else f"skills section = {pct(kw.skills_section_share)} of the text"
         out.append(make_item("skills", "stuffing", -pen, 0, lang, why, skills=why))
     return out, facts
 

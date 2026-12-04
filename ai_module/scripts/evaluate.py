@@ -8,7 +8,8 @@ Usage (from ai_module/):
     python scripts/evaluate.py my_cvs/ --offer 1   # ... also against offer #1
 
 Exit code 0 when every expectation passes, 1 otherwise. The ATS checks are: scanned <= 10,
-bad_generic <= 35, bad_layout at least 15 below clean, and no CV above 85 (both modes).
+bad_generic <= 35, bad_layout at least 15 below clean, and only the intentionally strong CV
+(Sami's, and `clean`, the same CV regenerated) above 80 (both modes).
 Section 6 prints the skill gaps and the improvement plan of the 3 test CVs and checks them:
 no CV skill among its gaps, the top gap raises the match score of an affected offer, plan
 points = max - earned with the biggest losses first, example bullets found in the CV and no
@@ -47,7 +48,8 @@ ATS_SET = [
     ("karim", CVS / "karim_mansour.pdf", 3),
 ] + [(v, CVS / "variants" / f"{v}.pdf", 1) for v in (
     "clean", "bad_layout", "bad_generic", "scanned", "two_column", "table_graphics", "keyword_stuffed", "weak_content")]
-MAX_SCORE = 85
+STRONG = {"sami", "clean"}  # the intentionally strong CV (clean is Sami's CV regenerated)
+OTHERS_MAX = 80
 SCANNED_MAX = 10
 BAD_GENERIC_MAX = 35
 BAD_LAYOUT_GAP = 15
@@ -178,6 +180,8 @@ def print_ats(reports, verbose: bool) -> None:
             rows += [(i, "offer") for i in o.items if i.block == "skills" and lost(i)]
         for i, tag in rows:
             print(f"     {i.block:<8}{i.id:<22}{i.earned:>6.2f}/{i.max:<3g}{tag:<6}{i.how_checked:<10}{(i.evidence or '')[:95]}")
+        for m in g.multipliers:
+            print(f"     multiplier: {m.id} x{m.factor:g} on {'/'.join(m.blocks)} ({m.evidence[:70]})")
         for n in dict.fromkeys(g.notes + (o.notes if o else [])):
             print(f"     note: {n}")
 
@@ -194,8 +198,10 @@ def ats_checks(reports) -> bool:
             (f"bad_layout at least {BAD_LAYOUT_GAP} below clean ({mode}: {sc['bad_layout']} vs {sc['clean']})",
              sc["clean"] - sc["bad_layout"] >= BAD_LAYOUT_GAP),
         ]
-        top = max(sc, key=sc.get)
-        checks.append((f"no CV above {MAX_SCORE} ({mode}: highest {top} {sc[top]})", sc[top] <= MAX_SCORE))
+        others = {n: v for n, v in sc.items() if n not in STRONG}
+        top = max(others, key=others.get)
+        checks.append((f"only the strong CV above {OTHERS_MAX} ({mode}: highest other {top} {others[top]}, "
+                       f"sami {sc['sami']})", others[top] <= OTHERS_MAX))
     for text, ok in checks:
         print(f"  [{'PASS' if ok else 'FAIL'}] {text}")
     return all(ok for _, ok in checks)

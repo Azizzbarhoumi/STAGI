@@ -302,6 +302,24 @@ def test_total_is_the_sum_of_items_computed_in_code() -> None:
         assert all(i.how_checked in ("code", "llm+quote") for i in r.items)
 
 
+def test_layout_multipliers_scale_blocks_b_and_c() -> None:
+    lm = load_weights()["layout_multipliers"]
+    cases = {"two_column": ["multi_column"], "table_graphics": ["content_table"],
+             "bad_layout": ["multi_column", "content_table"], "clean": []}
+    for name, expected in cases.items():
+        r = run((VARIANTS / f"{name}.pdf").read_bytes())
+        assert [m.id for m in r.multipliers] == expected
+        factor = 1.0
+        for m in r.multipliers:
+            factor *= lm[m.id]
+            assert m.blocks == ["content", "skills"] and m.evidence
+        for block in ("content", "skills"):
+            b = r.blocks[block]
+            assert b["earned"] == pytest.approx(b["items_sum"] * factor, abs=0.01)
+        assert r.blocks["parsing"]["earned"] == r.blocks["parsing"]["items_sum"]  # parsing is not scaled
+        assert r.score_ats == round(sum(b["earned"] for b in r.blocks.values()))
+
+
 def test_labels_follow_the_thresholds() -> None:
     from app.ats import _label
 

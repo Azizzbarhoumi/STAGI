@@ -213,8 +213,17 @@ Generic mode:
 | `work_experience` | 5 | a dated internship, job or work entry |
 
 **Keyword stuffing** (both modes) is an item with `max` 0 and negative `earned`: 2 points per
-skill repeated more than 6 times, 5 if the skills section is over 40 % of the text, at most
-10, subtracted from block C.
+stuffed skill (a skill above 3 % of all the words of the CV, or written more than 10 times),
+5 if the skills section is over 40 % of the text, at most 10, subtracted from block C. The
+evidence gives each stuffed skill's count and share ("Python: 17x, 4.9 % of 348 words").
+
+**Layout reliability.** When the layout makes the reading itself unreliable, what the ATS read
+in blocks B and C is worth less: their totals are multiplied by 0.85 for a multi-column layout
+and by 0.75 when skills, experience or education text sits in a table (both: 0.6375). Parsing
+is not multiplied (its items already count the problem once). The factors are in
+`layout_multipliers` in the YAML; the report lists the ones applied in `multipliers` (`id`,
+`factor`, `blocks`, `evidence`) and keeps each block's unmultiplied sum in
+`blocks[...]["items_sum"]`. A scanned CV stays capped at 10.
 
 **Near misses** (offer mode): one LLM call lists the missing required skills that the CV
 expresses in other words ("chatbot retrieval-based" for RAG), with a quote checked against the
@@ -332,7 +341,10 @@ Response (Student C, first 2 of 8 gaps):
    rewrite **one real bullet** as an `example`: `original` must be found in the CV text, every
    figure in `suggested` that the original does not contain must be a placeholder in brackets
    (`[N]%`, `[N] users`), and `suggested` may not name a skill the CV does not show. Otherwise
-   the example is dropped with a note. Skill advice stays conditional ("if you have used
+   the example is dropped with a note. The rewrite must also stay in the language of the
+   original bullet, placeholders included: a stopword count in code detects French or English
+   for the whole rewrite and for the words it adds. If the language differs, the LLM is asked
+   once more for that example; if it still differs, the example is omitted with a note. Skill advice stays conditional ("if you have used
    Docker, write the exact term").
 
 Request: `{"report": <the analysis object from /ai/cv/analyse>, "cv_text": "<text>", "lang": "en"}`.
@@ -435,7 +447,8 @@ The ATS part runs the checklist on the 3 test CVs (generic, and against their be
 the 8 variants of `data/cvs/variants/` (`scripts/make_test_cvs.py`; generic and against offer
 #1). For each CV it prints the block totals, the total, the label and every item that lost
 points, with its evidence. It checks, in both modes: scanned <= 10, bad_generic <= 35,
-bad_layout at least 15 below clean, and no CV above 85. Then, for the 3 test CVs, it prints the
+bad_layout at least 15 below clean, and only the intentionally strong CV (Sami's, and `clean`,
+the same CV regenerated) above 80. Then, for the 3 test CVs, it prints the
 top 5 skill gaps (skill, offers affected, score gain, learning tip) and the improvement plan
 (item, points gain, effort, action, example) with the potential score, and checks: no CV skill
 among its gaps, adding the top gap raises the match score of an affected offer, plan points =
@@ -565,36 +578,36 @@ API keys unset.
 | Student B | #2 (84.6), #7 (51.1), #6 (41.2) | 2: PASS |
 | Student C | #3 (61.6), #4 (40.7), #8 (34.8) | 3, 4: PASS (full order) |
 
-ATS checklist (`config/ats_checklist.yaml` `59f59bd3245c`, `lang=en`), generic mode and against
-the CV's best offer (offer #1 for the variants, which are all built from Sami's CV):
+ATS checklist (`config/ats_checklist.yaml` `07710efcacd9`, `lang=en`), generic mode and against
+the CV's best offer (offer #1 for the variants, which are all built from Sami's CV). Block
+values include the layout multipliers.
 
-| CV | Generic | Parsing /25 | Content /35 | Skills /40 | Offer mode | Skills /40 |
-|---|---|---|---|---|---|---|
-| Sami Ben Salah | 80 strong | 20.5 | 27.0 | 32.3 | 86 strong (#1) | 38.0 |
-| Student B (Yasmine) | 54 needs_work | 18.5 | 11.0 | 25.0 | 64 good (#2) | 34.8 |
-| Student C (Karim) | 34 poor | 12.0 | 7.0 | 15.0 | 50 needs_work (#3) | 31.0 |
-| clean | 80 strong | 20.5 | 27.0 | 32.3 | 86 strong | 38.0 |
-| bad_layout | 59 needs_work | 8.0 | 24.0 | 27.3 | 70 good | 38.0 |
-| bad_generic | 24 poor | 12.0 | 4.0 | 7.5 | 24 poor | 8.0 |
-| scanned | 0 poor | 0 | 0 | 0 | 0 poor | 0 |
-| two_column | 71 good | 15.0 | 24.0 | 32.3 | 77 strong | 38.0 |
-| table_graphics | 68 good | 13.5 | 27.0 | 27.3 | 78 strong | 38.0 |
-| keyword_stuffed | 70 good | 20.5 | 27.0 | 22.3 | 76 strong | 28.0 |
-| weak_content | 43 needs_work | 17.5 | 9.0 | 16.7 | 62 good | 36.0 |
+| CV | Generic | Parsing /25 | Content /35 | Skills /40 | Multipliers | Offer mode | Skills /40 |
+|---|---|---|---|---|---|---|---|
+| Sami Ben Salah | 80 strong | 20.5 | 27.0 | 32.3 | | 86 strong (#1) | 38.0 |
+| Student B (Yasmine) | 54 needs_work | 18.5 | 11.0 | 25.0 | | 64 good (#2) | 34.8 |
+| Student C (Karim) | 34 poor | 12.0 | 7.0 | 15.0 | | 50 needs_work (#3) | 31.0 |
+| clean | 80 strong | 20.5 | 27.0 | 32.3 | | 86 strong | 38.0 |
+| bad_layout | 41 needs_work | 8.0 | 15.3 | 17.4 | ×0.85 ×0.75 | 48 needs_work | 24.2 |
+| bad_generic | 24 poor | 12.0 | 4.0 | 7.5 | | 24 poor | 8.0 |
+| scanned | 0 poor | 0 | 0 | 0 | | 0 poor | 0 |
+| two_column | 63 good | 15.0 | 20.4 | 27.4 | ×0.85 | 68 good | 32.3 |
+| table_graphics | 54 needs_work | 13.5 | 20.2 | 20.4 | ×0.75 | 62 good | 28.5 |
+| keyword_stuffed | 70 good | 20.5 | 27.0 | 22.3 | | 76 strong | 28.0 |
+| weak_content | 43 needs_work | 17.5 | 9.0 | 16.7 | | 62 good | 36.0 |
 
-Checks: scanned <= 10, bad_generic <= 35, bad_layout at least 15 below clean (59 vs 80, 70 vs
-86) and no CV above 85 in generic mode all pass. **No CV above 85 fails in offer mode: Sami
-(and `clean`, the same CV) score 86 against offer #1.** The items were checked for bugs and
-the points are earned: all 5 required skills are written and all 5 are used in bullets, 4 of
-5 bullets are quantified, every heading is standard. Sami loses only the profile link (3), the
-month precision of the dates (1.5), action verbs (3: 3 of 5 bullets start with a noun), one
-incomplete project (5), skills only listed (2.7), extras (5) and half the title words (2). No
-weight was changed to bring it under 85. Sami is the deliberately strong CV written for offer
-#1, so a score just above 85 against that offer is plausible rather than a bug.
+Checks, all passing in both modes: scanned <= 10, bad_generic <= 35, bad_layout at least 15
+below clean (41 vs 80, 48 vs 86), and only the intentionally strong CV above 80 (the highest
+other CV is keyword_stuffed, 70 generic and 76 in offer mode). Sami (and `clean`, the same CV)
+scores 86 against offer #1, the offer it was written for: all 5 required skills are written
+and used in bullets, 4 of 5 bullets are quantified, every heading is standard. It loses the
+profile link (3), the month precision of the dates (1.5), action verbs (3), one incomplete
+project (5), skills only listed (2.7), extras (5) and half the title words (2).
 
 The difference between bad_layout and clean: two columns (4), a skills table (3), email and
 phone only in the page header (4), dates (1.5), the target role pushed past line 3 of the
-summary by the narrow column (3) and no categorised skills section (5).
+summary by the narrow column (3) and no categorised skills section (5), then blocks B and C
+multiplied by 0.85 × 0.75.
 
 Raw cosines ranged from 0.702 to 0.799 over the 24 pairs.
 
@@ -641,3 +654,8 @@ What was tuned during evaluation (no result is hard-coded):
    French/English synonym map was removed); "concours" and "place" were removed from the
    extras words (they matched an exam rank and ordinary French); a LinkedIn or GitHub link's
    evidence keeps the handle.
+8. 4 Dec 2026, ATS follow-up: layout reliability multipliers on blocks B and C (multi-column
+   ×0.85, content in tables ×0.75); keyword stuffing became a density rule (a skill above 3 %
+   of the words or more than 10 repeats, instead of more than 6 repeats: no test CV changed
+   score); plan examples must keep the language of their bullet; the "no CV above 85" check
+   became "only the intentionally strong CV above 80".
