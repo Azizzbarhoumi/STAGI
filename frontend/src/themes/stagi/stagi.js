@@ -25,7 +25,7 @@ export const stagiTheme = {
     "--font-size-xs": "0.625rem",
     "--font-size-sm": "0.875rem",
     "--font-size-base": "1rem",
-    "--font-size-lg": "1.0625rem",
+    "--font-size-lg": "1.125rem",
     "--font-size-xl": "1.25rem",
     "--font-size-2xl": "1.5rem",
     "--font-size-3xl": "1.8125rem",
@@ -64,15 +64,15 @@ export const stagiTheme = {
     "--text-supporting-size": "var(--font-size-sm)",
     "--text-supporting-weight": "var(--font-weight-normal)",
     "--text-supporting-leading": "1.6667",
-    "--text-display-1-size": "var(--font-size-5xl)",
-    "--text-display-1-weight": "var(--font-weight-normal)",
-    "--text-display-1-leading": "1.2381",
-    "--text-display-2-size": "var(--font-size-4xl)",
-    "--text-display-2-weight": "var(--font-weight-normal)",
-    "--text-display-2-leading": "1.2571",
-    "--text-display-3-size": "var(--font-size-3xl)",
-    "--text-display-3-weight": "var(--font-weight-normal)",
-    "--text-display-3-leading": "1.3793",
+    "--text-display-1-size": "96px",
+    "--text-display-1-weight": "700",
+    "--text-display-1-leading": "1",
+    "--text-display-2-size": "56px",
+    "--text-display-2-weight": "700",
+    "--text-display-2-leading": "1",
+    "--text-display-3-size": "48px",
+    "--text-display-3-weight": "700",
+    "--text-display-3-leading": "1",
     "--duration-fast-min": "95ms",
     "--duration-fast": "125ms",
     "--duration-fast-max": "165ms",
@@ -115,12 +115,12 @@ export const stagiTheme = {
     "--color-syntax-added-marker": "var(--color-syntax-punctuation)",
     "--color-syntax-removed-marker": "var(--color-syntax-punctuation)",
     "--color-background-surface": "light-dark(#ffffff, #262626)",
-    "--color-background-body": "light-dark(#f1f1f1, #1b1b1b)",
+    "--color-background-body": "light-dark(#F7F8FA, #111112)",
     "--color-background-card": "light-dark(#ffffff, #1b1b1b)",
     "--color-background-popover": "light-dark(#ffffff, #1b1b1b)",
     "--color-background-muted": "light-dark(#f1f1f1, #1b1b1b)",
-    "--color-accent": "light-dark(#1f5fbf, #7fb0ff)",
-    "--color-accent-muted": "light-dark(#dbe6f7, #22324d)",
+    "--color-accent": "light-dark(#4338CA, #818CF8)",
+    "--color-accent-muted": "light-dark(#EEF2FF, #272A4F)",
     "--color-neutral": "light-dark(#0000000F, #ffffff1A)",
     "--color-overlay": "light-dark(#00000080, #000000CC)",
     "--color-overlay-hover": "light-dark(#0000000D, #ffffff0D)",
@@ -128,10 +128,10 @@ export const stagiTheme = {
     "--color-text-primary": "light-dark(#000000, #ffffff)",
     "--color-text-secondary": "light-dark(#474747, #9e9e9e)",
     "--color-text-disabled": "light-dark(#919191, #525252)",
-    "--color-text-accent": "light-dark(#1a4f9e, #9cc2ff)",
+    "--color-text-accent": "light-dark(#3730A3, #C7D2FE)",
     "--color-on-dark": "#ffffff",
     "--color-on-light": "#111111",
-    "--color-on-accent": "light-dark(#ffffff, #0d1a2e)",
+    "--color-on-accent": "light-dark(#FFFFFF, #11132B)",
     "--color-on-success": "light-dark(#ffffff, #111111)",
     "--color-on-error": "light-dark(#ffffff, #111111)",
     "--color-on-warning": "#111111",
@@ -139,14 +139,14 @@ export const stagiTheme = {
     "--color-info-muted": "light-dark(#b9d7ff, #88bcff3D)",
     "--color-on-info": "light-dark(#ffffff, #111111)",
     "--color-text-info": "light-dark(#0067ce, #a1caff)",
-    "--color-text-success": "light-dark(#2f7d33, #90ca90)",
-    "--color-text-warning": "light-dark(#836700, #eec448)",
-    "--color-text-error": "light-dark(#c0262c, #ffaea7)",
+    "--color-text-success": "light-dark(#15803D, #4ADE80)",
+    "--color-text-warning": "light-dark(#92400E, #FBBF24)",
+    "--color-text-error": "light-dark(#B91C1C, #F87171)",
     "--color-on-info-muted": "light-dark(#003978, #a1caff)",
     "--color-on-success-muted": "light-dark(#00490b, #90ca90)",
     "--color-on-warning-muted": "light-dark(#4b3900, #eec448)",
     "--color-on-error-muted": "light-dark(#76000c, #ffaea7)",
-    "--color-icon-accent": "light-dark(#1f5fbf, #7fb0ff)",
+    "--color-icon-accent": "light-dark(#4338CA, #A5B4FC)",
     "--color-icon-primary": "light-dark(#000000, #ffffff)",
     "--color-icon-secondary": "light-dark(#6a6a6a, #9e9e9e)",
     "--color-icon-disabled": "light-dark(#919191, #525252)",
@@ -205,7 +205,7 @@ export const stagiTheme = {
     "--radius-none": "0px",
     "--radius-inner": "0.375rem",
     "--radius-element": "0.625rem",
-    "--radius-container": "0.75rem",
+    "--radius-container": "16px",
     "--radius-page": "1.75rem",
     "--radius-chat": "28px",
     "--radius-full": "9999px",
@@ -319,6 +319,15 @@ export const stagiTheme = {
         "fontFamily": "var(--font-family-heading)",
         "fontSize": "var(--text-display-3-size)",
         "lineHeight": "var(--text-display-3-leading)"
+      },
+      "color:success": {
+        "color": "var(--color-text-success)"
+      },
+      "color:warning": {
+        "color": "var(--color-text-warning)"
+      },
+      "color:error": {
+        "color": "var(--color-text-error)"
       }
     },
     "item": {
@@ -391,6 +400,10 @@ export const stagiTheme = {
       "variant:gray": {
         "backgroundColor": "var(--color-background-gray)",
         "color": "var(--color-text-gray)"
+      },
+      "base": {
+        "borderRadius": "9999px",
+        "flexShrink": "0"
       }
     },
     "segmented-control": {
@@ -431,11 +444,17 @@ export const stagiTheme = {
       },
       "variant:disabled": {
         "backgroundColor": "light-dark(var(--color-text-secondary), #b9b9b9)"
+      },
+      "base": {
+        "borderRadius": "9999px"
       }
     },
     "card": {
       "base": {
-        "padding": "var(--spacing-3)"
+        "padding": "24px",
+        "borderWidth": "1px",
+        "borderStyle": "solid",
+        "borderColor": "var(--color-border)"
       },
       "variant:blue": {
         "--color-text-secondary": "light-dark(#474747, #b9b9b9)"
@@ -463,11 +482,66 @@ export const stagiTheme = {
       },
       "variant:yellow": {
         "--color-text-secondary": "light-dark(#474747, #b9b9b9)"
+      },
+      "variant:muted": {
+        "borderWidth": "0px",
+        "padding": "12px 16px",
+        "borderRadius": "10px"
+      },
+      "variant:accent": {
+        "borderWidth": "0px",
+        "padding": "14px 16px",
+        "borderRadius": "10px",
+        "backgroundColor": "var(--color-accent-muted)"
       }
     },
     "section": {
       "base": {
         "padding": "var(--spacing-3)"
+      }
+    },
+    "progress-bar-track": {
+      "base": {
+        "height": "8px",
+        "borderRadius": "9999px"
+      }
+    },
+    "token": {
+      "base": {
+        "borderRadius": "9999px",
+        "fontWeight": "600"
+      },
+      "color:matched": {
+        "backgroundColor": "light-dark(#DCFCE7, #14532D)",
+        "color": "var(--color-text-success)",
+        "borderWidth": "1px",
+        "borderStyle": "solid",
+        "borderColor": "transparent"
+      },
+      "color:missing": {
+        "backgroundColor": "var(--color-background-card)",
+        "color": "var(--color-text-error)",
+        "borderWidth": "1px",
+        "borderStyle": "solid",
+        "borderColor": "var(--color-text-error)"
+      }
+    },
+    "table-header-cell": {
+      "base": {
+        "fontSize": "var(--font-size-sm)",
+        "fontWeight": "600",
+        "color": "var(--color-text-secondary)"
+      }
+    },
+    "table-cell": {
+      "base": {
+        "paddingTop": "16px",
+        "paddingBottom": "16px"
+      }
+    },
+    "table-row": {
+      "selected": {
+        "backgroundColor": "var(--color-accent-muted)"
       }
     }
   },

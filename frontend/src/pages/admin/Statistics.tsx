@@ -8,12 +8,10 @@ import {Table} from '@astryxdesign/core/Table';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {api, call} from '../../api/client';
 import {useApi} from '../../lib/useApi';
-import {applicationStatus, companyStatus, interviewStatus, offerStatus, ROLE_LABEL, scoreLevel, type StatusInfo} from '../../lib/status';
+import {applicationStatus, companyStatus, interviewStatus, offerStatus, ROLE_LABEL, atsLevel, matchLevel, type StatusInfo} from '../../lib/status';
 import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
 import {EmptyState, ErrorBanner, Loading} from '../../components/States';
-
-const VARIANT = {success: 'success', warning: 'warning', error: 'error', neutral: 'neutral', info: 'accent'} as const;
 
 /** One figure (StatistiquesGlobales) with its breakdown by status as bars. */
 function Tile({title, counts, label}: {title: string; counts: Record<string, number>; label: (k: string) => StatusInfo}) {
@@ -22,10 +20,10 @@ function Tile({title, counts, label}: {title: string; counts: Record<string, num
     <Card>
       <VStack gap={3}>
         <HStack justify="between" vAlign="end">
-          <Text type="label" color="secondary">
+          <Text weight="semibold" color="secondary">
             {title}
           </Text>
-          <Text size="2xl" weight="bold" hasTabularNumbers>
+          <Text size="3xl" weight="bold" hasTabularNumbers>
             {String(total)}
           </Text>
         </HStack>
@@ -37,15 +35,17 @@ function Tile({title, counts, label}: {title: string; counts: Record<string, num
             .map(([k, n]) => {
               const s = label(k);
               return (
-                <ProgressBar
-                  key={k}
-                  label={s.label}
-                  value={n}
-                  max={total}
-                  hasValueLabel
-                  formatValueLabel={v => String(v)}
-                  variant={VARIANT[s.tone]}
-                />
+                <VStack key={k} gap={1}>
+                  <HStack justify="between" vAlign="center">
+                    <Text size="sm" weight="medium">
+                      {s.label}
+                    </Text>
+                    <Text size="sm" hasTabularNumbers>
+                      {String(n)}
+                    </Text>
+                  </HStack>
+                  <ProgressBar label={s.label} isLabelHidden value={n} max={total} />
+                </VStack>
               );
             })
         )}
@@ -54,19 +54,22 @@ function Tile({title, counts, label}: {title: string; counts: Record<string, num
   );
 }
 
-function Figure({title, value, caption}: {title: string; value: string; caption?: string}) {
+const TEXT_TONE = {success: 'success', warning: 'warning', error: 'error', neutral: 'secondary', info: 'secondary'} as const;
+
+/** A headline figure: large number, and for averages the level in words in its color. */
+function Figure({title, value, level}: {title: string; value: string; level?: StatusInfo}) {
   return (
     <Card>
-      <VStack gap={1}>
-        <Text type="label" color="secondary">
+      <VStack gap={2}>
+        <Text weight="semibold" color="secondary">
           {title}
         </Text>
-        <Text size="2xl" weight="bold" hasTabularNumbers>
+        <Text type="display-3" hasTabularNumbers>
           {value}
         </Text>
-        {caption && (
-          <Text type="supporting" color="secondary">
-            {caption}
+        {level && (
+          <Text size="sm" weight="semibold" color={TEXT_TONE[level.tone]}>
+            {level.label}
           </Text>
         )}
       </VStack>
@@ -86,23 +89,23 @@ export default function StatisticsPage() {
   return (
     <VStack gap={5}>
       <PageHeader title={t.admin.statsTitle} description={t.admin.statsText} />
-      <Grid columns={3} gap={4}>
+      <Grid columns={3} gap={6}>
         <Figure title={t.admin.cvsAnalysed} value={String(s.cvs_analyses)} />
-        <Figure title={t.admin.avgAts} value={score(s.score_ats_moyen)} caption={s.score_ats_moyen == null ? undefined : scoreLevel(s.score_ats_moyen).label} />
+        <Figure title={t.admin.avgAts} value={score(s.score_ats_moyen)} level={s.score_ats_moyen == null ? undefined : atsLevel(s.score_ats_moyen)} />
         <Figure
           title={t.admin.avgMatch}
           value={score(s.score_matching_moyen)}
-          caption={s.score_matching_moyen == null ? undefined : scoreLevel(s.score_matching_moyen).label}
+          level={s.score_matching_moyen == null ? undefined : matchLevel(s.score_matching_moyen)}
         />
       </Grid>
-      <Grid columns={3} gap={4} align="start">
+      <Grid columns={3} gap={6} align="start">
         <Tile title={t.admin.users} counts={s.utilisateurs} label={k => ({label: ROLE_LABEL[k] ?? k, tone: 'info'})} />
         <Tile title={t.admin.companies} counts={s.entreprises} label={companyStatus} />
         <Tile title={t.admin.offers} counts={s.offres} label={offerStatus} />
         <Tile title={t.admin.applications} counts={s.candidatures} label={applicationStatus} />
         <Tile title={t.admin.interviews} counts={s.entretiens} label={interviewStatus} />
       </Grid>
-      <Grid columns={2} gap={4} align="start">
+      <Grid columns={2} gap={6} align="start">
         <Card>
           <VStack gap={3}>
             <Heading level={2}>{t.admin.topSkills}</Heading>

@@ -66,7 +66,7 @@ export default function NotificationsPage() {
                 align="start"
                 label={<Text weight={n.lue ? 'normal' : 'semibold'}>{n.message}</Text>}
                 description={<Text type="supporting" color="secondary">{formatDateTime(n.date_creation)}</Text>}
-                startContent={n.lue ? undefined : <Badge label={t.notifications.unread} variant="info" />}
+                startContent={n.lue ? undefined : <Badge label={t.notifications.unread} variant="yellow" />}
                 endContent={
                   <HStack gap={2}>
                     {to && <Button label={t.notifications.open} size="sm" href={to} />}

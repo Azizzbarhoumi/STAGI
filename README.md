@@ -149,7 +149,9 @@ npm run e2e
 
 It uses Microsoft Edge (`E2E_CHANNEL`, default `msedge`), so no browser download is needed.
 `E2E_BASE_URL` changes the target (default http://localhost:3000) and `E2E_SKIP_RESET=1` keeps the
-data. Last run: passed in 21 s against Compose, AI module in replay mode with both keys empty.
+data. The test fails if any screen shows "AI analysis unavailable" and checks the real scores (ATS 80,
+match 78), so start it once the `ai` service is healthy (`docker compose ps`). Last run: passed in 23 s
+against Compose, AI module in replay mode with both keys empty, every AI call answered 200.
 
 ### Astryx notes (beta)
 

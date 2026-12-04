@@ -6,7 +6,6 @@ import {Card} from '@astryxdesign/core/Card';
 import {Text} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
 import {Button} from '@astryxdesign/core/Button';
-import {Badge} from '@astryxdesign/core/Badge';
 import {Table} from '@astryxdesign/core/Table';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {Selector} from '@astryxdesign/core/Selector';
@@ -14,28 +13,16 @@ import {Switch} from '@astryxdesign/core/Switch';
 import {api, call, type Schemas} from '../../api/client';
 import {useApi} from '../../lib/useApi';
 import {formatDateTime} from '../../lib/dates';
-import {applicationStatus, scoreLevel} from '../../lib/status';
+import {applicationStatus, atsLevel, matchLevel} from '../../lib/status';
 import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
 import {StatusBadge} from '../../components/StatusBadge';
+import {ScoreCell} from '../../components/ScoreGauge';
 import {AiUnavailableBanner, EmptyState, ErrorBanner, Loading} from '../../components/States';
 
 type Application = Schemas['CandidatureEntrepriseOut'];
 const MIN_SCORES = ['', '40', '60', '70'];
 const SHORTLISTED = ['preselectionnee', 'entretien', 'acceptee'];
-
-function ScoreCell({score}: {score: number | null | undefined}) {
-  if (score == null) return <Text color="secondary">–</Text>;
-  const level = scoreLevel(score);
-  return (
-    <HStack gap={2} vAlign="center">
-      <Text weight="semibold" hasTabularNumbers>
-        {String(Math.round(score))}
-      </Text>
-      <Badge label={level.label} variant={level.tone} />
-    </HStack>
-  );
-}
 
 export default function OfferApplicationsPage() {
   const id = Number(useParams().id);
@@ -61,15 +48,15 @@ export default function OfferApplicationsPage() {
       header: t.company.candidate,
       renderCell: (a: Application) => (
         <VStack gap={0.5}>
-          <Link href={`/company/applications/${a.id}`} weight="medium">{`${a.etudiant.prenom} ${a.etudiant.nom}`}</Link>
+          <Link href={`/company/applications/${a.id}`} weight="semibold">{`${a.etudiant.prenom} ${a.etudiant.nom}`}</Link>
           <Text type="supporting" color="secondary">
             {[a.etudiant.universite, a.etudiant.niveau_etude].filter(Boolean).join(' · ') || a.etudiant.email}
           </Text>
         </VStack>
       ),
     },
-    {key: 'score', header: t.company.match, renderCell: (a: Application) => <ScoreCell score={a.score_matching} />},
-    {key: 'ats', header: t.company.ats, renderCell: (a: Application) => <ScoreCell score={a.score_ats} />},
+    {key: 'score', header: t.company.match, renderCell: (a: Application) => <ScoreCell score={a.score_matching} level={matchLevel(a.score_matching)} hasBar />},
+    {key: 'ats', header: t.company.ats, renderCell: (a: Application) => <ScoreCell score={a.score_ats} level={atsLevel(a.score_ats)} />},
     {key: 'statut', header: t.company.status, renderCell: (a: Application) => <StatusBadge status={applicationStatus(a.statut)} />},
     {key: 'date', header: t.applications.sentLabel, renderCell: (a: Application) => formatDateTime(a.date_depot)},
     {

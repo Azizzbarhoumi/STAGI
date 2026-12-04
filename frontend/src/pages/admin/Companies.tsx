@@ -48,7 +48,7 @@ export default function CompaniesPage() {
       header: t.admin.name,
       renderCell: (c: Company) => (
         <VStack gap={0.5}>
-          <Text weight="medium">{c.nom}</Text>
+          <Text weight="semibold">{c.nom}</Text>
           {c.description && (
             <Text type="supporting" color="secondary" maxLines={2}>
               {c.description}

@@ -47,8 +47,18 @@ export default function UsersPage() {
   const rows = (list.data ?? []).filter(u => !needle || u.nom.toLowerCase().includes(needle) || u.email.toLowerCase().includes(needle));
 
   const columns = [
-    {key: 'nom', header: t.admin.name, renderCell: (u: User) => <Text weight="medium">{u.nom}</Text>},
-    {key: 'email', header: t.admin.email},
+    {
+      key: 'nom',
+      header: t.admin.name,
+      renderCell: (u: User) => (
+        <VStack gap={0.5}>
+          <Text weight="semibold">{u.nom}</Text>
+          <Text type="supporting" color="secondary">
+            {u.email}
+          </Text>
+        </VStack>
+      ),
+    },
     {key: 'role', header: t.admin.role, renderCell: (u: User) => ROLE_LABEL[u.role] ?? u.role},
     {key: 'date_inscription', header: t.admin.registered, renderCell: (u: User) => formatDate(u.date_inscription)},
     {key: 'statut', header: t.admin.status, renderCell: (u: User) => <StatusBadge status={userStatus(u.statut)} />},
