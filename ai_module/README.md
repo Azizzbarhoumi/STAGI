@@ -703,3 +703,38 @@ What was tuned during evaluation (no result is hard-coded):
    of the words or more than 10 repeats, instead of more than 6 repeats: no test CV changed
    score); plan examples must keep the language of their bullet; the "no CV above 85" check
    became "only the intentionally strong CV above 80".
+
+### extended-v1 (replay, no keys, 0 cache misses)
+
+`python scripts/evaluate.py --dataset extended-v1 --csv ../docs/eval` (CSV: `docs/eval/extended-v1_matching.csv`, `docs/eval/extended-v1_ats.csv`).
+
+| Metric | Result | Criterion |
+|---|---|---|
+| top-1 accuracy | 100 % (10/10) | >= 80 %: PASS |
+| top-3 accuracy | 100 % (10/10) | >= 90 %: PASS |
+| ATS in expected range | 20 % (2/10) | >= 80 %: FAIL |
+| tier means (strong > medium > weak) | 95.0 > 76.8 > 33.0 | PASS |
+| Spearman tier vs ATS | 0.93 | |
+
+| Candidate | Tier | ATS | Label | Parsing /25 | Content /35 | Skills /40 | Range | In |
+|---|---|---|---|---|---|---|---|---|
+| c01 Lina Haddad | strong | 94 | strong | 25.0 | 35.0 | 33.9 | 65-85 | no |
+| c02 Youssef Gharbi | strong | 96 | strong | 25.0 | 35.0 | 36.0 | 65-85 | no |
+| c03 Amira Ben Ali | medium | 76 | strong | 23.5 | 19.0 | 33.8 | 45-65 | no |
+| c04 Omar Jaziri | medium | 85 | strong | 23.5 | 25.0 | 36.4 | 45-65 | no |
+| c05 Ines Mabrouk | medium | 72 | good | 23.5 | 14.0 | 34.3 | 45-65 | no |
+| c06 Hedi Saidi | medium | 74 | good | 23.5 | 15.0 | 35.5 | 45-65 | no |
+| c07 Mehdi Chaabane | weak | 18 | poor | 14.0 | 4.0 | 0.0 | 20-45 | no |
+| c08 Sarra Jlassi | weak | 42 | needs_work | 19.0 | 6.0 | 17.5 | 20-45 | yes |
+| c09 Rami Kefi | weak | 23 | poor | 14.0 | 4.0 | 5.0 | 20-45 | yes |
+| c10 Nour Hammami | weak | 49 | needs_work | 19.0 | 9.0 | 21.1 | 20-45 | no |
+
+The ranking of the tiers is right, but the absolute scores sit about 10 points above the
+ranges of the brief. The content block separates the tiers (strong 35, medium 14-25, weak 4-9).
+The parsing and generic skills blocks mostly measure structure, so every well-structured CV gets
+57-61 points from them whatever its content. Diagnosis per miss: c01-c06 and c10 are a
+calibration gap between the expected ranges and the checklist (no bug: every lost item matches
+the CV). c04 is also partly a data issue: its bullets all start with verbs and name technologies,
+so it reads closer to strong than to medium. c07 (18) is the intended effect of non-standard
+headings: the simulated parser finds no section, so the skills block scores 0. No scoring code,
+weight or prompt was changed.
