@@ -88,3 +88,31 @@ def parsing_items(lay: Layout, cfg: dict, lang: str) -> list[ChecklistItem]:
                   lang, ("symbols: " + " ".join(lay.unusual_symbols)) if lay.unusual_symbols else "plain bullets only",
                   chars=" ".join(lay.unusual_symbols)))
     return out
+
+
+# ---- B. Content quality (code part) -------------------------------------------------------------
+def content_code_items(lay: Layout, cfg: dict, lang: str) -> list[ChecklistItem]:
+    from app.ats_engine.content import context_bullets, is_action, is_quantified, names_tech, word_count
+
+    pts, bands = cfg["items"], cfg["bands"]
+    bullets = context_bullets(lay)
+    n = len(bullets)
+    verbs = {fold(v) for v in cfg["verbs"]["fr"] + cfg["verbs"]["en"]}
+    lo, hi = cfg["bullet_words_min"], cfg["bullet_words_max"]
+    checks = {
+        "action_verbs": [is_action(b, verbs) for b in bullets],
+        "quantified": [is_quantified(b) for b in bullets],
+        "named_tech": [names_tech(b) for b in bullets],
+        "bullet_length": [lo <= word_count(b) <= hi for b in bullets],
+    }
+    out = []
+    for item_id, oks in checks.items():
+        share = sum(oks) / n if n else 0.0
+        bad = n - sum(oks)
+        example = next((b for b, ok in zip(bullets, oks) if not ok), None)
+        ev = f"{sum(oks)}/{n} bullets ({pct(share)})" if n else "no bullet in Experience or Projects"
+        if example:
+            ev += f"; e.g. not met: \"{example[:70]}\""
+        out.append(make_item("content", item_id, pts[item_id] * banded(share, bands[item_id]), pts[item_id], lang,
+                             ev, bad=bad, n=n))
+    return out
