@@ -435,7 +435,8 @@ The ATS part runs the checklist on the 3 test CVs (generic, and against their be
 the 8 variants of `data/cvs/variants/` (`scripts/make_test_cvs.py`; generic and against offer
 #1). For each CV it prints the block totals, the total, the label and every item that lost
 points, with its evidence. It checks, in both modes: scanned <= 10, bad_generic <= 35,
-bad_layout at least 15 below clean, and no CV above 85. Then, for the 3 test CVs, it prints the
+bad_layout at least 15 below clean, and only the intentionally strong CV (Sami's, and `clean`,
+the same CV regenerated) above 80. Then, for the 3 test CVs, it prints the
 top 5 skill gaps (skill, offers affected, score gain, learning tip) and the improvement plan
 (item, points gain, effort, action, example) with the potential score, and checks: no CV skill
 among its gaps, adding the top gap raises the match score of an affected offer, plan points =
