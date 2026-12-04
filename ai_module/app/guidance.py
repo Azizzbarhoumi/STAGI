@@ -61,10 +61,12 @@ def compute_gaps(cv_text: str, cv_skills: list[str], offers: list[Offer], top_n:
     # priority: offers affected, then average gain; ties (frequent: every offer with 5 required
     # skills gives the same +8.0) go to the skill needed by the better-matching offer
     rank = {r.offer_id: n for n, r in enumerate(results)}
-    ranked = sorted(found.values(), key=lambda e: (-len(e["offer_ids"]), -sum(e["gains"]) / len(e["gains"]),
+    for e in found.values():  # scores are rounded to 0.1, so is the gain (no float noise in the order)
+        e["gain"] = round(sum(e["gains"]) / len(e["gains"]), 1)
+    ranked = sorted(found.values(), key=lambda e: (-len(e["offer_ids"]), -e["gain"],
                                                    min(rank[i] for i in e["offer_ids"]), e["skill"].lower()))[:MAX_GAPS]
     gaps = [SkillGap(skill=e["skill"], priority=i, offers_affected=len(e["offer_ids"]), offer_ids=e["offer_ids"],
-                     score_gain=round(sum(e["gains"]) / len(e["gains"]), 1))
+                     score_gain=e["gain"])
             for i, e in enumerate(ranked, start=1)]
     return [r.offer_id for r in results], gaps
 
