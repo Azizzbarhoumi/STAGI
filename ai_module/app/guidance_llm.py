@@ -135,7 +135,7 @@ def check_example(example: BulletExample | None, cv_text: str) -> BulletExample 
     """Keep an example only if the original is in the CV and the rewrite invents nothing."""
     if example is None:
         return None
-    original, suggested = normalize_quote(example.original), " ".join(example.suggested.split())
+    original, suggested = normalize_quote(example.original), normalize_quote(example.suggested)
     if not (15 <= len(original) <= 400) or not suggested or suggested == original:
         return None
     if not verified(original, cv_text):
