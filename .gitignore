@@ -6,3 +6,7 @@ __pycache__/
 
 # personal CVs dropped in for testing
 ai_module/data/cvs/Resume-*.pdf
+
+# backend
+backend/uploads/
+*.db
