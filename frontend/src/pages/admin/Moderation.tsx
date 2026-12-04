@@ -47,7 +47,7 @@ export default function ModerationPage() {
       header: t.company.columns.title,
       renderCell: (o: Offer) => (
         <VStack gap={0.5}>
-          <Text weight="medium">{o.titre}</Text>
+          <Text weight="semibold">{o.titre}</Text>
           <Text type="supporting" color="secondary">
             {`${o.entreprise.nom} · ${o.ville} · ${t.common.months(o.duree)}`}
           </Text>
