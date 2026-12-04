@@ -26,7 +26,7 @@ def fold(text: str) -> str:
 # ---- section headings (EN/FR), folded --------------------------------------------------------
 STANDARD_HEADINGS: dict[str, tuple[str, ...]] = {
     "profile": ("profil", "profile", "summary", "resume", "profil professionnel", "professional summary",
-                "objectif", "objective", "about"),
+                "objectif", "objective", "about", "professional profile", "career objective", "personal profile"),
     "education": ("formation", "formations", "education", "etudes", "parcours academique",
                   "academic background", "diplomes"),
     "experience": ("experience", "experiences", "experience professionnelle", "experiences professionnelles",
@@ -137,6 +137,23 @@ def _lines(doc: fitz.Document) -> list[Line]:
                 size = max(s["size"] for s in spans)
                 bold = all((s["flags"] & 16) or "bold" in s["font"].lower() for s in spans)
                 out.append(Line(text, size, bold, tuple(line["bbox"]), pno, h))
+    return _merge_dates(out)
+
+
+def _merge_dates(lines: list[Line]) -> list[Line]:
+    """Join a short right-aligned date ("2024 – 2027") to the entry on the same row, as a
+    text extractor reading the row left to right would."""
+    out: list[Line] = []
+    for ln in lines:
+        row = next((o for o in reversed(out[-3:]) if o.page == ln.page and abs(o.bbox[1] - ln.bbox[1]) < 3
+                    and o.bbox[2] < ln.bbox[0]), None)
+        if row is not None and len(ln.text) <= 40 and has_date(ln.text):
+            i = out.index(row)
+            out[i] = Line(f"{row.text} | {ln.text}", row.size, row.bold,
+                          (row.bbox[0], min(row.bbox[1], ln.bbox[1]), ln.bbox[2], max(row.bbox[3], ln.bbox[3])),
+                          row.page, row.page_height)
+            continue
+        out.append(ln)
     return out
 
 
@@ -189,12 +206,30 @@ def _graphics(doc: fitz.Document) -> tuple[int, int]:
     return bars, icons
 
 
-def _classify_heading(text: str) -> str | None:
-    key = fold(text).strip(" :.-").replace("’", "'")
+def _canonical(key: str) -> str | None:
     for canonical, variants in STANDARD_HEADINGS.items():
         if key in variants:
             return canonical
     return None
+
+
+def _classify_all(text: str) -> list[str]:
+    """Standard sections named by a heading. A combined heading ("Experience & Projects",
+    "Certifications, Leadership & Languages") names each of its standard parts."""
+    key = fold(text).strip(" :.-").replace("’", "'")
+    one = _canonical(key)
+    if one:
+        return [one]
+    parts = [p.strip() for p in re.split(r"\s*(?:&|,|/|\+|and|et)\s*", key) if p.strip()]
+    if not 2 <= len(parts) <= 4:
+        return []
+    found = [c for c in (_canonical(p) for p in parts) if c]
+    return list(dict.fromkeys(found))
+
+
+def _classify_heading(text: str) -> str | None:
+    found = _classify_all(text)
+    return found[0] if found else None
 
 
 def _is_heading(line: Line, body: float) -> bool:
@@ -206,7 +241,10 @@ def _is_heading(line: Line, body: float) -> bool:
         return False
     bigger = line.size >= body * 1.12
     caps = line.bold and t.isupper() and len(t) > 3
-    return bigger or caps
+    # ATS recognise sections by their name: a line that is exactly a standard heading counts
+    # even in the body font size (common in LaTeX and Word templates with bold headings).
+    known = (line.bold or t.isupper() or t.istitle()) and bool(_classify_all(t))
+    return bigger or caps or known
 
 
 def parse_layout(pdf_bytes: bytes, min_text_chars: int = 200, band: float = 0.08,
@@ -246,6 +284,7 @@ def _sections(lay: Layout, body: float) -> None:
     current = "top"
     lay.sections = {"top": []}
     max_size = max(ln.size for ln in lay.lines)
+    bullet_x: float | None = None  # x of the last bullet, to join its wrapped lines
     for ln in lay.lines:
         # the name is the largest line of page 1 (not always the first: a sidebar may come first)
         if ln.size == max_size and lay.name is None and ln.page == 0 and _is_heading(ln, body) \
@@ -253,8 +292,10 @@ def _sections(lay: Layout, body: float) -> None:
             lay.name = ln.text
             continue
         if _is_heading(ln, body):
-            canonical = _classify_heading(ln.text)
+            all_canon = _classify_all(ln.text)
+            canonical = all_canon[0] if all_canon else None
             lay.headings.append((ln.text, canonical))
+            lay.headings += [(ln.text, extra) for extra in all_canon[1:]]
             current = canonical or f"other:{ln.text}"
             lay.sections.setdefault(current, [])
             if canonical is None:
@@ -263,10 +304,14 @@ def _sections(lay: Layout, body: float) -> None:
                                             {"heading": ln.text, "hint": hint}))
             continue
         lay.sections.setdefault(current, []).append(ln.text)
+        if ln.bold:
+            bullet_x = None
         m = _BULLET_RE.match(ln.text)
         if m:
             lay.bullets.append((current, ln.text[m.end():].strip()))
-        elif lay.bullets and lay.bullets[-1][0] == current and ln.text[:1].islower():
+            bullet_x = ln.bbox[0]
+        elif lay.bullets and lay.bullets[-1][0] == current and (
+                ln.text[:1].islower() or (not ln.bold and bullet_x is not None and ln.bbox[0] > bullet_x + 3)):
             sec, prev = lay.bullets[-1]
             lay.bullets[-1] = (sec, prev + " " + ln.text)  # wrapped bullet
         elif current in ("education", "experience", "projects") and len(ln.text.split()) >= 3 \
@@ -291,9 +336,14 @@ def _sections(lay: Layout, body: float) -> None:
 def _contact(lay: Layout, band: float) -> None:
     body_email = body_phone = None
     edge_email = edge_phone = None
+    # The text flow starts at the name: a line in the top band but below the name is body
+    # text (a tight top margin), not a page header.
+    first = [ln for ln in lay.lines if ln.page == 0]
+    name_top = next((ln.bbox[1] for ln in first if ln.text == lay.name), None) if lay.name else None
     for ln in lay.lines:
         y0, y1 = ln.bbox[1], ln.bbox[3]
-        in_edge = y1 <= band * ln.page_height or y0 >= (1 - band) * ln.page_height
+        top_edge = y1 <= band * ln.page_height and not (ln.page == 0 and name_top is not None and y0 >= name_top)
+        in_edge = top_edge or y0 >= (1 - band) * ln.page_height
         email = _EMAIL.search(ln.text)
         phone = _PHONE.search(_EMAIL.sub(" ", _YEAR.sub(" ", ln.text)))
         phone_txt = phone.group(0).strip() if phone and sum(c.isdigit() for c in phone.group(0)) >= 8 else None

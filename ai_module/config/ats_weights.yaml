@@ -54,7 +54,7 @@ parsing:
   max_pages_ok: 2
 
 stuffing:                      # applied to the keywords block (structure block in generic mode)
-  max_repeats: 6               # a skill seen more often than this looks stuffed
+  max_repeats: 8               # a skill seen more often than this looks stuffed (6 flagged 7 natural mentions on a real one-page CV)
   per_stuffed_skill: 2
   skills_section_max_share: 0.40
   skills_section_penalty: 5

@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 .env
 .pytest_cache/
+
+# personal CVs dropped in for testing
+ai_module/data/cvs/Resume-*.pdf

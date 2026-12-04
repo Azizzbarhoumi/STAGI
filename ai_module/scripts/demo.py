@@ -31,6 +31,10 @@ from app.schemas import Offer  # noqa: E402
 from app.skills import extract_skills  # noqa: E402
 
 
+# The 3 generated test CVs (other PDFs dropped in data/cvs/ are not part of the replay demo).
+TEST_CVS = ["karim_mansour.pdf", "sami_ben_salah.pdf", "yasmine_trabelsi.pdf"]
+
+
 def _wrap(text: str) -> str:
     return textwrap.fill(text, width=100, initial_indent="      ", subsequent_indent="      ")
 
@@ -46,7 +50,7 @@ def main() -> int:
     print(f"AI_MODE={get_settings().ai_mode}  chat={get_settings().chat_provider}:{provider.chat_model}")
     offers = [Offer(**o) for o in json.loads((ROOT / "data" / "offers.json").read_text(encoding="utf-8"))]
     by_id = {o.id: o for o in offers}
-    for pdf in sorted((ROOT / "data" / "cvs").glob("*.pdf")):
+    for pdf in [ROOT / "data" / "cvs" / f for f in TEST_CVS]:
         data = pdf.read_bytes()
         cv = extract_text(data)
         skills = extract_skills(cv.text, provider=provider)

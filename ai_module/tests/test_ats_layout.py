@@ -75,3 +75,32 @@ def test_missing_email_and_phone() -> None:
                                      ("Sept 2024 - présent", True), ("Depuis un moment", False)])
 def test_has_date(text: str, ok: bool) -> None:
     assert has_date(text) is ok
+
+
+def test_bold_body_size_headings_and_combined_headings() -> None:
+    """LaTeX/Word templates: bold headings in the body font size, "Experience & Projects"."""
+    from reportlab.lib.styles import ParagraphStyle
+
+    import tests.ats_pdfs as pdfs
+
+    old = pdfs.H
+    pdfs.H = ParagraphStyle("hb", parent=pdfs.P, fontName="Helvetica-Bold")
+    try:
+        sections = [(h, lines) for h, lines in SECTIONS if h not in ("Projets", "Langues")]
+        sections = replace_section(sections, "Expérience", "Experience & Projects")
+        sections = replace_section(sections, "Profil", "Professional Profile")
+        sections.append(("Certifications, Leadership & Languages", ["Arabic, French, English"]))
+        lay = parse_layout(cv_pdf(sections))
+    finally:
+        pdfs.H = old
+    found = [c for _, c in lay.headings]
+    assert found == ["profile", "education", "experience", "projects", "skills", "certifications", "languages"]
+    assert keys(lay) == set()
+
+
+def test_right_aligned_date_joins_its_entry() -> None:
+    from app.ats_engine.layout import Line, _merge_dates
+
+    row = [Line("ENSIT, Tunis | Engineering Degree", 10, True, (40, 200, 300, 212), 0, 842),
+           Line("2024 – 2027", 10, False, (500, 200, 555, 212), 0, 842)]
+    assert [ln.text for ln in _merge_dates(row)] == ["ENSIT, Tunis | Engineering Degree | 2024 – 2027"]

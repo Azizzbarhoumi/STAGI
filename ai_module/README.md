@@ -332,12 +332,12 @@ API keys unset.
 | Student B | #2 (84.6), #7 (51.1), #6 (41.2) | 2: PASS | 77 (no phone, few numbers) | 83 vs #2 |
 | Student C | #3 (61.6), #4 (40.7), #8 (34.8) | 3, 4: PASS (full order) | 38 (odd headings, vague bullets) | 56 vs #3 (Python missing) |
 
-ATS variants of Sami's CV against offer #1 (weights `4dd19652bc10`):
+ATS variants of Sami's CV against offer #1 (weights `db5c5115b418`):
 
 | Variant | Total | Parsing /30 | Keywords /50 | Content /20 | Issues |
 |---|---|---|---|---|---|
 | clean | 95 | 30.0 | 48.8 | 16.2 | 0 |
-| two_column | 82 | 18.0 | 48.8 | 15.0 | 2 |
+| two_column | 83 | 18.0 | 48.8 | 16.2 | 2 |
 | table_graphics | 66 | 1.5 | 48.8 | 16.2 | 3 |
 | scanned | 0 | 0.0 | 0.0 | 0.0 | 1 (critical) |
 | keyword_stuffed | 85 | 30.0 | 38.8 | 16.2 | 0 |
@@ -370,5 +370,14 @@ What was tuned during evaluation (no result is hard-coded):
    table_graphics (77). Detection fixes made in code at the same time (not tuning): the name is
    the largest line of page 1 even when a sidebar comes first, "Contact" is a standard heading,
    two columns count from a 15 % shared height, and overlapping aliases count once.
-5. SQL was removed from Sami's generated CV, because it was not in the profile given in the
+5. Checked on a real one-page LaTeX CV (not committed). It first scored 47 because of parser
+   misreads, not CV problems: bold headings in the body font size were not seen as headings,
+   the contact line under the name fell in the 8 % header band, right-aligned dates were
+   separate lines, and wrapped bullets starting with a capital were cut. Fixed in code: a
+   line that is exactly a standard heading (or a combined one such as "Experience & Projects")
+   counts as a heading, the top band below the name is body text, a short date on the same
+   row joins its entry, and indented continuation lines join their bullet. In YAML,
+   `stuffing.max_repeats` 6 → 8: 7 natural mentions of "deep learning" were flagged as
+   stuffing. That CV now scores 90 generic and 90 against offer #1.
+6. SQL was removed from Sami's generated CV, because it was not in the profile given in the
    brief and it tied offer #3 with offer #7 on skill coverage.
