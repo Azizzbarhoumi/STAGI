@@ -8,11 +8,11 @@ authentication: the CRUD backend calls these endpoints and stores the results.
 ```
 ai_module/
   app/                 FastAPI app and the AI logic
-    ats_engine/        simulated ATS: parsing checks, keyword match, content, LLM helpers, texts
+    ats_engine/        ATS checklist: layout parsing, checklist items, keyword match, LLM checks, texts
     providers/         LLMProvider interface, Groq and Mistral implementations, disk cache
-  config/              ats_weights.yaml (every point and penalty of the ATS score)
+  config/              ats_checklist.yaml (every point, band, threshold and word list of the ATS score)
   data/                skills.json (60 skills), offers.json (8 offers), cvs/ (3 test PDFs,
-                       variants/ with 6 layout variants of Sami's CV)
+                       variants/ with 8 test variants: 6 of Sami's CV, bad_layout, bad_generic)
   cache/               recorded LLM + embedding answers (committed: used by AI_MODE=replay)
   scripts/             make_test_cvs.py, evaluate.py, demo.py
   tests/               offline pytest suite (fake provider, no network)
@@ -59,7 +59,7 @@ key, and `mistral-large-latest` is not in that key's tier. The default is theref
 chat model the key can call. On a higher tier set `MISTRAL_CHAT_MODEL=mistral-small-latest`
 and re-record the cache. Versions are pinned so cache keys do not change silently.
 
-**Groq for chat (default).** Chat calls (skills pass 2, ATS analysis, explanations) go to Groq
+**Groq for chat (default).** Chat calls (skills pass 2, ATS reading checks, explanations) go to Groq
 with `openai/gpt-oss-120b`, a production model on Groq's model list: it is much faster than
 the Mistral key's tier (about 2 requests/minute) and follows the scoring rubric better than
 the 14B Ministral model. Groq has no embedding model, so embeddings (and therefore the
@@ -88,10 +88,10 @@ uvicorn app.main:app --reload --port 8001
 | POST | `/ai/match` | `{cv_text, cv_skills, offer}` | `MatchResult` |
 | POST | `/ai/recommendations` | `{cv_text, cv_skills, offers}` | `MatchResult[]`, best first |
 | POST | `/ai/explain` | `{match, cv_text, offer, audience: "company"\|"student", lang}` | `{text}` |
-| GET | `/ai/health` | | mode, models, whether a key is set, number of cache entries, `ats_weights_hash` |
+| GET | `/ai/health` | | mode, models, whether a key is set, number of cache entries, `ats_weights_hash` (of `config/ats_checklist.yaml`) |
 
-`analysis` is the ATS report. Without `offer` it runs in generic mode; with it, in offer mode
-(keyword match against that offer). Example: `curl -F file=@cv.pdf -F 'offer={"id":1,"title":"Commercial AI agent (RAG)","description":"...","duration_months":6,"city":"Tunis","required_skills":["Python","RAG"]}' http://localhost:8001/ai/cv/analyse`.
+`analysis` is the ATS report (see [How the ATS score is computed](#how-the-ats-score-is-computed)).
+Without `offer` it runs in generic mode; with it, in offer mode (keyword match against that offer). Example: `curl -F file=@cv.pdf -F 'offer={"id":1,"title":"Commercial AI agent (RAG)","description":"...","duration_months":6,"city":"Tunis","required_skills":["Python","RAG"]}' http://localhost:8001/ai/cv/analyse`.
 An offer may also carry `nice_to_have_skills`, `required_education_level` (for example
 `"bac+5"`) and `required_languages`. A scanned PDF is not an error: it gets a report with a
 critical issue and a score of at most 10, and `skills` is empty.
@@ -131,69 +131,138 @@ view) with the stored values; call `/ai/explain` with the `MatchResult` you got 
 
 ## How the ATS score is computed
 
-The ATS analysis is an honest **simulation** of what an applicant tracking system does with a
-PDF: extract the text, split it into sections, then search it for the literal terms of an offer.
-It is not the score of any real ATS product (see [limitations](#known-limitations)).
+The ATS analysis is an **evidence-based checklist** that simulates what an applicant tracking
+system does with a PDF: extract the text, split it into sections, check the format, then search
+the text for literal terms. It is not the score of any real ATS product (see
+[limitations](#known-limitations)).
 
-`analyse_cv(pdf_bytes, offer=None, lang="fr")` runs in one of two modes:
+Rules:
 
-| Mode | When | Blocks (points) |
+- The score **starts at 0 and every point is earned** by one check, reported in `items`.
+- Every check is a **yes/no** or a **ratio banded in code** (for example "70 % of the bullets
+  start with an action verb or more: full points; 40 % or more: 40 % of the points").
+- The LLM is used only for three **reading-comprehension** checks. It answers yes/no with an
+  **exact quote**; code keeps the answer only if the quote is a real substring of the CV
+  (whitespace, bullet glyphs, apostrophes and dashes normalised; case and accents kept).
+  Otherwise the item scores 0. The LLM never returns a score, a block total or the total.
+- Block totals and `score_ats` are sums computed in code. A block never goes below 0.
+- Every number, band, threshold and word list is in **`config/ats_checklist.yaml`**. The code
+  refuses a file whose blocks do not sum to 100 or whose items do not sum to their block, and
+  `/ai/health` returns the first 12 hex characters of its sha256 (`ats_weights_hash`).
+
+`analyse_cv(pdf_bytes, offer=None, lang="fr")` runs in **offer mode** when an offer is given
+and in **generic mode** otherwise. Both have the same blocks: A parsing 25, B content 35,
+C skills 40. Only the items of block C differ.
+
+**Gate.** A PDF with fewer than 200 characters of text (a scan or an image) gets every item at
+0, a critical issue and a total capped at 10. No LLM call is made.
+
+### A. Parsing and format (25, code)
+
+| Item | Points | Earned when |
 |---|---|---|
-| `offer` | an offer is given | parsing 30 + keywords 50 + content 20 |
-| `generic` | no offer | parsing 40 + structure 30 + content 30 |
+| `single_column` | 4 | one text column (gutter detection on page 1) |
+| `no_tables` | 3 | no table holding CV content (skills, dates or 12+ words) |
+| `email_in_body` | 2 | an email outside the top and bottom 8 % header/footer band |
+| `phone_in_body` | 2 | a phone number outside that band |
+| `profile_link` | 3 | a LinkedIn or GitHub URL, handle or hyperlink |
+| `standard_headings` | 5 | 1 point per group found: Education, Experience or Projects, Skills, Languages, Profile |
+| `dates` | 3 | 80 % or more of the education/experience entries dated to the month; half if dated to the year only |
+| `length` | 2 | at most 2 pages |
+| `clean_bullets` | 1 | no decorative symbols |
 
-Every number (block points, penalties, thresholds) lives in **`config/ats_weights.yaml`**; the
-code refuses a file whose blocks do not sum to 100, and `/ai/health` returns the first 12 hex
-characters of its sha256 (`ats_weights_hash`) so you can tell which weights produced a score.
-`score_ats` is always the sum of the subscores, computed in code. The LLM never returns it.
+### B. Content quality (35)
 
-1. **Parsing** (`ats_engine/layout.py`, deterministic, PyMuPDF). Each problem becomes an
-   `Issue` with a severity, a message, a fix and the points it costs (a fraction of the
-   parsing block): no text layer (critical: the whole report is capped at 10), multi-column
-   layout, tables (`find_tables`), skill-level bars and other drawn shapes, icons, email or
-   phone only in the page header/footer band (top and bottom 8 %), missing email or phone,
-   non-standard section headings (EN/FR list, with the standard name to use instead), missing
-   core sections, education/experience entries without a readable date, decorative symbols,
-   more than 2 pages.
-2. **Keywords** (offer mode, `ats_engine/keywords.py`, deterministic). A required skill counts
-   only if its label or one of its aliases from `skills.json` appears literally (case and
-   accents ignored, plural tolerated, word boundaries so "C" is not found in "Docker"). Points:
-   hard skills 30 (share found), evidence 10 (skill used in an Experience or Projects section;
-   half credit if only listed), title relevance 5 (offer title words in the profile or project
-   titles), education level and languages 5 (full when the offer does not ask), a capped
-   half-weight bonus for nice-to-have skills, minus up to 10 points for keyword stuffing (a
-   skill repeated more than 6 times, or a skills section over 40 % of the text).
-   **Near misses**: one LLM call lists the missing skills the CV expresses in other words
-   ("chatbot retrieval-augmented" for RAG), with a quoted excerpt checked against the CV. They
-   are shown in `near_misses` and turned into the advice "write the exact term", but they
-   score **nothing**, because a real ATS would not make the connection either.
-   In generic mode this block is **structure** instead: core sections, email, phone, dated
-   entries, number of recognised skills, length (and the same stuffing penalty).
-3. **Content** (`ats_engine/content.py`). Heuristics on the bullets: share starting with an
-   action verb, share with a number that is not a year, share between 5 and 35 words, share
-   naming a technology. Optionally blended (60/40) with an LLM judgment of clarity and impact
-   (0-10 each).
+Measured on the bullets of the Experience and Projects sections (or, when the CV has no such
+heading, the bullets of its unrecognised sections).
+
+| Item | Points | How | Earned when |
+|---|---|---|---|
+| `action_verbs` | 5 | code | share of bullets whose first word is in the FR/EN verb list: ≥ 70 % full, ≥ 40 % 0.4 |
+| `quantified` | 10 | code | share of bullets with a standalone figure (not a year, not part of a name like VGG16 or 3-fold): ≥ 50 % full, ≥ 25 % half |
+| `named_tech` | 5 | code | share of bullets naming a skill of `skills.json`: ≥ 70 % full, ≥ 40 % 0.4 |
+| `bullet_length` | 3 | code | ≥ 80 % of the bullets between 8 and 30 words |
+| `project_completeness` | 5 | llm+quote | every project states its goal, the technologies and a result or role, each with a verified quote; half if more than half of them do |
+| `specific_profile` | 3 | llm+quote | the summary names a target role or domain, quoted from its first 3 lines |
+| `spelling` | 4 | llm+quote | 0 verified errors full, up to 3 half; only quotes found in the CV count, words split by a line break are ignored |
+
+### C. Skills and keywords (40)
+
+Offer mode:
+
+| Item | Points | Earned when |
+|---|---|---|
+| `required_literal` | 25 | share of the offer's required skills written literally (label or alias of `skills.json`, case and accents ignored, plural tolerated) |
+| `in_context` | 8 | share of the found skills that also appear in an Experience or Projects bullet |
+| `title_relevance` | 4 | share of the offer title's words found in the profile, the top of the CV or a project/experience title (literal: "IA" does not match "AI") |
+| `education_languages` | 3 | the education level and languages the offer asks for (full when it asks for none) |
+
+Generic mode:
+
+| Item | Points | Earned when |
+|---|---|---|
+| `structured_section` | 5 | the skills section has at least 2 categorised lines ("Languages: Python, SQL") |
+| `breadth` | 5 | at least 8 skills of `skills.json` detected |
+| `in_context` | 10 | share of the detected skills used in a bullet |
+| `two_entries` | 5 | at least 2 dated project or experience entries |
+| `education_complete` | 5 | one education entry with an institution, a degree and dates |
+| `extras` | 5 | a Certifications or Interests section, or a certification, award, hackathon, club, etc. |
+| `work_experience` | 5 | a dated internship, job or work entry |
+
+**Keyword stuffing** (both modes) is an item with `max` 0 and negative `earned`: 2 points per
+skill repeated more than 6 times, 5 if the skills section is over 40 % of the text, at most
+10, subtracted from block C.
+
+**Near misses** (offer mode): one LLM call lists the missing required skills that the CV
+expresses in other words ("chatbot retrieval-based" for RAG), with a quote checked against the
+CV. They are listed in `near_misses` and become the first suggestion ("write the exact term"),
+but they score **nothing**: a real ATS would not make the connection either.
+
+**Labels.** `poor` below 40, `needs_work` 40 to 59, `good` 60 to 74, `strong` 75 and above.
+A typical student CV is expected between 40 and 65; 80 and above should be rare.
+
+**Suggestions** (at most 5): near misses first, then the `fix` of the items that lost the
+most points. Skill advice is conditional ("If you have used Docker, write the exact term with
+the project where you used it"), never "add Docker". All texts are written by code in French
+or English.
 
 **Graceful degradation.** In `replay` mode a missing cache entry does not fail the analysis:
-without the judgment the content block uses the heuristics only, without the near-miss search
-`near_misses` is empty, and a sentence in `notes` says so.
-
-**Suggestions** (at most 5) are generated from the issues and the missing points, ordered by
-the points each one would win back. They are written by code in French or English.
+the three llm+quote items score 0 with "not checked (replay cache miss)" as evidence, the
+near-miss list is empty, and a sentence in `notes` says so. Code items are unaffected.
 
 ### Reading the report
 
 | Field | Meaning |
 |---|---|
-| `score_ats`, `mode`, `subscores`, `max_points` | total and the points of each block out of its maximum |
-| `parsing_issues` | what the ATS had trouble with: `severity`, `category`, `message`, `fix`, `penalty` |
-| `keyword_hits` | required skills found: `count`, and `in_context` (used in Experience/Projects) |
+| `score_ats`, `label`, `mode` | total (0-100), its label, `offer` or `generic` |
+| `blocks` | `{"parsing": {"earned", "max"}, "content": {...}, "skills": {...}}` |
+| `items` | every check: `block`, `id`, `label`, `earned`, `max`, `how_checked` (`code` or `llm+quote`), `evidence` (the measured value or the verified quote), `fix` (only when points were lost) |
+| `issues` | what the ATS had trouble reading: `severity`, `category`, `message`, `fix`, `penalty` (points lost on the related items) |
+| `keyword_hits` | required skills found: `count`, and `in_context` (used in a bullet) |
 | `missing_keywords`, `near_misses` | required skills not found literally, and those the CV says in other words |
-| `ats_view` | **what the ATS extracted**: name, email, phone, sections found, education entries, number of experience and project entries, skills, pages, columns, characters of text. If something you see on your CV is missing here (no email, a section not found, 0 characters), the ATS missed it too. |
-| `points_forts`, `suggestions`, `notes` | strengths, what to change first, and degraded steps |
+| `ats_view` | **what the ATS extracted**: name, email, phone, sections found, education entries, number of experience and project entries, skills, pages, columns, characters of text |
+| `points_forts`, `suggestions`, `notes` | items with full points, what to change first, degraded steps |
 | `date_analyse` | UTC timestamp set by code |
+| `criteres`, `subscores`, `max_points`, `parsing_issues` | kept for existing consumers, see below |
 
-To try a layout change, upload the new PDF and compare `ats_view` and `parsing_issues`.
+### API changes for the CRUD team
+
+The endpoints, their parameters and the error codes are unchanged. In the `analysis` object:
+
+- **New fields**: `label`, `blocks`, `items`, `issues`.
+- **`criteres` is back**: `{structure, clarte, mots_cles, impact, completude}`, each an integer
+  from 0 to 20 equal to 20 × earned / available over a fixed group of items (their sum is not
+  `score_ats`).
+- **`subscores` and `max_points` now have the keys `parsing`, `content`, `skills` in both
+  modes** (before: `parsing`/`keywords`/`content` in offer mode and
+  `parsing`/`structure`/`content` in generic mode). The maxima are 25 / 35 / 40.
+- `parsing_issues` is the same list as `issues`. `Issue.penalty` is now the number of points
+  lost on the related checklist items.
+- `keyword_hits[].in_context` now means "used in an Experience or Projects bullet".
+- `ats_weights_hash` in `/ai/health` is now the hash of `config/ats_checklist.yaml`
+  (`config/ats_weights.yaml` was removed).
+- Scores are lower than before for the same CV: the old scale started near full marks and
+  removed points; the checklist starts at 0.
 
 ## Cache and the record / replay demo mode
 
@@ -211,7 +280,7 @@ The committed `cache/` already holds every call made by the full demo on the tes
 recorded with the default providers (Groq `openai/gpt-oss-120b` for chat, `mistral-embed-2312`):
 skills for the 3 CVs, all 24 CV × offer matches, the ATS report of each CV in generic mode and
 against each of the 8 offers, and the company and student explanations for all 24 pairs, each
-in French and English; plus the 6 ATS variants of Sami's CV against offer #1. Replay of all of
+in French and English; plus the 8 ATS test variants in generic mode and against offer #1. Replay of all of
 it (demo, evaluation, and `/ai/cv/analyse` with and without an offer) was checked with both API
 keys unset, with no degraded step.
 
@@ -238,15 +307,20 @@ On PowerShell, set the mode with `$env:AI_MODE="replay"` before the command.
 ## Evaluation
 
 ```bash
-python scripts/evaluate.py           # matrix, top 3, ATS variants table, PASS/FAIL
-python scripts/evaluate.py -v        # + s_sem, c_comp, raw cosine, skills, ATS issues
-python scripts/evaluate.py --no-ats  # matching only
+python scripts/evaluate.py                # matrix, top 3, ATS checklist per CV, PASS/FAIL
+python scripts/evaluate.py -v             # + s_sem, c_comp, raw cosine, skills, every ATS item
+python scripts/evaluate.py --no-ats       # matching only
+python scripts/evaluate.py my_cvs/        # ATS checklist of every PDF in a folder (or given files)
+python scripts/evaluate.py my_cvs/ --offer 1   # ... also against offer #1
 ```
 
-The ATS part scores the 6 variants of Sami's CV (`scripts/make_test_cvs.py`) against offer #1
-and checks: clean > weak_content > table_graphics, clean > two_column, clean > keyword_stuffed,
-and scanned <= 10. If an ordering fails, tune the penalties in `config/ats_weights.yaml`, not
-the code.
+The ATS part runs the checklist on the 3 test CVs (generic, and against their best offer) and on
+the 8 variants of `data/cvs/variants/` (`scripts/make_test_cvs.py`; generic and against offer
+#1). For each CV it prints the block totals, the total, the label and every item that lost
+points, with its evidence. It checks, in both modes: scanned <= 10, bad_generic <= 35,
+bad_layout at least 15 below clean, and no CV above 85. When a CV scores higher than expected,
+look for a bug in the item first (the evidence column says what was measured), and only then
+at the YAML.
 
 Results with the committed cache: see [Evaluation results](#evaluation-results) below.
 
@@ -259,11 +333,14 @@ python -m pytest -q
 The suite runs offline: a fake provider replaces Mistral, `MISTRAL_API_KEY` is blanked and the
 cache points to a temporary folder. It covers PDF extraction (valid, empty, corrupt), skill
 aliases and word boundaries, the LLM skill pass (labels outside the list and unproven
-skills rejected), the ATS (purpose-built PDFs for multi-column, tables, header-only contact,
-no text layer, non-standard headings and undated entries; literal alias hits, a synonym only
-reported as a near miss, "C" not found in "Docker"; stuffing penalty; scanned cap; weights
-summing to 100; total computed by code; replay misses on the judgment and the near-miss search
-degrading with a note), matching (`c_comp` with and without requirements, score bounds,
+skills rejected), the ATS layout parser (multi-column, tables, header-only contact, no text
+layer, non-standard headings, undated entries), every checklist code item on purpose-built
+PDFs, the bands, literal keyword hits (a synonym only reported as a near miss, "C" not found
+in "Docker", title words without translation), stuffing, quote verification (a hallucinated
+quote scores 0, an invented spelling error costs nothing), a mocked LLM returning inflated
+answers and scores that changes no code item and no total, weights summing to 100, a replay
+miss giving the llm+quote items 0 with a note, the scanned cap without any LLM call, the
+labels, the legacy fields and the suggestion order), matching (`c_comp` with and without requirements, score bounds,
 weights, sorting), the cache (record then replay, replay miss, live reuse) and the endpoints
 (including the `offer` field and the weights hash).
 
@@ -272,7 +349,8 @@ weights, sorting), the cache (record then replay, replay miss, live reuse) and t
 - `live` also reads the cache (otherwise it would be the same as `record`); `record` forces
   fresh calls.
 - The ATS has a generic mode for `/ai/cv/analyse` without an offer (upload time) and an offer
-  mode once the student targets an offer; both share the parsing and content blocks.
+  mode once the student targets an offer; both share the parsing and content blocks and differ
+  only in the skills block.
 - A scanned PDF gets a report (score at most 10, one critical issue) instead of a 422, so the
   student sees why it fails rather than an error.
 - The LLM skill pass must quote evidence from the CV. This is stricter than the brief, but it
@@ -302,8 +380,19 @@ weights, sorting), the cache (record then replay, replay miss, live reuse) and t
 - The parsing checks are heuristics: column detection uses a gutter between text blocks,
   headings are recognised from font size or bold capitals and an EN/FR list, a date must look
   like `MM/YYYY`, `Month YYYY` or a year. Unusual designs can be misread either way.
-- The penalties in `config/ats_weights.yaml` were tuned on 6 synthetic variants of one CV
-  (see below), not on real ATS outcomes.
+- The checklist points in `config/ats_checklist.yaml` are a judgement of what matters for a
+  student CV, checked on 3 synthetic CVs, 8 variants and one real CV, not fitted to real ATS
+  outcomes. They were not tuned to push any CV to a given score.
+- The checklist rewards what can be checked, not quality as a recruiter sees it: a vague
+  bullet that starts with a listed verb and contains a figure passes `action_verbs` and
+  `quantified`. The verb list is explicit (no suffix rule), so a correct verb missing from it
+  costs points.
+- The three llm+quote items depend on the model reading the CV well. A quote proves that the
+  text exists, not that the model judged it correctly (for example a goal it found too
+  generous). They are worth 12 points out of 100 and score 0 when the LLM is unavailable.
+- Sections are found from headings; a CV with unusual headings loses `standard_headings` and
+  can lose items that need a section (projects, summary, education), because a real ATS
+  would not find them either.
 - Temperature 0 and a fixed seed make answers stable but not guaranteed identical across
   model updates; the cache is what makes the demo reproducible.
 - Replay only works for byte-identical inputs (see above).
@@ -326,24 +415,42 @@ API keys unset.
 | Student B (Yasmine) | 33.7 | **84.6** | 40.1 | 26.7 | 40.1 | 41.2 | 51.1 | 31.9 |
 | Student C (Karim) | 15.6 | 19.1 | **61.6** | 40.7 | 21.1 | 26.2 | 21.9 | 34.8 |
 
-| CV | Top 3 | Expected | ATS generic | ATS vs best offer |
-|---|---|---|---|---|
-| Sami Ben Salah | #1 (77.6), #6 (70.2), #7 (43.6) | 1, 6, 7: PASS (full order) | 93 | 95 vs #1 |
-| Student B | #2 (84.6), #7 (51.1), #6 (41.2) | 2: PASS | 77 (no phone, few numbers) | 83 vs #2 |
-| Student C | #3 (61.6), #4 (40.7), #8 (34.8) | 3, 4: PASS (full order) | 38 (odd headings, vague bullets) | 56 vs #3 (Python missing) |
+| CV | Top 3 | Expected |
+|---|---|---|
+| Sami Ben Salah | #1 (77.6), #6 (70.2), #7 (43.6) | 1, 6, 7: PASS (full order) |
+| Student B | #2 (84.6), #7 (51.1), #6 (41.2) | 2: PASS |
+| Student C | #3 (61.6), #4 (40.7), #8 (34.8) | 3, 4: PASS (full order) |
 
-ATS variants of Sami's CV against offer #1 (weights `db5c5115b418`):
+ATS checklist (`config/ats_checklist.yaml` `59f59bd3245c`, `lang=en`), generic mode and against
+the CV's best offer (offer #1 for the variants, which are all built from Sami's CV):
 
-| Variant | Total | Parsing /30 | Keywords /50 | Content /20 | Issues |
-|---|---|---|---|---|---|
-| clean | 95 | 30.0 | 48.8 | 16.2 | 0 |
-| two_column | 83 | 18.0 | 48.8 | 16.2 | 2 |
-| table_graphics | 66 | 1.5 | 48.8 | 16.2 | 3 |
-| scanned | 0 | 0.0 | 0.0 | 0.0 | 1 (critical) |
-| keyword_stuffed | 85 | 30.0 | 38.8 | 16.2 | 0 |
-| weak_content | 69 | 23.1 | 40.0 | 6.1 | 5 |
+| CV | Generic | Parsing /25 | Content /35 | Skills /40 | Offer mode | Skills /40 |
+|---|---|---|---|---|---|---|
+| Sami Ben Salah | 80 strong | 20.5 | 27.0 | 32.3 | 86 strong (#1) | 38.0 |
+| Student B (Yasmine) | 54 needs_work | 18.5 | 11.0 | 25.0 | 64 good (#2) | 34.8 |
+| Student C (Karim) | 34 poor | 12.0 | 7.0 | 15.0 | 50 needs_work (#3) | 31.0 |
+| clean | 80 strong | 20.5 | 27.0 | 32.3 | 86 strong | 38.0 |
+| bad_layout | 59 needs_work | 8.0 | 24.0 | 27.3 | 70 good | 38.0 |
+| bad_generic | 24 poor | 12.0 | 4.0 | 7.5 | 24 poor | 8.0 |
+| scanned | 0 poor | 0 | 0 | 0 | 0 poor | 0 |
+| two_column | 71 good | 15.0 | 24.0 | 32.3 | 77 strong | 38.0 |
+| table_graphics | 68 good | 13.5 | 27.0 | 27.3 | 78 strong | 38.0 |
+| keyword_stuffed | 70 good | 20.5 | 27.0 | 22.3 | 76 strong | 28.0 |
+| weak_content | 43 needs_work | 17.5 | 9.0 | 16.7 | 62 good | 36.0 |
 
-All five orderings pass. The closest one is weak_content (69) > table_graphics (66).
+Checks: scanned <= 10, bad_generic <= 35, bad_layout at least 15 below clean (59 vs 80, 70 vs
+86) and no CV above 85 in generic mode all pass. **No CV above 85 fails in offer mode: Sami
+(and `clean`, the same CV) score 86 against offer #1.** The items were checked for bugs and
+the points are earned: all 5 required skills are written and all 5 are used in bullets, 4 of
+5 bullets are quantified, every heading is standard. Sami loses only the profile link (3), the
+month precision of the dates (1.5), action verbs (3: 3 of 5 bullets start with a noun), one
+incomplete project (5), skills only listed (2.7), extras (5) and half the title words (2). No
+weight was changed to bring it under 85. Sami is the deliberately strong CV written for offer
+#1, so a score just above 85 against that offer is plausible rather than a bug.
+
+The difference between bad_layout and clean: two columns (4), a skills table (3), email and
+phone only in the page header (4), dates (1.5), the target role pushed past line 3 of the
+summary by the narrow column (3) and no categorised skills section (5).
 
 Raw cosines ranged from 0.702 to 0.799 over the 24 pairs.
 
@@ -381,3 +488,12 @@ What was tuned during evaluation (no result is hard-coded):
    stuffing. That CV now scores 92 generic and 92 against offer #1.
 6. SQL was removed from Sami's generated CV, because it was not in the profile given in the
    brief and it tied offer #3 with offer #7 on skill coverage.
+7. 4 Dec 2026: the graded score (penalties from near-full marks, LLM judgment of clarity and
+   impact) was replaced by the evidence-based checklist described above; `ats_weights.yaml`
+   became `ats_checklist.yaml`. `stuffing.max_repeats` is back to 6 as the checklist
+   specifies, so a CV that writes "deep learning" 7 times is flagged. Fixed during the
+   rewrite (bugs, not tuning): a CV whose Experience/Projects headings are not recognised now
+   has its bullets measured from its other sections; title words are matched literally (a
+   French/English synonym map was removed); "concours" and "place" were removed from the
+   extras words (they matched an exam rank and ordinary French); a LinkedIn or GitHub link's
+   evidence keeps the handle.
