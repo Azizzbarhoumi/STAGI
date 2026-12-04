@@ -145,7 +145,7 @@ def skills_items(lay: Layout, offer, w: dict, lang: str) -> tuple[list[Checklist
     facts: dict = {"hits": [], "missing": [], "stuffed": []}
     if offer is not None:
         pts = scfg["offer_items"]
-        kw = match_offer(lay, offer, w["stuffing"]["max_repeats"])
+        kw = match_offer(lay, offer, w["stuffing"])
         found = [h.skill for h in kw.hits]
         req = offer.required_skills
         share = len(found) / len(req) if req else 1.0
@@ -172,7 +172,7 @@ def skills_items(lay: Layout, offer, w: dict, lang: str) -> tuple[list[Checklist
     else:
         pts = scfg["generic_items"]
         kw = KeywordResult()
-        stuffing(lay, kw, w["stuffing"]["max_repeats"])
+        stuffing(lay, kw, w["stuffing"])
         skills_lines = lay.sections.get("skills", [])
         groups = [ln for ln in skills_lines if re.match(r"^[^:]{2,40}:\s*\S", ln)]
         ok = len(groups) >= scfg["structured_min_groups"]
@@ -213,7 +213,7 @@ def skills_items(lay: Layout, offer, w: dict, lang: str) -> tuple[list[Checklist
     pen = stuffing_penalty(kw, w["stuffing"])
     facts["stuffed"] = kw.stuffed
     if pen:
-        why = ", ".join(kw.stuffed) if kw.stuffed else f"skills section = {pct(kw.skills_section_share)} of the text"
+        why = "; ".join(kw.stuffed_detail) if kw.stuffed else f"skills section = {pct(kw.skills_section_share)} of the text"
         out.append(make_item("skills", "stuffing", -pen, 0, lang, why, skills=why))
     return out, facts
 

@@ -99,6 +99,7 @@ class KeywordResult:
     edu_lang_share: float = 1.0
     edu_lang_missing: list[str] = field(default_factory=list)
     stuffed: list[str] = field(default_factory=list)
+    stuffed_detail: list[str] = field(default_factory=list)  # "Python: 12x, 3.4 % of words"
     skills_section_share: float = 0.0
 
 
@@ -113,7 +114,7 @@ _LANGS = {"french": ("francais", "french"), "english": ("anglais", "english"), "
           "german": ("allemand", "german"), "spanish": ("espagnol", "spanish")}
 
 
-def match_offer(layout: Layout, offer: Offer, max_repeats: int) -> KeywordResult:
+def match_offer(layout: Layout, offer: Offer, stuffing_cfg: dict) -> KeywordResult:
     """Literal coverage, title relevance, education/languages and stuffing for one offer."""
     res = KeywordResult()
     text = layout.text
@@ -152,15 +153,24 @@ def match_offer(layout: Layout, offer: Offer, max_repeats: int) -> KeywordResult
         if not ok:
             res.edu_lang_missing.append(lang)
     res.edu_lang_share = sum(checks) / len(checks) if checks else 1.0
-    stuffing(layout, res, max_repeats)
+    stuffing(layout, res, stuffing_cfg)
     return res
 
 
-def stuffing(layout: Layout, res: KeywordResult, max_repeats: int) -> None:
-    """Skills repeated suspiciously often, and the weight of the skills section."""
+def word_total(text: str) -> int:
+    return len(re.findall(r"\w+", text))
+
+
+def stuffing(layout: Layout, res: KeywordResult, cfg: dict) -> None:
+    """Skills written suspiciously often (density or repeats), and the weight of the skills section."""
     from app.skills import reference_labels
 
-    res.stuffed = [label for label in reference_labels() if count_skill(layout.text, label) > max_repeats]
+    total = max(1, word_total(layout.text))
+    for label in reference_labels():
+        n = count_skill(layout.text, label)
+        if n and (n > cfg["max_repeats"] or n / total > cfg["max_share"]):
+            res.stuffed.append(label)
+            res.stuffed_detail.append(f"{label}: {n}x, {100 * n / total:.1f} % of {total} words")
     skills_chars = sum(len(x) for x in layout.sections.get("skills", []))
     res.skills_section_share = skills_chars / max(1, len(layout.text))
 
