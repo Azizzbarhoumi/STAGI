@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from app import ai_client
 from app.db import SessionLocal
-from app.routers import auth, entreprise, etudiant, notifications, offres
+from app.routers import admin, auth, entreprise, etudiant, notifications, offres
 
 app = FastAPI(
     title="STAGI API",
@@ -20,6 +20,7 @@ app.include_router(offres.router)
 app.include_router(etudiant.router)
 app.include_router(entreprise.router)
 app.include_router(notifications.router)
+app.include_router(admin.router)
 
 
 @app.get("/health", tags=["health"], summary="Database and AI module status")
