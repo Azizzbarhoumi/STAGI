@@ -83,6 +83,15 @@ class ChecklistItem(BaseModel):
     fix: str | None = None       # only when earned < max
 
 
+class LayoutMultiplier(BaseModel):
+    """A layout problem that makes the reading unreliable: blocks B and C are multiplied."""
+
+    id: Literal["multi_column", "content_table"]
+    factor: float
+    blocks: list[str]
+    evidence: str
+
+
 class ATSCriteria(BaseModel):
     """Legacy 0-20 view of the checklist (kept for existing API consumers).
 
@@ -103,8 +112,9 @@ class ATSReport(BaseModel):
     score_ats: int = Field(ge=0, le=100)
     label: Literal["poor", "needs_work", "good", "strong"]
     mode: Literal["offer", "generic"]
-    blocks: dict[str, dict[str, float]]  # {"parsing": {"earned": .., "max": 25}, ...}
+    blocks: dict[str, dict[str, float]]  # {"parsing": {"earned", "max", "items_sum"}, ...}
     items: list[ChecklistItem]
+    multipliers: list[LayoutMultiplier] = Field(default_factory=list)  # applied to blocks B and C
     issues: list[Issue]
     near_misses: list[str] = Field(default_factory=list)
     points_forts: list[str]

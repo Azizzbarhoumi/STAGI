@@ -178,6 +178,8 @@ def print_ats(reports, verbose: bool) -> None:
             rows += [(i, "offer") for i in o.items if i.block == "skills" and lost(i)]
         for i, tag in rows:
             print(f"     {i.block:<8}{i.id:<22}{i.earned:>6.2f}/{i.max:<3g}{tag:<6}{i.how_checked:<10}{(i.evidence or '')[:95]}")
+        for m in g.multipliers:
+            print(f"     multiplier: {m.id} x{m.factor:g} on {'/'.join(m.blocks)} ({m.evidence[:70]})")
         for n in dict.fromkeys(g.notes + (o.notes if o else [])):
             print(f"     note: {n}")
 

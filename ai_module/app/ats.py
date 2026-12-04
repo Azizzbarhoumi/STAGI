@@ -11,12 +11,13 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from app.ats_engine import texts
-from app.ats_engine.checklist import content_code_items, llm_items, make_item, parsing_items, skills_items
+from app.ats_engine.checklist import (content_code_items, content_tables, llm_items, make_item, parsing_items,
+                                      skills_items)
 from app.ats_engine.layout import Layout, parse_layout
 from app.ats_engine.llm import near_misses
 from app.ats_engine.weights import load_weights
 from app.providers.base import LLMProvider
-from app.schemas import ATSCriteria, ATSReport, ChecklistItem, Issue, Offer, ParsedView
+from app.schemas import ATSCriteria, ATSReport, ChecklistItem, Issue, LayoutMultiplier, Offer, ParsedView
 from app.skills import match_skills
 
 # Layout issue -> checklist items whose lost points it explains.
@@ -69,8 +70,15 @@ def analyse_cv(pdf_bytes: bytes, offer: Offer | None = None, lang: str = "fr",
     else:
         items = _empty_items(w, mode, lang, lay.chars)
 
-    blocks = {b: {"earned": round(max(0.0, sum(i.earned for i in items if i.block == b)), 2), "max": float(m)}
-              for b, m in blocks_max.items()}
+    multipliers = _multipliers(lay, w["layout_multipliers"]) if lay.has_text_layer else []
+    blocks = {}
+    for b, m in blocks_max.items():
+        raw = max(0.0, sum(i.earned for i in items if i.block == b))
+        factor = 1.0
+        for mult in multipliers:
+            if b in mult.blocks:
+                factor *= mult.factor
+        blocks[b] = {"earned": round(raw * factor, 2), "max": float(m), "items_sum": round(raw, 2)}
     total = sum(b["earned"] for b in blocks.values())
     if not lay.has_text_layer:
         cap = w["gate"]["scanned_total_cap"]
@@ -84,6 +92,7 @@ def analyse_cv(pdf_bytes: bytes, offer: Offer | None = None, lang: str = "fr",
         mode=mode,
         blocks=blocks,
         items=items,
+        multipliers=multipliers,
         issues=issues,
         near_misses=near,
         points_forts=_strengths(items),
@@ -109,6 +118,19 @@ def _empty_items(w: dict, mode: str, lang: str, chars: int) -> list[ChecklistIte
     return [make_item(block, item_id, 0, pts, lang, ev, how="llm+quote" if item_id in _LLM_ITEMS else "code",
                       label_args={"min": w["skills"]["breadth_min"]}, **fix_args)
             for block, group in groups for item_id, pts in group.items()]
+
+
+def _multipliers(lay: Layout, cfg: dict) -> list[LayoutMultiplier]:
+    """Layout reliability factors (YAML) for blocks B and C."""
+    out = []
+    if lay.columns > 1:
+        out.append(LayoutMultiplier(id="multi_column", factor=cfg["multi_column"], blocks=cfg["blocks"],
+                                    evidence=f"{lay.columns} text columns"))
+    tables = content_tables(lay)
+    if tables:
+        out.append(LayoutMultiplier(id="content_table", factor=cfg["content_table"], blocks=cfg["blocks"],
+                                    evidence=f"table: {tables[0][:80]}"))
+    return out
 
 
 def _label(score: int, labels: dict) -> str:

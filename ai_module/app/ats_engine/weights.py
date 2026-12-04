@@ -34,6 +34,9 @@ def load_weights() -> dict[str, Any]:
         _check(f"skills ({mode})", data["skills"][f"{mode}_items"], blocks["skills"])
     ids = (set(data["parsing"]["items"]) | set(data["content"]["items"]) | set(data["skills"]["offer_items"])
            | set(data["skills"]["generic_items"]) | {"stuffing"})
+    lm = data["layout_multipliers"]
+    if not all(0 < lm[k] <= 1 for k in ("multi_column", "content_table")):
+        raise ValueError("layout_multipliers factors must be in (0, 1]")
     if not 0 < data["improvement"]["potential_cap"] <= 100:
         raise ValueError("improvement.potential_cap must be in (0, 100]")
     effort = data["improvement"]["effort"]

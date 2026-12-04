@@ -12,6 +12,13 @@ labels:                       # lower bound of each label
   good: 60
   strong: 75
 
+# Layout reliability: when the layout itself makes the reading unreliable, what the ATS read in
+# blocks B (content) and C (skills) is worth less. The factors multiply each other when both apply.
+layout_multipliers:
+  multi_column: 0.85          # more than one text column
+  content_table: 0.75         # skills, experience or education text inside a table
+  blocks: [content, skills]
+
 gate:
   min_text_chars: 200         # below this the PDF has no usable text layer (image or scan)
   scanned_total_cap: 10       # total cap without a text layer
