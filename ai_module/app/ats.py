@@ -1,245 +1,177 @@
-"""Simulated ATS analysis: parse the PDF like an ATS, then match it against an offer.
+"""Evidence-based ATS checklist.
 
-Offer mode (an offer is given): parsing 30 + keyword match 50 + content 20.
-Generic mode (no offer):         parsing 40 + structure/completeness 30 + content 30.
-All points and penalties come from ``config/ats_weights.yaml``; the total is always computed
-here from the subscores, never by the LLM. See ``app/ats_engine/`` for each block.
+The score starts at 0 and every point is earned by one check reported in ``items``:
+A. parsing and format (25, code), B. content quality (35, code + LLM answers backed by quotes
+that code verifies), C. skills and keywords (40, code; offer mode or generic mode).
+Points, bands and word lists come from ``config/ats_checklist.yaml``. The LLM never returns a
+score, a block total or the overall total: those are sums computed here.
 """
 from __future__ import annotations
 
 from datetime import datetime, timezone
 
 from app.ats_engine import texts
-from app.ats_engine.content import ContentStats, content_stats
-from app.ats_engine.keywords import KeywordResult, keyword_points, match_offer, stuffing, stuffing_penalty
+from app.ats_engine.checklist import content_code_items, llm_items, make_item, parsing_items, skills_items
 from app.ats_engine.layout import Layout, parse_layout
-from app.ats_engine.llm import judge_content, near_misses
+from app.ats_engine.llm import near_misses
 from app.ats_engine.weights import load_weights
 from app.providers.base import LLMProvider
-from app.schemas import ATSReport, Issue, Offer, ParsedView
+from app.schemas import ATSCriteria, ATSReport, ChecklistItem, Issue, Offer, ParsedView
 from app.skills import match_skills
 
-_CORE = ("profile", "education", "experience_or_projects", "skills", "languages")
+# Layout issue -> checklist items whose lost points it explains.
+_ISSUE_ITEM = {
+    "multi_column": ["single_column"], "table": ["no_tables"],
+    "contact_in_header_footer": ["email_in_body", "phone_in_body"],
+    "missing_email": ["email_in_body"], "missing_phone": ["phone_in_body"],
+    "missing_core_section": ["standard_headings"], "undated_entries": ["dates"],
+    "unusual_symbols": ["clean_bullets"], "too_long": ["length"],
+}
+# Legacy 0-20 criteria: each one is 20 x the earned share of a fixed group of items.
+_CRITERIA = {
+    "structure": ["single_column", "no_tables", "standard_headings", "dates", "length", "clean_bullets"],
+    "clarte": ["action_verbs", "bullet_length", "specific_profile", "spelling"],
+    "impact": ["quantified", "named_tech", "project_completeness"],
+    "mots_cles": ["required_literal", "in_context", "title_relevance", "structured_section", "breadth", "stuffing"],
+    "completude": ["email_in_body", "phone_in_body", "profile_link", "education_languages", "two_entries",
+                   "education_complete", "extras", "work_experience"],
+}
+_LLM_ITEMS = {"project_completeness", "specific_profile", "spelling"}
 
 
 def analyse_cv(pdf_bytes: bytes, offer: Offer | None = None, lang: str = "fr",
                provider: LLMProvider | None = None) -> ATSReport:
-    """Simulate how an ATS would read this CV (and rank it for ``offer`` if given)."""
+    """Run the checklist on a PDF CV, against ``offer`` if given (offer mode), else generic mode."""
     if lang not in ("fr", "en"):
         raise ValueError("lang must be 'fr' or 'en'")
     w = load_weights()
-    pcfg = w["parsing"]
-    layout = parse_layout(pdf_bytes, pcfg["min_text_chars"], pcfg["header_footer_band"], pcfg["max_pages_ok"])
     mode = "offer" if offer is not None else "generic"
-    blocks = w["offer_mode" if offer else "generic_mode"]["blocks"]
-    if provider is None and layout.has_text_layer:
-        from app.providers import get_provider
-
-        provider = get_provider()
-
+    blocks_max = w["blocks"][mode]
+    pcfg = w["parsing"]
+    lay = parse_layout(pdf_bytes, w["gate"]["min_text_chars"], pcfg["header_footer_band"], pcfg["max_pages"])
     notes: list[str] = []
-    issues = _issues(layout, blocks["parsing"], pcfg, lang)
-    subscores = {"parsing": max(0.0, blocks["parsing"] - sum(i.penalty for i in issues))}
-    candidates: list[tuple[float, str]] = [(i.penalty, i.fix) for i in issues if i.penalty > 0]
-
-    kw: KeywordResult | None = None
     near: list[str] = []
-    if offer is not None:
-        kw = match_offer(layout, offer, w)
-        subscores["keywords"] = keyword_points(kw, w["offer_mode"]["keywords"], blocks["keywords"],
-                                               len(offer.required_skills), w["stuffing"])
-        if layout.has_text_layer and kw.missing:
-            near, note = near_misses(provider, layout.text, kw.missing)
+    facts: dict = {"hits": [], "missing": [], "stuffed": []}
+
+    if lay.has_text_layer:
+        if provider is None:
+            from app.providers import get_provider
+
+            provider = get_provider()
+        items = parsing_items(lay, pcfg, lang) + content_code_items(lay, w["content"], lang)
+        items += llm_items(lay, provider, w["content"], lang, notes)
+        skill_items, facts = skills_items(lay, offer, w, lang)
+        items += skill_items
+        if offer is not None and facts["missing"]:
+            near, note = near_misses(provider, lay.text, facts["missing"])
             if note:
                 notes.append(texts.NOTES[lang][note])
-        candidates += _keyword_suggestions(kw, offer, near, w, lang)
     else:
-        kw = KeywordResult()
-        stuffing(layout, kw, w["stuffing"]["max_repeats"])
-        subscores["structure"], extra = _structure(layout, kw, blocks["structure"], w, lang)
-        candidates += extra
+        items = _empty_items(w, mode, lang, lay.chars)
 
-    stats = content_stats(layout, w["content"])
-    subscores["content"], extra = _content(layout, stats, blocks["content"], w, provider, notes, lang)
-    candidates += extra
-
-    if not layout.has_text_layer:  # the ATS read nothing: no keyword, structure or content credit
-        subscores = {k: 0.0 for k in subscores}
-    total = sum(subscores.values())
-    if not layout.has_text_layer:
-        cap = pcfg["scanned_total_cap"]
+    blocks = {b: {"earned": round(max(0.0, sum(i.earned for i in items if i.block == b)), 2), "max": float(m)}
+              for b, m in blocks_max.items()}
+    total = sum(b["earned"] for b in blocks.values())
+    if not lay.has_text_layer:
+        cap = w["gate"]["scanned_total_cap"]
         total = min(total, cap)
         notes.append(texts.NOTES[lang]["scanned_cap"].format(cap=cap))
-
-    suggestions = [msg for _, msg in sorted(candidates, key=lambda c: -c[0])]
+    score = int(round(max(0.0, min(100.0, total))))
+    issues = _issues(lay, items, lang)
     return ATSReport(
-        score_ats=int(round(max(0.0, min(100.0, total)))),
+        score_ats=score,
+        label=_label(score, w["labels"]),
         mode=mode,
-        subscores={k: round(v, 1) for k, v in subscores.items()},
-        max_points={k: float(v) for k, v in blocks.items()},
-        parsing_issues=issues,
-        keyword_hits=kw.hits if offer else [],
-        missing_keywords=kw.missing if offer else [],
+        blocks=blocks,
+        items=items,
+        issues=issues,
         near_misses=near,
-        ats_view=_view(layout),
-        points_forts=_strengths(layout, issues, kw if offer else None, offer, stats, lang),
-        suggestions=list(dict.fromkeys(suggestions))[:5],
+        points_forts=_strengths(items),
+        suggestions=_suggestions(items, near, lang),
         notes=notes,
         date_analyse=datetime.now(timezone.utc),
+        criteres=_criteria(items),
+        subscores={b: v["earned"] for b, v in blocks.items()},
+        max_points={b: v["max"] for b, v in blocks.items()},
+        parsing_issues=issues,
+        keyword_hits=facts["hits"],
+        missing_keywords=facts["missing"],
+        ats_view=_view(lay),
     )
 
 
-# ---- block 1 ------------------------------------------------------------------------------------
-def _issues(layout: Layout, block: float, pcfg: dict, lang: str) -> list[Issue]:
-    pen = pcfg["penalties"]
+def _empty_items(w: dict, mode: str, lang: str, chars: int) -> list[ChecklistItem]:
+    """No text layer: the ATS read nothing, so every item is reported with 0 points."""
+    ev = f"no extractable text ({chars} characters): image-only PDF"
+    groups = [("parsing", w["parsing"]["items"]), ("content", w["content"]["items"]),
+              ("skills", w["skills"][f"{mode}_items"])]
+    fix_args = {k: "-" for k in ("missing", "chars", "bad", "n", "detail", "errors", "skills", "title", "items")}
+    return [make_item(block, item_id, 0, pts, lang, ev, how="llm+quote" if item_id in _LLM_ITEMS else "code",
+                      label_args={"min": w["skills"]["breadth_min"]}, **fix_args)
+            for block, group in groups for item_id, pts in group.items()]
+
+
+def _label(score: int, labels: dict) -> str:
+    best = "poor"
+    for name, lower in sorted(labels.items(), key=lambda kv: kv[1]):
+        if score >= lower:
+            best = name
+    return best
+
+
+def _issues(lay: Layout, items: list[ChecklistItem], lang: str) -> list[Issue]:
+    """Parser problems (existing structure); ``penalty`` = points lost on the related items."""
+    lost = {i.id: i.max - i.earned for i in items if i.max > 0}
     names = texts.SECTION_NAMES[lang]
-    out: list[Issue] = []
-    heading_budget = pen["nonstandard_heading_max"]
-    for spec in layout.issues:
-        frac = pen.get(spec.key, 0.0)
-        if spec.key == "nonstandard_heading":
-            frac = min(frac, heading_budget)
-            heading_budget -= frac
-        if spec.key == "undated_entries":
-            frac = pen["undated_entries"] * spec.params["share"]
+    out = []
+    for spec in lay.issues:
         params = dict(spec.params)
         params["hint_name"] = names.get(params.get("hint") or "", " / ".join(
             names[k] for k in ("education", "experience", "projects", "skills")))
         params["section_name"] = names.get(params.get("section", ""), params.get("section", ""))
         msg, fix = texts.ISSUES[lang][spec.key]
+        penalty = sum(lost.values()) if spec.key == "no_text_layer" else sum(
+            lost.get(k, 0.0) for k in _ISSUE_ITEM.get(spec.key, []))
         out.append(Issue(severity=spec.severity, category=spec.category, message=msg.format(**params),
-                         fix=fix.format(**params), penalty=round(frac * block, 2)))
+                         fix=fix.format(**params), penalty=round(penalty, 2)))
     return out
 
 
-# ---- block 2 (offer mode) ----------------------------------------------------------------------
-def _keyword_suggestions(kw: KeywordResult, offer: Offer, near: list[str], w: dict,
-                         lang: str) -> list[tuple[float, str]]:
-    cfg = w["offer_mode"]["keywords"]
-    t = texts.SUGGESTIONS[lang]
-    n = max(1, len(offer.required_skills))
-    per_skill = (cfg["hard_skills"] + cfg["evidence"]) / n
-    out = []
-    for skill in kw.missing:
-        key = "near_miss" if skill in near else "missing_skill"
-        # a near miss is the cheapest fix, so it ranks a little higher
-        out.append((per_skill * (1.1 if key == "near_miss" else 1.0), t[key].format(skill=skill)))
-    listed_only = [h.skill for h in kw.hits if not h.in_context]
-    if listed_only:
-        gain = cfg["evidence"] / n * (1 - cfg["evidence_partial"]) * len(listed_only)
-        out.append((gain, t["evidence"].format(skills=", ".join(listed_only))))
-    if kw.title_share < 1:
-        out.append((cfg["title_relevance"] * (1 - kw.title_share), t["title"].format(title=offer.title)))
-    if kw.edu_lang_missing:
-        out.append((cfg["education_languages"] * (1 - kw.edu_lang_share),
-                    t["edu_lang"].format(items=", ".join(kw.edu_lang_missing))))
-    pen = stuffing_penalty(kw, w["stuffing"])
-    if pen:
-        out.append((pen, t["stuffing"].format(skills=", ".join(kw.stuffed) or "Compétences")))
-    return out
+def _suggestions(items: list[ChecklistItem], near: list[str], lang: str) -> list[str]:
+    """At most 5: near misses first (the cheapest fix), then the items that lost the most points."""
+    lost = [i for i in items if i.fix and (i.max - i.earned > 0 or i.earned < 0)]
+    lost.sort(key=lambda i: -(i.max - i.earned))
+    out = [texts.SUGGESTIONS[lang]["near_miss"].format(skill=s) for s in near]
+    out += [i.fix for i in lost]
+    return list(dict.fromkeys(out))[:5]
 
 
-# ---- block 2 (generic mode) --------------------------------------------------------------------
-def _structure(layout: Layout, kw: KeywordResult, block: float, w: dict,
-               lang: str) -> tuple[float, list[tuple[float, str]]]:
-    c = w["generic_mode"]["structure"]
-    t = texts.SUGGESTIONS[lang]
-    found = {canon for _, canon in layout.headings if canon}
-    has = {"profile": "profile" in found, "education": "education" in found,
-           "experience_or_projects": bool({"experience", "projects"} & found),
-           "skills": "skills" in found, "languages": "languages" in found}
-    entries = [e for s in ("education", "experience") for e in layout.entries.get(s, [])]
-    from app.ats_engine.layout import has_date
-
-    dated = sum(has_date(e) for e in entries) / len(entries) if entries else 0.0
-    n_skills = len(match_skills(layout.text))
-    words = len(layout.text.split())
-    parts = {
-        "sections": c["sections"] * sum(has.values()) / len(has),
-        "email": c["email"] * bool(layout.email),
-        "phone": c["phone"] * bool(layout.phone),
-        "dated": c["dated_entries"] * dated,
-        "skills": c["skills"] * min(1.0, n_skills / c["skills_target"]),
-        "length": c["length"] * min(1.0, words / c["words_target"]),
-    }
-    score = sum(parts.values()) * block / 30.0 - stuffing_penalty(kw, w["stuffing"])
-    out = []
-    if parts["skills"] < c["skills"]:
-        out.append((c["skills"] - parts["skills"], t["skills_count"].format(n=n_skills)))
-    if parts["length"] < c["length"] and layout.has_text_layer:
-        out.append((c["length"] - parts["length"], t["length"].format(words=words)))
-    pen = stuffing_penalty(kw, w["stuffing"])
-    if pen:
-        out.append((pen, t["stuffing"].format(skills=", ".join(kw.stuffed) or "-")))
-    return max(0.0, min(block, score)), out
+def _strengths(items: list[ChecklistItem]) -> list[str]:
+    full = sorted((i for i in items if i.max >= 3 and i.earned >= i.max), key=lambda i: -i.max)
+    return [f"{i.label} ({i.evidence})" if i.evidence else i.label for i in full[:4]]
 
 
-# ---- block 3 ---------------------------------------------------------------------------------
-def _content(layout: Layout, stats: ContentStats, block: float, w: dict, provider: LLMProvider | None,
-             notes: list[str], lang: str) -> tuple[float, list[tuple[float, str]]]:
-    cfg = w["content"]
-    share = stats.score
-    if cfg.get("use_llm", True) and layout.bullets and provider is not None:
-        judgment, note = judge_content(provider, [b for _, b in layout.bullets])
-        if judgment is not None:
-            llm = (judgment.clarity + judgment.impact) / 20.0
-            share = cfg["heuristic_weight"] * stats.score + cfg["llm_weight"] * llm
-        elif note:
-            notes.append(texts.NOTES[lang][note])
-    t = texts.SUGGESTIONS[lang]
-    h = cfg["heuristics"]
-    weight = cfg["heuristic_weight"] if cfg.get("use_llm", True) else 1.0
-    out = []
-    if stats.bullets:
-        n_q = stats.bullets - round(stats.quantified_share * stats.bullets)
-        if n_q:
-            out.append((block * weight * h["quantified"] * (1 - stats.quantified_share),
-                        t["quantify"].format(n=n_q, total=stats.bullets)))
-        n_a = stats.bullets - round(stats.action_share * stats.bullets)
-        if n_a:
-            out.append((block * weight * h["action_verbs"] * (1 - stats.action_share),
-                        t["action"].format(n=n_a, total=stats.bullets)))
-    return block * share, out
+def _criteria(items: list[ChecklistItem]) -> ATSCriteria:
+    by_id = {i.id: i for i in items}
+    vals = {}
+    for name, ids in _CRITERIA.items():
+        group = [by_id[k] for k in ids if k in by_id]
+        mx = sum(i.max for i in group)
+        vals[name] = int(round(20 * max(0.0, sum(i.earned for i in group)) / mx)) if mx else 0
+    return ATSCriteria(**vals)
 
 
-# ---- report helpers -----------------------------------------------------------------------------
-def _view(layout: Layout) -> ParsedView:
+def _view(lay: Layout) -> ParsedView:
     return ParsedView(
-        name=layout.name,
-        email=layout.email,
-        phone=layout.phone,
-        sections_found=[c for _, c in layout.headings if c],
-        education_entries=layout.entries.get("education", []),
-        experience_count=len(layout.entries.get("experience", [])),
-        project_count=len(layout.entries.get("projects", [])),
-        skills=match_skills(layout.text) if layout.has_text_layer else [],
-        pages=layout.pages,
-        columns=layout.columns,
-        text_chars=layout.chars,
+        name=lay.name,
+        email=lay.email,
+        phone=lay.phone,
+        sections_found=list(dict.fromkeys(c for _, c in lay.headings if c)),
+        education_entries=lay.entries.get("education", []),
+        experience_count=len(lay.entries.get("experience", [])),
+        project_count=len(lay.entries.get("projects", [])),
+        skills=match_skills(lay.text) if lay.has_text_layer else [],
+        pages=lay.pages,
+        columns=lay.columns,
+        text_chars=lay.chars,
     )
-
-
-def _strengths(layout: Layout, issues: list[Issue], kw: KeywordResult | None, offer: Offer | None,
-               stats: ContentStats, lang: str) -> list[str]:
-    s = texts.STRENGTHS[lang]
-    names = texts.SECTION_NAMES[lang]
-    out = []
-    if layout.has_text_layer and not any(i.severity in ("critical", "warning") for i in issues):
-        out.append(s["clean_parse"])
-    found = [c for _, c in layout.headings if c]
-    if {"education", "skills"} <= set(found) and ({"experience", "projects"} & set(found)) \
-            and not any(i.category == "headings" for i in issues):
-        out.append(s["all_sections"].format(sections=", ".join(names[c] for c in found)))
-    if kw is not None and offer is not None and offer.required_skills and kw.hits:
-        if len(kw.hits) / len(offer.required_skills) >= 0.6:
-            out.append(s["keywords"].format(k=len(kw.hits), n=len(offer.required_skills),
-                                            skills=", ".join(h.skill for h in kw.hits)))
-        in_ctx = sum(h.in_context for h in kw.hits)
-        if in_ctx >= 2:
-            out.append(s["evidence"].format(k=in_ctx))
-    q = round(stats.quantified_share * stats.bullets)
-    if q >= 2:
-        out.append(s["quantified"].format(q=q, n=stats.bullets))
-    if layout.email and layout.phone:
-        out.append(s["contact"])
-    return out[:4]

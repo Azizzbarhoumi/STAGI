@@ -22,15 +22,6 @@ _STOP = {"de", "des", "du", "la", "le", "les", "et", "en", "pour", "with", "and"
          # generic role words say nothing about the domain
          "engineer", "ingenieur", "intern", "internship", "stage", "stagiaire", "student", "etudiant",
          "eleve", "junior", "trainee"}
-# A few FR/EN equivalents so a French CV can match an English offer title.
-_TRANSLATE = {"ia": "ai", "donnees": "data", "developpeur": "developer", "ingenieur": "engineer",
-              "stagiaire": "intern", "agent": "agent", "conversationnel": "chatbot", "assistant": "agent",
-              "vision": "vision", "detection": "detection", "maintenance": "maintenance",
-              "predictive": "predictive", "analyste": "analyst", "systemes": "system", "systeme": "system",
-              "embarque": "embedded", "embarques": "embedded", "commercial": "commercial", "vente": "commercial",
-              "chute": "fall", "chutes": "fall", "apprentissage": "learning", "automatique": "machine"}
-
-
 @lru_cache(maxsize=1)
 def _reference() -> dict[str, list[str]]:
     raw = json.loads((DATA_DIR / "skills.json").read_text(encoding="utf-8"))
@@ -84,12 +75,13 @@ def count_skill(text: str, skill: str) -> int:
 
 
 def _stem(word: str) -> str:
+    """Folded word without a plural ending. No translation or synonym: an ATS matches words
+    literally, so "IA" does not match "AI" and "assistant" does not match "agent"."""
     w = fold(word)
-    w = _TRANSLATE.get(w, w)
     for suffix in ("s", "e"):
         if len(w) > 4 and w.endswith(suffix):
             w = w[: -len(suffix)]
-    return _TRANSLATE.get(w, w)
+    return w
 
 
 def _words(text: str) -> set[str]:
