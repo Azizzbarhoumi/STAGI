@@ -1,0 +1,4594 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "STAGI API",
+  "description": "Internship matching platform: students, companies, administrator. Log in with the Authorize button (email + password of a demo account).",
+  "version": "1.0.0"
+ },
+ "paths": {
+  "/auth/login": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Log in with a JSON body",
+    "operationId": "login_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/token": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Log in with a form (used by the Swagger Authorize button)",
+    "operationId": "token_auth_token_post",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_token_auth_token_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/register/etudiant": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Register Etudiant",
+    "operationId": "register_etudiant_auth_register_etudiant_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisterEtudiantIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/register/entreprise": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Register a company (status en_attente until the administrator validates it)",
+    "operationId": "register_entreprise_auth_register_entreprise_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisterEntrepriseIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/me": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Me",
+    "operationId": "me_auth_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/offres": {
+   "get": {
+    "tags": [
+     "offres"
+    ],
+    "summary": "Published offers (search filters optional)",
+    "operationId": "list_offres_offres_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "text in the title or description",
+       "title": "Q"
+      },
+      "description": "text in the title or description"
+     },
+     {
+      "name": "ville",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ville"
+      }
+     },
+     {
+      "name": "competence",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "a required skill, e.g. Python",
+       "title": "Competence"
+      },
+      "description": "a required skill, e.g. Python"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/OffreOut"
+         },
+         "title": "Response List Offres Offres Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/offres/competences": {
+   "get": {
+    "tags": [
+     "offres"
+    ],
+    "summary": "Skills catalogue (labels), for the offer form",
+    "operationId": "list_competences_offres_competences_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array",
+         "title": "Response List Competences Offres Competences Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/offres/{offre_id}": {
+   "get": {
+    "tags": [
+     "offres"
+    ],
+    "summary": "Get Offre",
+    "operationId": "get_offre_offres__offre_id__get",
+    "parameters": [
+     {
+      "name": "offre_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Offre Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OffreOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/etudiant/profil": {
+   "get": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Get Profil",
+    "operationId": "get_profil_etudiant_profil_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EtudiantOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   },
+   "patch": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Update Profil",
+    "operationId": "update_profil_etudiant_profil_patch",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EtudiantUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EtudiantOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/etudiant/cv": {
+   "get": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Latest CV with its stored ATS analysis and plan",
+    "operationId": "get_cv_etudiant_cv_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CVOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Upload a PDF CV: stored, then analysed by the AI module (ATS report + improvement plan)",
+    "operationId": "upload_cv_etudiant_cv_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_cv_etudiant_cv_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CVOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/etudiant/cvs": {
+   "get": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Every CV uploaded, newest first",
+    "operationId": "list_cvs_etudiant_cvs_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CVOut"
+         },
+         "type": "array",
+         "title": "Response List Cvs Etudiant Cvs Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/etudiant/cv/{cv_id}/pdf": {
+   "get": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Get Cv Pdf",
+    "operationId": "get_cv_pdf_etudiant_cv__cv_id__pdf_get",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cv_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Cv Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/etudiant/cv/{cv_id}/analyser": {
+   "post": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Run the AI analysis again (only useful when it was unavailable at upload time)",
+    "operationId": "reanalyse_cv_etudiant_cv__cv_id__analyser_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cv_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Cv Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CVOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/etudiant/recommandations": {
+   "get": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Published offers sorted by match score with the latest CV (stored per CV and offer set)",
+    "operationId": "get_recommandations_etudiant_recommandations_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecommandationsOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/etudiant/offres/{offre_id}": {
+   "get": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Offer detail with my match score, matching/missing skills and the advice (Apply button)",
+    "operationId": "offer_detail_etudiant_offres__offre_id__get",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offre_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Offre Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OffreEtudiantOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/etudiant/competences-a-travailler": {
+   "get": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Skills to learn to match more offers (/ai/skill-gaps, stored per CV and offer set)",
+    "operationId": "get_lacunes_etudiant_competences_a_travailler_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LacunesOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/etudiant/candidatures": {
+   "get": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "My Applications",
+    "operationId": "my_applications_etudiant_candidatures_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CandidatureEtudiantOut"
+         },
+         "type": "array",
+         "title": "Response My Applications Etudiant Candidatures Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Apply to a published offer with the latest CV (match + company explanation stored)",
+    "operationId": "apply_etudiant_candidatures_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CandidatureIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CandidatureEtudiantOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/etudiant/candidatures/{cand_id}": {
+   "patch": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Edit the motivation message while the application is still pending",
+    "operationId": "update_application_etudiant_candidatures__cand_id__patch",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cand_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Cand Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CandidatureUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CandidatureEtudiantOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/etudiant/candidatures/{cand_id}/retirer": {
+   "post": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Withdraw",
+    "operationId": "withdraw_etudiant_candidatures__cand_id__retirer_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cand_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Cand Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CandidatureEtudiantOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/etudiant/entretiens": {
+   "get": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "My Interviews",
+    "operationId": "my_interviews_etudiant_entretiens_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/EntretienOut"
+         },
+         "type": "array",
+         "title": "Response My Interviews Etudiant Entretiens Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/etudiant/entretiens/{ent_id}/confirmer": {
+   "post": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Confirm Interview",
+    "operationId": "confirm_interview_etudiant_entretiens__ent_id__confirmer_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ent_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Ent Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntretienOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/etudiant/entretiens/{ent_id}/annuler": {
+   "post": {
+    "tags": [
+     "etudiant"
+    ],
+    "summary": "Cancel Interview",
+    "operationId": "cancel_interview_etudiant_entretiens__ent_id__annuler_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ent_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Ent Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntretienOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entreprise/profil": {
+   "get": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Get Profil",
+    "operationId": "get_profil_entreprise_profil_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntrepriseOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   },
+   "patch": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Edit the company profile",
+    "operationId": "update_profil_entreprise_profil_patch",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EntrepriseUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntrepriseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/entreprise/offres": {
+   "get": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "My offers, every status, with the number of applications",
+    "operationId": "my_offers_entreprise_offres_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/OffreOut"
+         },
+         "type": "array",
+         "title": "Response My Offers Entreprise Offres Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Create an offer (draft)",
+    "operationId": "create_offer_entreprise_offres_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OffreIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OffreOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/entreprise/offres/{offre_id}": {
+   "get": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Get Offer",
+    "operationId": "get_offer_entreprise_offres__offre_id__get",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offre_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Offre Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OffreOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Update Offer",
+    "operationId": "update_offer_entreprise_offres__offre_id__patch",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offre_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Offre Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OffreUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OffreOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Delete an offer that has no application (close it otherwise)",
+    "operationId": "delete_offer_entreprise_offres__offre_id__delete",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offre_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Offre Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entreprise/offres/{offre_id}/publier": {
+   "post": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Publish an offer (the company must be validated by the administrator)",
+    "operationId": "publish_offer_entreprise_offres__offre_id__publier_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offre_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Offre Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OffreOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entreprise/offres/{offre_id}/fermer": {
+   "post": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Close Offer",
+    "operationId": "close_offer_entreprise_offres__offre_id__fermer_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offre_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Offre Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OffreOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entreprise/offres/{offre_id}/candidatures": {
+   "get": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Applications for an offer, ranked by match score, with the score breakdown and explanation",
+    "operationId": "offer_applications_entreprise_offres__offre_id__candidatures_get",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offre_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Offre Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/CandidatureEntrepriseOut"
+         },
+         "title": "Response Offer Applications Entreprise Offres  Offre Id  Candidatures Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entreprise/candidatures/{cand_id}": {
+   "get": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "One application with the CV text, the match breakdown and the 'why this score' text",
+    "operationId": "application_detail_entreprise_candidatures__cand_id__get",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cand_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Cand Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CandidatureEntrepriseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entreprise/candidatures/{cand_id}/cv": {
+   "get": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "The candidate's PDF CV",
+    "operationId": "application_cv_entreprise_candidatures__cand_id__cv_get",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cand_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Cand Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entreprise/candidatures/{cand_id}/statut": {
+   "post": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Shortlist, accept or reject (the student is notified)",
+    "operationId": "set_application_status_entreprise_candidatures__cand_id__statut_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cand_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Cand Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StatutCandidatureIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CandidatureEntrepriseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entreprise/candidatures/{cand_id}/recalculer": {
+   "post": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Compute the match and explanation again (only useful when the AI was unavailable)",
+    "operationId": "rescore_application_entreprise_candidatures__cand_id__recalculer_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cand_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Cand Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CandidatureEntrepriseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entreprise/candidatures/{cand_id}/entretiens": {
+   "post": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Schedule an interview (application moves to 'entretien', the student is notified)",
+    "operationId": "schedule_interview_entreprise_candidatures__cand_id__entretiens_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cand_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Cand Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EntretienIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntretienOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entreprise/entretiens": {
+   "get": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "My Interviews",
+    "operationId": "my_interviews_entreprise_entretiens_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/EntretienOut"
+         },
+         "type": "array",
+         "title": "Response My Interviews Entreprise Entretiens Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/entreprise/entretiens/{ent_id}": {
+   "patch": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Edit an interview (date, mode, place); the student is notified and asked to confirm again",
+    "operationId": "update_interview_entreprise_entretiens__ent_id__patch",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ent_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Ent Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EntretienUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntretienOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entreprise/entretiens/{ent_id}/annuler": {
+   "post": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Cancel Interview",
+    "operationId": "cancel_interview_entreprise_entretiens__ent_id__annuler_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ent_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Ent Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntretienOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entreprise/entretiens/{ent_id}/terminer": {
+   "post": {
+    "tags": [
+     "entreprise"
+    ],
+    "summary": "Finish Interview",
+    "operationId": "finish_interview_entreprise_entretiens__ent_id__terminer_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ent_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Ent Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntretienOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/notifications": {
+   "get": {
+    "tags": [
+     "notifications"
+    ],
+    "summary": "Newest first",
+    "operationId": "list_notifications_notifications_get",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "non_lues",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Non Lues"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/NotificationOut"
+         },
+         "title": "Response List Notifications Notifications Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/notifications/{notif_id}/lue": {
+   "post": {
+    "tags": [
+     "notifications"
+    ],
+    "summary": "Mark Read",
+    "operationId": "mark_read_notifications__notif_id__lue_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "notif_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Notif Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NotificationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/notifications/tout-lu": {
+   "post": {
+    "tags": [
+     "notifications"
+    ],
+    "summary": "Mark every notification as read",
+    "operationId": "mark_all_read_notifications_tout_lu_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/admin/entreprises": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Companies, optionally by status (en_attente to validate)",
+    "operationId": "list_companies_admin_entreprises_get",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "statut",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Statut"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/EntrepriseOut"
+         },
+         "title": "Response List Companies Admin Entreprises Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/entreprises/{ent_id}/valider": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Validate a company (it is notified)",
+    "operationId": "validate_company_admin_entreprises__ent_id__valider_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ent_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Ent Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntrepriseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/entreprises/{ent_id}/rejeter": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Reject a company (it is notified)",
+    "operationId": "reject_company_admin_entreprises__ent_id__rejeter_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ent_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Ent Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/MotifIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntrepriseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/utilisateurs": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Every account, optionally by role",
+    "operationId": "list_users_admin_utilisateurs_get",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "role",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/UtilisateurOut"
+         },
+         "title": "Response List Users Admin Utilisateurs Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/utilisateurs/{user_id}/suspendre": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Suspend an account (it can no longer log in)",
+    "operationId": "suspend_user_admin_utilisateurs__user_id__suspendre_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "User Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UtilisateurOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/utilisateurs/{user_id}/reactiver": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Reactivate a suspended account",
+    "operationId": "reactivate_user_admin_utilisateurs__user_id__reactiver_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "User Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UtilisateurOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/offres": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Every offer of every company, optionally by status",
+    "operationId": "list_all_offers_admin_offres_get",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "statut",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Statut"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/OffreOut"
+         },
+         "title": "Response List All Offers Admin Offres Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/offres/{offre_id}/signaler": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Flag an offer: hidden from students, the company is notified with the reason",
+    "operationId": "flag_offer_admin_offres__offre_id__signaler_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offre_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Offre Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/MotifIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OffreOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/offres/{offre_id}/retablir": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Unflag an offer: published again, the company is notified",
+    "operationId": "unflag_offer_admin_offres__offre_id__retablir_post",
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offre_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Offre Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OffreOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/statistiques": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Statistics",
+    "operationId": "statistics_admin_statistiques_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StatistiquesOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": []
+     }
+    ]
+   }
+  },
+  "/health": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Database and AI module status",
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AnalyseOut": {
+    "properties": {
+     "score_ats": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Ats"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "blocs": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocs",
+      "description": "report.blocks: parsing/content/skills earned and max"
+     },
+     "points_perdus": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Points Perdus",
+      "description": "checklist items with earned < max, with their fix"
+     },
+     "rapport": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rapport",
+      "description": "full ATS report (items, issues, ats_view = what the ATS sees, ...)"
+     },
+     "plan": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plan",
+      "description": "improvement plan (steps, potential_label 'up to N', disclaimer)"
+     },
+     "date_analyse": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date Analyse"
+     }
+    },
+    "type": "object",
+    "required": [
+     "score_ats",
+     "label",
+     "date_analyse"
+    ],
+    "title": "AnalyseOut"
+   },
+   "Body_token_auth_token_post": {
+    "properties": {
+     "grant_type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^password$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grant Type"
+     },
+     "username": {
+      "type": "string",
+      "title": "Username"
+     },
+     "password": {
+      "type": "string",
+      "format": "password",
+      "title": "Password"
+     },
+     "scope": {
+      "type": "string",
+      "title": "Scope",
+      "default": ""
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Id"
+     },
+     "client_secret": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "format": "password",
+      "title": "Client Secret"
+     }
+    },
+    "type": "object",
+    "required": [
+     "username",
+     "password"
+    ],
+    "title": "Body_token_auth_token_post"
+   },
+   "Body_upload_cv_etudiant_cv_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_cv_etudiant_cv_post"
+   },
+   "CVOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "nom_fichier": {
+      "type": "string",
+      "title": "Nom Fichier"
+     },
+     "date_import": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Date Import"
+     },
+     "pdf_url": {
+      "type": "string",
+      "title": "Pdf Url"
+     },
+     "competences": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Competences"
+     },
+     "texte_extrait": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Texte Extrait"
+     },
+     "ia": {
+      "$ref": "#/components/schemas/IAStatut"
+     },
+     "analyse": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AnalyseOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nom_fichier",
+     "date_import",
+     "pdf_url",
+     "competences",
+     "texte_extrait",
+     "ia",
+     "analyse"
+    ],
+    "title": "CVOut"
+   },
+   "CandidatureEntrepriseOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "rang": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rang"
+     },
+     "statut": {
+      "type": "string",
+      "title": "Statut"
+     },
+     "date_depot": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Date Depot"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "etudiant": {
+      "$ref": "#/components/schemas/EtudiantMini"
+     },
+     "cv_id": {
+      "type": "integer",
+      "title": "Cv Id"
+     },
+     "cv_pdf_url": {
+      "type": "string",
+      "title": "Cv Pdf Url"
+     },
+     "score_matching": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Matching"
+     },
+     "detail_matching": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail Matching",
+      "description": "{match: MatchResult, explication: company-facing text, ...}"
+     },
+     "score_ats": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Ats"
+     },
+     "ia": {
+      "$ref": "#/components/schemas/IAStatut"
+     },
+     "entretiens": {
+      "items": {
+       "$ref": "#/components/schemas/EntretienOut"
+      },
+      "type": "array",
+      "title": "Entretiens"
+     },
+     "texte_cv": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Texte Cv"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "statut",
+     "date_depot",
+     "message",
+     "etudiant",
+     "cv_id",
+     "cv_pdf_url",
+     "score_matching",
+     "ia",
+     "entretiens"
+    ],
+    "title": "CandidatureEntrepriseOut",
+    "description": "An application as the company sees it (ranked list and detail)."
+   },
+   "CandidatureEtudiantOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "statut": {
+      "type": "string",
+      "title": "Statut"
+     },
+     "date_depot": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Date Depot"
+     },
+     "date_maj": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Date Maj"
+     },
+     "offre": {
+      "$ref": "#/components/schemas/OffreOut"
+     },
+     "score_matching": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Matching"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "entretiens": {
+      "items": {
+       "$ref": "#/components/schemas/EntretienOut"
+      },
+      "type": "array",
+      "title": "Entretiens"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "statut",
+     "date_depot",
+     "date_maj",
+     "offre",
+     "score_matching",
+     "entretiens"
+    ],
+    "title": "CandidatureEtudiantOut",
+    "description": "An application as the student sees it."
+   },
+   "CandidatureIn": {
+    "properties": {
+     "offre_id": {
+      "type": "integer",
+      "title": "Offre Id"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "offre_id"
+    ],
+    "title": "CandidatureIn"
+   },
+   "CandidatureUpdate": {
+    "properties": {
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "title": "CandidatureUpdate"
+   },
+   "EntrepriseMini": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "ville": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ville"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nom",
+     "ville"
+    ],
+    "title": "EntrepriseMini"
+   },
+   "EntrepriseOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "secteur": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Secteur"
+     },
+     "ville": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ville"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "site_web": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Site Web"
+     },
+     "statut": {
+      "type": "string",
+      "title": "Statut"
+     },
+     "date_validation": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date Validation"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nom",
+     "secteur",
+     "ville",
+     "description",
+     "site_web",
+     "statut",
+     "date_validation"
+    ],
+    "title": "EntrepriseOut"
+   },
+   "EntrepriseUpdate": {
+    "properties": {
+     "nom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nom"
+     },
+     "secteur": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Secteur"
+     },
+     "ville": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ville"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "site_web": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Site Web"
+     }
+    },
+    "type": "object",
+    "title": "EntrepriseUpdate"
+   },
+   "EntretienIn": {
+    "properties": {
+     "date_heure": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Date Heure"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "presentiel",
+       "visio",
+       "telephone"
+      ],
+      "title": "Mode",
+      "default": "visio"
+     },
+     "lieu": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lieu"
+     },
+     "commentaire": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commentaire"
+     }
+    },
+    "type": "object",
+    "required": [
+     "date_heure"
+    ],
+    "title": "EntretienIn"
+   },
+   "EntretienOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "candidature_id": {
+      "type": "integer",
+      "title": "Candidature Id"
+     },
+     "date_heure": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Date Heure"
+     },
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "lieu": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lieu"
+     },
+     "statut": {
+      "type": "string",
+      "title": "Statut"
+     },
+     "commentaire": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commentaire"
+     },
+     "offre_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offre Id"
+     },
+     "offre_titre": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offre Titre"
+     },
+     "etudiant_nom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Etudiant Nom"
+     },
+     "entreprise_nom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entreprise Nom"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "candidature_id",
+     "date_heure",
+     "mode",
+     "lieu",
+     "statut",
+     "commentaire"
+    ],
+    "title": "EntretienOut"
+   },
+   "EntretienUpdate": {
+    "properties": {
+     "date_heure": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date Heure"
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "presentiel",
+         "visio",
+         "telephone"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mode"
+     },
+     "lieu": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lieu"
+     },
+     "commentaire": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commentaire"
+     }
+    },
+    "type": "object",
+    "title": "EntretienUpdate"
+   },
+   "EtudiantMini": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "prenom": {
+      "type": "string",
+      "title": "Prenom"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "universite": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Universite"
+     },
+     "niveau_etude": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Niveau Etude"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "prenom",
+     "nom",
+     "email",
+     "universite",
+     "niveau_etude"
+    ],
+    "title": "EtudiantMini"
+   },
+   "EtudiantOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "prenom": {
+      "type": "string",
+      "title": "Prenom"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "telephone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Telephone"
+     },
+     "universite": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Universite"
+     },
+     "niveau_etude": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Niveau Etude"
+     },
+     "ville": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ville"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "prenom",
+     "nom",
+     "telephone",
+     "universite",
+     "niveau_etude",
+     "ville"
+    ],
+    "title": "EtudiantOut"
+   },
+   "EtudiantUpdate": {
+    "properties": {
+     "prenom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prenom"
+     },
+     "nom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nom"
+     },
+     "telephone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Telephone"
+     },
+     "universite": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Universite"
+     },
+     "niveau_etude": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Niveau Etude"
+     },
+     "ville": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ville"
+     }
+    },
+    "type": "object",
+    "title": "EtudiantUpdate"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "IAStatut": {
+    "properties": {
+     "disponible": {
+      "type": "boolean",
+      "title": "Disponible"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "disponible"
+    ],
+    "title": "IAStatut",
+    "description": "Present on every response that carries AI results."
+   },
+   "LacunesOut": {
+    "properties": {
+     "cv_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cv Id"
+     },
+     "ia": {
+      "$ref": "#/components/schemas/IAStatut"
+     },
+     "lacunes": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lacunes",
+      "description": "SkillGapReport: offers_considered, gaps[skill, priority, offers_affected, offer_ids, score_gain, how_to_learn], notes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cv_id",
+     "ia"
+    ],
+    "title": "LacunesOut"
+   },
+   "LoginIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "LoginIn"
+   },
+   "MeOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "statut": {
+      "type": "string",
+      "title": "Statut"
+     },
+     "etudiant": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EtudiantOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "entreprise": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EntrepriseOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "role",
+     "statut"
+    ],
+    "title": "MeOut"
+   },
+   "MotifIn": {
+    "properties": {
+     "motif": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Motif"
+     }
+    },
+    "type": "object",
+    "title": "MotifIn"
+   },
+   "NotificationOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "lien": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lien"
+     },
+     "lue": {
+      "type": "boolean",
+      "title": "Lue"
+     },
+     "date_creation": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Date Creation"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "type",
+     "message",
+     "lien",
+     "lue",
+     "date_creation"
+    ],
+    "title": "NotificationOut"
+   },
+   "OffreEtudiantOut": {
+    "properties": {
+     "offre": {
+      "$ref": "#/components/schemas/OffreOut"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "s_sem": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "S Sem"
+     },
+     "c_comp": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "C Comp"
+     },
+     "competences_communes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Competences Communes"
+     },
+     "competences_manquantes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Competences Manquantes"
+     },
+     "conseil": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conseil",
+      "description": "student-facing advice (/ai/explain audience=student)"
+     },
+     "deja_postule": {
+      "type": "boolean",
+      "title": "Deja Postule",
+      "default": false
+     },
+     "ia": {
+      "$ref": "#/components/schemas/IAStatut"
+     },
+     "candidature_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Candidature Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "offre",
+     "score",
+     "ia"
+    ],
+    "title": "OffreEtudiantOut",
+    "description": "Offer detail for a student: the offer, its match with the latest CV and the advice."
+   },
+   "OffreIn": {
+    "properties": {
+     "titre": {
+      "type": "string",
+      "minLength": 3,
+      "title": "Titre"
+     },
+     "description": {
+      "type": "string",
+      "minLength": 20,
+      "title": "Description"
+     },
+     "duree": {
+      "type": "integer",
+      "maximum": 12.0,
+      "minimum": 1.0,
+      "title": "Duree",
+      "description": "months"
+     },
+     "ville": {
+      "type": "string",
+      "title": "Ville"
+     },
+     "date_limite": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date Limite"
+     },
+     "competences": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Competences",
+      "description": "required skills, in order"
+     }
+    },
+    "type": "object",
+    "required": [
+     "titre",
+     "description",
+     "duree",
+     "ville"
+    ],
+    "title": "OffreIn"
+   },
+   "OffreOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "titre": {
+      "type": "string",
+      "title": "Titre"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "duree": {
+      "type": "integer",
+      "title": "Duree"
+     },
+     "ville": {
+      "type": "string",
+      "title": "Ville"
+     },
+     "statut": {
+      "type": "string",
+      "title": "Statut"
+     },
+     "date_limite": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date Limite"
+     },
+     "date_publication": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date Publication"
+     },
+     "competences": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Competences"
+     },
+     "entreprise": {
+      "$ref": "#/components/schemas/EntrepriseMini"
+     },
+     "nb_candidatures": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nb Candidatures"
+     },
+     "motif_signalement": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Motif Signalement"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "titre",
+     "description",
+     "duree",
+     "ville",
+     "statut",
+     "date_limite",
+     "date_publication",
+     "competences",
+     "entreprise"
+    ],
+    "title": "OffreOut"
+   },
+   "OffreUpdate": {
+    "properties": {
+     "titre": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Titre"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "duree": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 12.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duree"
+     },
+     "ville": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ville"
+     },
+     "date_limite": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date Limite"
+     },
+     "competences": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Competences"
+     }
+    },
+    "type": "object",
+    "title": "OffreUpdate"
+   },
+   "RecommandationOut": {
+    "properties": {
+     "offre": {
+      "$ref": "#/components/schemas/OffreOut"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "s_sem": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "S Sem"
+     },
+     "c_comp": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "C Comp"
+     },
+     "competences_communes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Competences Communes"
+     },
+     "competences_manquantes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Competences Manquantes"
+     },
+     "conseil": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conseil",
+      "description": "student-facing advice (/ai/explain audience=student)"
+     },
+     "deja_postule": {
+      "type": "boolean",
+      "title": "Deja Postule",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "offre",
+     "score"
+    ],
+    "title": "RecommandationOut"
+   },
+   "RecommandationsOut": {
+    "properties": {
+     "cv_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cv Id"
+     },
+     "ia": {
+      "$ref": "#/components/schemas/IAStatut"
+     },
+     "recommandations": {
+      "items": {
+       "$ref": "#/components/schemas/RecommandationOut"
+      },
+      "type": "array",
+      "title": "Recommandations"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cv_id",
+     "ia",
+     "recommandations"
+    ],
+    "title": "RecommandationsOut"
+   },
+   "RegisterEntrepriseIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "minLength": 8,
+      "title": "Password"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "secteur": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Secteur"
+     },
+     "ville": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ville"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "site_web": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Site Web"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password",
+     "nom"
+    ],
+    "title": "RegisterEntrepriseIn"
+   },
+   "RegisterEtudiantIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "minLength": 8,
+      "title": "Password"
+     },
+     "prenom": {
+      "type": "string",
+      "title": "Prenom"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "telephone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Telephone"
+     },
+     "universite": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Universite"
+     },
+     "niveau_etude": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Niveau Etude"
+     },
+     "ville": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ville"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password",
+     "prenom",
+     "nom"
+    ],
+    "title": "RegisterEtudiantIn"
+   },
+   "StatistiquesOut": {
+    "properties": {
+     "utilisateurs": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Utilisateurs"
+     },
+     "entreprises": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Entreprises"
+     },
+     "offres": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Offres"
+     },
+     "candidatures": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Candidatures"
+     },
+     "entretiens": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Entretiens"
+     },
+     "cvs_analyses": {
+      "type": "integer",
+      "title": "Cvs Analyses"
+     },
+     "score_ats_moyen": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Ats Moyen"
+     },
+     "score_matching_moyen": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Matching Moyen"
+     },
+     "top_competences_demandees": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Top Competences Demandees"
+     },
+     "offres_les_plus_demandees": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Offres Les Plus Demandees"
+     }
+    },
+    "type": "object",
+    "required": [
+     "utilisateurs",
+     "entreprises",
+     "offres",
+     "candidatures",
+     "entretiens",
+     "cvs_analyses",
+     "score_ats_moyen",
+     "score_matching_moyen",
+     "top_competences_demandees",
+     "offres_les_plus_demandees"
+    ],
+    "title": "StatistiquesOut"
+   },
+   "StatutCandidatureIn": {
+    "properties": {
+     "statut": {
+      "type": "string",
+      "enum": [
+       "preselectionnee",
+       "acceptee",
+       "refusee"
+      ],
+      "title": "Statut"
+     },
+     "commentaire": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commentaire"
+     }
+    },
+    "type": "object",
+    "required": [
+     "statut"
+    ],
+    "title": "StatutCandidatureIn"
+   },
+   "TokenOut": {
+    "properties": {
+     "access_token": {
+      "type": "string",
+      "title": "Access Token"
+     },
+     "token_type": {
+      "type": "string",
+      "title": "Token Type",
+      "default": "bearer"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "utilisateur_id": {
+      "type": "integer",
+      "title": "Utilisateur Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "access_token",
+     "role",
+     "utilisateur_id"
+    ],
+    "title": "TokenOut"
+   },
+   "UtilisateurOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "statut": {
+      "type": "string",
+      "title": "Statut"
+     },
+     "date_inscription": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date Inscription"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "role",
+     "statut",
+     "nom"
+    ],
+    "title": "UtilisateurOut"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  },
+  "securitySchemes": {
+   "OAuth2PasswordBearer": {
+    "type": "oauth2",
+    "flows": {
+     "password": {
+      "scopes": {},
+      "tokenUrl": "/auth/token"
+     }
+    }
+   }
+  }
+ }
+}
