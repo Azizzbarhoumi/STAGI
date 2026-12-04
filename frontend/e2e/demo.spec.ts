@@ -45,6 +45,13 @@ async function uploadCv(page: Page, file: string) {
   await dialog.getByRole('button', {name: 'Upload a CV'}).click();
   await expect(dialog).toBeHidden({timeout: 120_000});
   await expect(page.getByText('ATS score').first()).toBeVisible();
+  await noAiFailure(page);
+}
+
+/** Every AI result must be there: the "AI analysis unavailable" banner fails the run. */
+async function noAiFailure(page: Page) {
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByText('AI analysis unavailable')).toHaveCount(0);
 }
 
 async function apply(page: Page, message: string) {
@@ -89,13 +96,15 @@ test('golden path on demo-v1 (AI in replay, no keys)', async ({page}) => {
   await test.step('3. Sami uploads his CV', async () => {
     await signIn(page, SAMI);
     await uploadCv(page, 'sami_ben_salah.pdf');
-    await expect(page.getByText('80', {exact: true}).first()).toBeVisible();
+    await expect(page.getByLabel(/ATS score: 80 \/ 100/)).toBeVisible();
     await shot(page, '03_sami_cv_analysis');
   });
 
   await test.step('4. His recommendations show that offer first', async () => {
     await page.goto('/student/recommendations');
     await expect(page.getByText('#1', {exact: true})).toBeVisible();
+    await noAiFailure(page);
+    await expect(page.getByLabel(/Match score: 78 \/ 100/).first()).toBeVisible();
     const [first, title, second] = await order(page, ['#1', OFFER, '#2']);
     expect(first).toBeLessThan(title);
     expect(title).toBeLessThan(second);
@@ -120,12 +129,15 @@ test('golden path on demo-v1 (AI in replay, no keys)', async ({page}) => {
     await signIn(page, ATLAS);
     await page.goto(`/company/offers/${OFFER_ID}/applications`);
     await expect(page.getByRole('link', {name: 'Sami Ben Salah'})).toBeVisible();
+    await noAiFailure(page);
     const [sami, yasmine, karim] = await order(page, ['Sami Ben Salah', 'Yasmine Trabelsi', 'Karim Mansour']);
     expect(sami).toBeLessThan(yasmine);
     expect(yasmine).toBeLessThan(karim);
     await shot(page, '06a_ranked_applications');
 
     await page.getByRole('link', {name: 'Sami Ben Salah'}).click();
+    await expect(page.getByLabel(/Match score: 78 \/ 100/).first()).toBeVisible();
+    await noAiFailure(page);
     await page.getByRole('button', {name: 'Shortlist'}).click();
     await toast(page, /Application marked Shortlisted/);
 
