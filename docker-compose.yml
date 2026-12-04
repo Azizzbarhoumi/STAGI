@@ -1,0 +1,62 @@
+# STAGI: PostgreSQL + AI module (replay mode by default) + backend API.
+#   docker compose up --build        -> API on http://localhost:8000/docs, AI on http://localhost:8001/docs
+# The backend applies the migrations and seeds the demo data at start-up (seed skips if users exist).
+name: stagi
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: stagi
+      POSTGRES_PASSWORD: stagi
+      POSTGRES_DB: stagi
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stagi -d stagi"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  ai:
+    build:
+      context: ./ai_module
+      dockerfile: ../docker/ai.Dockerfile
+    environment:
+      AI_DOTENV: "0"                       # keys only come from here, never from ai_module/.env
+      AI_MODE: ${AI_MODE:-replay}          # replay = committed cache only, no network, no key
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/ai/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://stagi:stagi@db:5432/stagi
+      AI_BASE_URL: http://ai:8001
+      AI_LANG: ${AI_LANG:-en}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      UPLOAD_DIR: /uploads
+      SEED_DATA_DIR: /seed
+    volumes:
+      - ./ai_module/data:/seed:ro            # offers.json, skills.json, demo CV PDFs (read only)
+      - uploads:/uploads
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      ai:
+        condition: service_started         # the backend keeps working if the AI module is down
+
+volumes:
+  pgdata:
+  uploads:
