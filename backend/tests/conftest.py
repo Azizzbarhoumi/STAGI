@@ -25,3 +25,34 @@ def db():
     with SessionLocal() as session:
         seed(session)
         yield session
+
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.main import app  # noqa: E402
+from app.seed import ADMIN, COMPANIES, STUDENTS, demo_cv_path  # noqa: E402
+
+PASSWORDS = {ADMIN["email"]: ADMIN["password"], **{c["email"]: c["password"] for c in COMPANIES},
+             **{s["email"]: s["password"] for s in STUDENTS}}
+SAMI, YASMINE, KARIM = (s["email"] for s in STUDENTS)
+ATLAS, CARTHAGE, MEDINA = (c["email"] for c in COMPANIES)
+
+
+@pytest.fixture
+def client(db):
+    return TestClient(app)
+
+
+@pytest.fixture
+def auth(client):
+    """auth(email) -> Authorization header of that demo account."""
+    def _auth(email: str) -> dict:
+        r = client.post("/auth/login", json={"email": email, "password": PASSWORDS[email]})
+        assert r.status_code == 200, r.text
+        return {"Authorization": f"Bearer {r.json()['access_token']}"}
+    return _auth
+
+
+def upload_cv(client, headers, filename="sami_ben_salah.pdf"):
+    path = demo_cv_path(filename)
+    return client.post("/etudiant/cv", headers=headers, files={"file": (filename, path.read_bytes(), "application/pdf")})
