@@ -1,0 +1,14 @@
+# Datasets of the AI module. Paths are relative to ai_module/.
+# demo-v1 stays where it always was (data/offers.json, data/cvs/): its files and its replay
+# cache entries must not change. New datasets live in data/sets/<name>/.
+demo-v1:
+  description: "Demo dataset recorded in the replay cache: 8 offers, 3 test CVs (+ ATS variants)."
+  offers: data/offers.json
+  cvs: data/cvs
+  candidates: null        # expectations are in scripts/evaluate.py (EXPECTATIONS, ATS_SET)
+  default: true
+extended-v1:
+  description: "12 offers (8 domains, EN/FR) and 10 fictional candidates in 3 quality tiers."
+  offers: data/sets/extended-v1/offers.json
+  cvs: data/sets/extended-v1/cvs
+  candidates: data/sets/extended-v1/candidates.yaml

@@ -10,3 +10,5 @@ ai_module/data/cvs/Resume-*.pdf
 # backend
 backend/uploads/
 *.db
+# real resume used only as a layout reference (personal data, never commit)
+ai_module/data/reference/

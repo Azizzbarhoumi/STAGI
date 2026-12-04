@@ -6,6 +6,7 @@ Usage (from ai_module/):
     python scripts/evaluate.py --no-ats        # matching only
     python scripts/evaluate.py my_cvs/         # ATS report for each PDF in a folder (or given files)
     python scripts/evaluate.py my_cvs/ --offer 1   # ... also against offer #1
+    python scripts/evaluate.py --dataset extended-v1 [--csv out/]   # another dataset (data/sets/)
 
 Exit code 0 when every expectation passes, 1 otherwise. The ATS checks are: scanned <= 10,
 bad_generic <= 35, bad_layout at least 15 below clean, and only the intentionally strong CV
@@ -62,7 +63,16 @@ def main() -> int:
     parser.add_argument("--no-ats", action="store_true", help="skip the ATS part (and the guidance part)")
     parser.add_argument("--offer", type=int, help="with paths: also run the ATS against this offer id")
     parser.add_argument("--lang", default="en", choices=["fr", "en"], help="language of the ATS texts")
+    parser.add_argument("--dataset", default="demo-v1",
+                        help="dataset of data/sets/registry.yaml (default demo-v1: the checks below)")
+    parser.add_argument("--csv", type=Path, help="with --dataset other than demo-v1: write the tables as CSV here")
     args = parser.parse_args()
+
+    if args.dataset != "demo-v1":
+        import datasets
+        from eval_dataset import evaluate_dataset
+
+        return evaluate_dataset(datasets.load(args.dataset), get_provider(), args)
 
     s = get_settings()
     provider = get_provider()
