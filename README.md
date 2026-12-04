@@ -37,7 +37,7 @@ if users already exist.
 Reset the demo data before a run, then play the scenario:
 
 ```bash
-docker compose exec backend python -m app.seed --reset
+docker compose exec -T backend python -m app.seed --reset
 python scripts/demo_scenario.py            # needs: pip install httpx
 ```
 

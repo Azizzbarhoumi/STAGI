@@ -3,7 +3,7 @@
     python scripts/demo_scenario.py                 # API at http://localhost:8000
     python scripts/demo_scenario.py --api http://localhost:8000 --quiet
 
-Needs a freshly seeded database (``docker compose exec backend python -m app.seed --reset``).
+Needs a freshly seeded database (``docker compose exec -T backend python -m app.seed --reset``).
 The AI module should run in replay mode: every AI answer then comes from the committed cache.
 Exit code 0 only if every step worked and every AI result was available.
 """
