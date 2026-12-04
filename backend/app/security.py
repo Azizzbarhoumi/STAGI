@@ -10,7 +10,7 @@ from app.config import get_settings
 
 
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode("utf-8")[:72], bcrypt.gensalt()).decode("ascii")
+    return bcrypt.hashpw(password.encode("utf-8")[:72], bcrypt.gensalt(get_settings().bcrypt_rounds)).decode("ascii")
 
 
 def verify_password(password: str, hashed: str) -> bool:

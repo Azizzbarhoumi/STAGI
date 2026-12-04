@@ -43,7 +43,7 @@ services:
       DATABASE_URL: postgresql+psycopg://stagi:stagi@db:5432/stagi
       AI_BASE_URL: http://ai:8001
       AI_LANG: ${AI_LANG:-en}
-      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-use-32-bytes-or-more}
       UPLOAD_DIR: /uploads
       SEED_DATA_DIR: /seed
     volumes:

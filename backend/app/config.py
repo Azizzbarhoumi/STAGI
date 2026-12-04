@@ -14,7 +14,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://stagi:stagi@localhost:5432/stagi"
-    jwt_secret: str = "change-me-in-production"
+    jwt_secret: str = "change-me-in-production-use-32-bytes-or-more"
+    bcrypt_rounds: int = 12
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60 * 12
 
