@@ -120,9 +120,13 @@ def seed(db: Session) -> bool:
 
 
 def reset(db: Session) -> None:
-    """Delete every row (schema is kept; managed by Alembic)."""
-    for table in reversed(Base.metadata.sorted_tables):
-        db.execute(table.delete())
+    """Delete every row (schema is kept; managed by Alembic). Ids restart at 1 on PostgreSQL."""
+    if db.bind.dialect.name == "postgresql":
+        names = ", ".join(t.name for t in Base.metadata.sorted_tables)
+        db.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+    else:
+        for table in reversed(Base.metadata.sorted_tables):
+            db.execute(table.delete())
     db.commit()
 
 
