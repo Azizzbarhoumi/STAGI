@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
@@ -15,6 +16,7 @@ from app.ats import analyse_cv
 from app.ats_engine.weights import weights_hash
 from app.config import get_settings
 from app.explain import advice_for_student, explain_for_company
+from app.guidance import improvement_plan, skill_gaps
 from app.matching import match, recommend
 from app.pdf import extract_text
 from app.providers.base import LLMError, LLMOutputError
@@ -24,10 +26,14 @@ from app.schemas import (
     ExplainRequest,
     ExplainResponse,
     HealthResponse,
+    ImprovementPlan,
+    ImprovementPlanRequest,
     MatchRequest,
     MatchResult,
     Offer,
     RecommendRequest,
+    SkillGapReport,
+    SkillGapRequest,
 )
 from app.skills import extract_skills
 
@@ -57,7 +63,8 @@ def cv_analyse(
     file: UploadFile = File(...),
     offer: str | None = Form(None, description="Optional offer as a JSON string: enables offer mode."),
     lang: Literal["fr", "en"] = Query("fr"),
-) -> CVAnalysisResponse:
+    with_plan: bool = Query(False, description="Also return the CV improvement plan (key `plan`)."),
+):
     """Upload a PDF CV: extracted text, detected skills and the simulated ATS report.
 
     Without ``offer`` the ATS runs in generic mode; with it, in offer mode (keyword match).
@@ -78,7 +85,11 @@ def cv_analyse(
         raise HTTPException(status_code=422, detail=cv.reason_if_invalid)
     skills = extract_skills(cv.text) if cv.format_valid else []
     analysis = analyse_cv(data, parsed_offer, lang=lang)
-    return CVAnalysisResponse(text=cv.text, skills=skills, analysis=analysis)
+    if not with_plan:  # the response keeps its previous shape: no `plan` key at all
+        body = CVAnalysisResponse(text=cv.text, skills=skills, analysis=analysis)
+        return JSONResponse(jsonable_encoder(body, exclude={"plan"}))
+    plan = improvement_plan(analysis, cv.text, lang=lang)
+    return CVAnalysisResponse(text=cv.text, skills=skills, analysis=analysis, plan=plan)
 
 
 @app.post("/ai/match", response_model=MatchResult)
@@ -98,6 +109,18 @@ def ai_explain(req: ExplainRequest) -> ExplainResponse:
     """Short explanation of a match for a company, or advice for the student."""
     fn = explain_for_company if req.audience == "company" else advice_for_student
     return ExplainResponse(text=fn(req.match, req.cv_text, req.offer, lang=req.lang))
+
+
+@app.post("/ai/skill-gaps", response_model=SkillGapReport)
+def ai_skill_gaps(req: SkillGapRequest) -> SkillGapReport:
+    """Skills to learn to match more of the CV's best offers, with the match-score gain of each."""
+    return skill_gaps(req.cv_text, req.cv_skills, req.offers, top_n=req.top_n, lang=req.lang)
+
+
+@app.post("/ai/improvement-plan", response_model=ImprovementPlan)
+def ai_improvement_plan(req: ImprovementPlanRequest) -> ImprovementPlan:
+    """Prioritized CV changes from an ATS report, each with the points it would earn back."""
+    return improvement_plan(req.report, req.cv_text, lang=req.lang)
 
 
 @app.get("/ai/health", response_model=HealthResponse)
