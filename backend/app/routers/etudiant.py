@@ -19,7 +19,7 @@ from app.notify import notify
 from app.queries import get_visible_offer, latest_cv, visible_offers
 from app.schemas import (
     CandidatureEtudiantOut, CandidatureIn, CVOut, EntretienOut, EtudiantOut, EtudiantUpdate, LacunesOut,
-    RecommandationOut, RecommandationsOut,
+    OffreEtudiantOut, RecommandationOut, RecommandationsOut,
 )
 from app.views import candidature_etudiant_out, cv_out, entretien_out, ia_statut, offre_out
 
@@ -65,7 +65,12 @@ async def upload_cv(file: UploadFile = File(...), et: Etudiant = Depends(current
     cv = CV(etudiant_id=et.id, fichier_pdf=rel, nom_fichier=file.filename or "cv.pdf")
     db.add(cv)
     db.flush()
-    ai_service.analyse_cv(db, cv, pdf)
+    try:
+        ai_service.analyse_cv(db, cv, pdf)
+    except ai_service.AIInvalidFile as e:
+        db.rollback()
+        path.unlink(missing_ok=True)
+        raise HTTPException(422, f"The PDF cannot be read: {e.detail}")
     db.commit()
     db.refresh(cv)
     return cv_out(cv)
@@ -98,7 +103,10 @@ def reanalyse_cv(cv_id: int, et: Etudiant = Depends(current_etudiant), db: Sessi
     if cv.analyse is not None and cv.analyse.statut_ia == "ok":
         return cv_out(cv)
     pdf = (get_settings().upload_dir / cv.fichier_pdf).read_bytes()
-    ai_service.analyse_cv(db, cv, pdf)
+    try:
+        ai_service.analyse_cv(db, cv, pdf)
+    except ai_service.AIInvalidFile as e:
+        raise HTTPException(422, f"The PDF cannot be read: {e.detail}")
     db.commit()
     db.refresh(cv)
     return cv_out(cv)
@@ -131,6 +139,23 @@ def get_recommandations(et: Etudiant = Depends(current_etudiant), db: Session = 
             conseil=r.get("conseil"), deja_postule=o.id in applied,
         ))
     return RecommandationsOut(cv_id=cv.id, ia=ia_statut(True), recommandations=recs)
+
+
+@router.get("/offres/{offre_id}", response_model=OffreEtudiantOut,
+            summary="Offer detail with my match score, matching/missing skills and the advice (Apply button)")
+def offer_detail(offre_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    offre = get_visible_offer(db, offre_id)
+    cand_id = db.scalar(select(Candidature.id).where(Candidature.etudiant_id == et.id, Candidature.offre_id == offre_id))
+    r, error = ai_service.conseil(db, et, latest_cv(db, et), offre)
+    if r is None:
+        return OffreEtudiantOut(offre=offre_out(offre), score=None, ia=ia_statut(False, error),
+                                deja_postule=cand_id is not None, candidature_id=cand_id)
+    return OffreEtudiantOut(
+        offre=offre_out(offre), score=r["score"], s_sem=r["s_sem"], c_comp=r["c_comp"],
+        competences_communes=r["matching_skills"], competences_manquantes=r["missing_skills"],
+        conseil=r.get("conseil"), ia=ia_statut(error is None, error), deja_postule=cand_id is not None,
+        candidature_id=cand_id,
+    )
 
 
 @router.get("/competences-a-travailler", response_model=LacunesOut,

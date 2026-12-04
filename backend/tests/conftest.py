@@ -18,6 +18,19 @@ from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.seed import seed  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def fake_ai():
+    """Every test talks to a fake AI module (no network)."""
+    import httpx
+
+    from app import ai_client
+    from tests.fake_ai import FakeAI
+    fake = FakeAI()
+    ai_client.transport = httpx.MockTransport(fake.handler)
+    yield fake
+    ai_client.transport = None
+
+
 @pytest.fixture
 def db():
     Base.metadata.drop_all(engine)

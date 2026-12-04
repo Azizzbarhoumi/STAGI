@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     ai_timeout_s: float = 60.0
     ai_lang: str = "en"  # the replay cache is complete in English (plan wording, learning tips)
     ai_skill_gaps_top_n: int = 5
+    ai_advice_top_n: int = 5  # student advice computed with the recommendations for the top N offers
 
     # Where uploaded PDFs are stored
     upload_dir: Path = BACKEND_DIR / "uploads"

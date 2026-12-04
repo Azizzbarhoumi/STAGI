@@ -172,7 +172,7 @@ def set_application_status(cand_id: int, body: StatutCandidatureIn, ent: Entrepr
              summary="Compute the match and explanation again (only useful when the AI was unavailable)")
 def rescore_application(cand_id: int, ent: Entreprise = Depends(validated_entreprise), db: Session = Depends(get_db)):
     c = _own_application(db, ent, cand_id)
-    if c.score_matching is None:
+    if c.score_matching is None or not (c.detail_matching or {}).get("explication"):
         ai_service.score_candidature(db, c)
         db.commit()
     return candidature_entreprise_out(c)

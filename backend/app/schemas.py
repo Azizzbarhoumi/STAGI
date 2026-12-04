@@ -168,6 +168,12 @@ class RecommandationOut(BaseModel):
     deja_postule: bool = False
 
 
+class OffreEtudiantOut(RecommandationOut):
+    """Offer detail for a student: the offer, its match with the latest CV and the advice."""
+    ia: IAStatut
+    candidature_id: int | None = None
+
+
 class RecommandationsOut(BaseModel):
     cv_id: int | None
     ia: IAStatut
