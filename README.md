@@ -1,18 +1,22 @@
 # STAGI
 
 STAGI is an internship-matching platform for students, companies and an administrator. This repository
-holds the **backend API** (FastAPI + PostgreSQL) and the **AI module** (`ai_module/`, frozen, see
-[its README](ai_module/README.md)). The backend calls the AI module over HTTP and never imports its
-code. The front end (Next.js) comes later. Every route it needs is documented below.
+holds the **front end** (React + Astryx, `frontend/`), the **backend API** (FastAPI + PostgreSQL) and
+the **AI module** (`ai_module/`, frozen, see [its README](ai_module/README.md)). The backend calls the
+AI module over HTTP and never imports its code. Every route is documented below.
 
 ```
 STAGI/
-  docker-compose.yml     db (PostgreSQL 16) + ai (AI module, replay mode) + backend
+  docker-compose.yml     db (PostgreSQL 16) + ai (AI module, replay mode) + backend + frontend
   docker/                ai.Dockerfile: image of ai_module built without touching that folder
   backend/
     app/                 FastAPI app: models (11 tables), routers, AI client and AI service
     alembic/             migrations
     tests/               offline pytest suite (SQLite + fake AI module)
+  frontend/              React 19 + Vite + Astryx web app (see "Front end" below)
+    e2e/demo.spec.ts     Playwright test of the demo golden path
+  demo_backup/           screenshots of each golden-path step, taken by that test
+  docs/                  UML diagrams, mockups, use_case_coverage.md
   scripts/
     demo_scenario.py     plays the 8 demo steps through the HTTP API
   ai_module/             the AI module (do not modify: the replay cache depends on it)
@@ -29,6 +33,7 @@ docker compose up --build -d
 At start-up the backend applies the migrations and seeds the demo data. The seed does nothing
 if users already exist.
 
+- Web app: http://localhost:3000 (demo accounts one click away on the sign-in page)
 - API and Swagger: http://localhost:8000/docs. Click **Authorize** and use a demo account's
   email and password.
 - AI module: http://localhost:8001/docs
@@ -44,6 +49,13 @@ python scripts/demo_scenario.py            # needs: pip install httpx
 The script prints each step and its checks and ends with `DEMO SCENARIO OK` (exit code 0).
 It was run with the AI module in replay mode and both API keys unset. All 8 steps passed, and
 every AI result came from the committed cache.
+
+Compose passes `GROQ_API_KEY` and `MISTRAL_API_KEY` from your shell to the AI container. Replay
+mode never uses them, but to be sure they are unset (PowerShell):
+
+```powershell
+$env:MISTRAL_API_KEY=''; $env:GROQ_API_KEY=''; docker compose up --build -d
+```
 
 Stop everything with `docker compose down`. Add `-v` to also delete the database and the
 uploaded PDFs.
@@ -64,6 +76,110 @@ uvicorn app.main:app --port 8000
 pytest
 ```
 
+## Front end
+
+`frontend/` is a React 19 + TypeScript app built with Vite and the
+[Astryx](https://www.npmjs.com/package/@astryxdesign/core) design system (0.7.18, beta): every
+component, layout and template comes from Astryx, with icons from Heroicons. There is no Tailwind and
+no other component library. The theme `stagi` (`src/themes/stagi/`) is Astryx's neutral theme with
+one blue accent, a 16 px base font and 14 px supporting text.
+
+The UI is in English: all strings are in `src/lib/i18n.ts`, and the backend's French status values
+are shown as English badges, mapped in `src/lib/status.ts`. AI texts are shown as received. Dates are
+in Tunis time (`Dec 10, 2026, 10:00`); interview times are typed in Tunis time and sent with `+01:00`.
+The API client is typed from the backend's OpenAPI schema (`openapi-fetch`, types in
+`src/api/schema.d.ts`, regenerated with `npm run gen:api` after dumping `frontend/openapi.json`).
+
+Screens, by role (each use case of the diagram and its screen: [docs/use_case_coverage.md](docs/use_case_coverage.md)):
+
+- **Student**: My CV (upload, ATS score, points lost, plan, what the ATS sees), Recommended offers
+  (RapportCompatibilite: score breakdown, matched and missing skills, advice; plus skills to work on),
+  All offers (search and filters), Offer detail and Apply, My applications (edit message, withdraw,
+  confirm or cancel the interview), Notifications, Profile.
+- **Company**: My offers (create, edit, publish, close, publish again, delete a draft), Applications
+  ranked by match score (search, minimum score, shortlisted only), Candidate (breakdown, why this
+  score, CV, Decision: shortlist, accept, refuse; schedule an interview), Interviews (change, cancel,
+  mark completed), Company profile.
+- **Administrator**: Pending companies (validate, reject), Users (suspend, reactivate), Offer
+  moderation (flag, restore), Statistics (StatistiquesGlobales).
+
+The header has a bell with the unread count and, in demo builds, an account switcher.
+
+### Run it
+
+With Compose it is the `frontend` service on http://localhost:3000 (a production build served by
+`vite preview`). For development, with the backend on port 8000:
+
+```powershell
+cd frontend
+npm ci
+$env:VITE_DEMO_QUICK_LOGIN='true'; npm run dev      # http://localhost:5173
+```
+
+| Variable (build time) | Default | Meaning |
+|---|---|---|
+| `VITE_API_URL` | `http://localhost:8000` | backend URL, as the browser sees it |
+| `VITE_DEMO_QUICK_LOGIN` | `true` in Compose, unset in `npm run dev` | shows the demo accounts on the sign-in page and the account switcher in the header |
+
+Quick login reads the "Demo accounts" table of this README at build time, so the credentials are
+written in one place only. Turn it off for anything but a demo. The backend accepts browser calls
+from the origins in `CORS_ORIGINS` (default: ports 3000 and 5173 of localhost).
+
+### Demo test
+
+`frontend/e2e/demo.spec.ts` plays the golden path in the browser on the demo-v1 seed:
+
+1. The administrator validates Atlas AI Labs.
+2. Atlas publishes "Commercial AI agent (RAG)".
+3. Sami uploads his CV (ATS 80).
+4. His recommendations show that offer first (78).
+5. Sami, Yasmine and Karim apply.
+6. Atlas sees them ranked (Sami 78, Yasmine 34, Karim 16), shortlists Sami and schedules an interview
+   on Dec 10, 2026, 10:00.
+7. Sami confirms the interview.
+8. The administrator opens the statistics.
+
+It resets the database first and saves one screenshot per step in `demo_backup/`. Run it against the
+running stack:
+
+```powershell
+cd frontend
+npm run e2e
+```
+
+It uses Microsoft Edge (`E2E_CHANNEL`, default `msedge`), so no browser download is needed.
+`E2E_BASE_URL` changes the target (default http://localhost:3000) and `E2E_SKIP_RESET=1` keeps the
+data. Last run: passed in 21 s against Compose, AI module in replay mode with both keys empty.
+
+### Astryx notes (beta)
+
+No Astryx component had to be replaced. Workarounds used:
+
+- An icon-only `Button` does not show a badge, so the unread count in the header is a separate
+  `Badge` next to the bell.
+- `Button icon` needs an `<Icon />` element; a string is rendered as text.
+- `DateInput` and `DateTimeInput` use branded string types for their value: the app casts its ISO
+  strings to the prop type (`src/components/InterviewForm.tsx`).
+- The neutral theme's supporting text is 12 px; the `stagi` theme sets `--font-size-sm` to 14 px.
+- Table columns take no numeric `width`.
+
+### Backend changes made for the front end
+
+All covered by `backend/tests/test_frontend_routes.py` (8 tests; the full suite passes, 38 tests).
+
+| Change | Why |
+|---|---|
+| CORS middleware, origins in `CORS_ORIGINS` | the browser app runs on another port than the API |
+| `GET /offres/competences` | skill picker of the offer form (the AI's skill catalogue) |
+| `PATCH /entreprise/profil` | use case "Gérer son profil" for companies |
+| `DELETE /entreprise/offres/{id}` (409 once it has applications) | use case "supprimer une offre" |
+| `PATCH /entreprise/entretiens/{id}` (back to Planned) | change an interview's time or place |
+| `PATCH /etudiant/candidatures/{id}` (while Pending) | use case "modifier sa candidature" (the message) |
+| `GET /admin/utilisateurs`, `POST .../suspendre`, `.../reactiver` | use case "Gérer les utilisateurs" |
+| `GET /admin/offres`, `POST .../signaler`, `.../retablir`; migration `b7c1d2e3f4a5` adds the offer status `signalee` and `motif_signalement` | use case "Modérer les offres" |
+| Interviews carry the offer title, student name and company name; student applications carry their message | the interview lists and the edit-message dialog need them without extra calls |
+| `opentelemetry-api<1.46` in `requirements.txt` | 1.46 breaks the telemetry hook of FastAPI 0.165 (`get_logger` signature): every request in the Docker image returned 500 |
+
 ## Environment variables
 
 Backend settings are read from the environment, or from `backend/.env`.
@@ -82,6 +198,7 @@ Backend settings are read from the environment, or from `backend/.env`.
 | `UPLOAD_DIR` | `backend/uploads` | where uploaded PDFs are stored (`/uploads` volume in Compose) |
 | `MAX_UPLOAD_MB` | `5` | maximum PDF size |
 | `SEED_DATA_DIR` | `ai_module/data` | `offers.json`, `skills.json` and the demo CVs (mounted read-only in Compose) |
+| `CORS_ORIGINS` | `["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:5173"]` | origins allowed to call the API from a browser (JSON list) |
 
 Compose also reads these from your shell or a root `.env` file:
 
