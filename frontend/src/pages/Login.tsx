@@ -19,7 +19,7 @@ import {ROLE_LABEL} from '../lib/status';
 import {t} from '../lib/i18n';
 
 // Standalone auth page paints its own body background (no host shell).
-const pageStyle: CSSProperties = {minHeight: '100%', backgroundColor: 'var(--color-background-body)'};
+const pageStyle: CSSProperties = {minHeight: '100vh', backgroundColor: 'var(--color-background-body)'};
 const contentStyle: CSSProperties = {width: '100%', maxWidth: 480};
 
 export default function LoginPage() {

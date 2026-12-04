@@ -9,7 +9,8 @@ import App from "./App";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Theme theme={themes[defaultThemeSlug]}>
+    {/* always light, like the mockups and the demo screenshots, whatever the OS setting */}
+    <Theme theme={themes[defaultThemeSlug]} mode="light">
       <App />
     </Theme>
   </StrictMode>,
