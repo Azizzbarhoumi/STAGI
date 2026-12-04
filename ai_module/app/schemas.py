@@ -224,7 +224,8 @@ class ImprovementPlan(BaseModel):
     score_ats: int
     steps: list[PlanStep]                # at most 6, most points first, quick first on ties
     potential_gain: float
-    potential_score: int                 # min(score_ats + potential_gain, 100): a potential, not a prediction
+    potential_score: int                 # score_ats + potential_gain, capped by improvement.potential_cap
+    potential_label: str                 # "up to N" / "jusqu'à N": a potential, not a prediction
     disclaimer: str
     notes: list[str] = Field(default_factory=list)
 

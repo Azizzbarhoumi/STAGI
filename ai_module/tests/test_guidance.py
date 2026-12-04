@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 import app.providers as providers
 from app.ats import analyse_cv
+from app.ats_engine.weights import load_weights
 from app.guidance import compute_plan, improvement_plan, skill_gaps
 from app.guidance_llm import check_action, check_example, invented_numbers, names_a_resource
 from app.main import app
@@ -151,8 +152,18 @@ def test_plan_points_order_and_potential() -> None:
     lost = sorted((i.max - i.earned for i in r.items if i.earned < i.max), reverse=True)
     assert gains == pytest.approx(lost[: len(gains)])  # the biggest losses, none skipped
     assert plan.potential_gain == pytest.approx(sum(gains))
-    assert plan.potential_score == min(round(r.score_ats + plan.potential_gain), 100)
-    assert "not a prediction" in plan.disclaimer
+    cap = load_weights()["improvement"]["potential_cap"]
+    assert plan.potential_score == max(r.score_ats, min(round(r.score_ats + plan.potential_gain), cap))
+    assert plan.potential_label == f"up to {plan.potential_score}" and "not a prediction" in plan.disclaimer
+
+
+def test_potential_is_capped_by_the_yaml() -> None:
+    r = report()
+    capped = compute_plan(r.model_copy(update={"score_ats": 85}), "fr")
+    assert capped.potential_score == load_weights()["improvement"]["potential_cap"] == 90
+    assert capped.potential_label == "jusqu'à 90"
+    above = compute_plan(r.model_copy(update={"score_ats": 95}), "en")
+    assert above.potential_score == 95  # never below the current score
 
 
 def test_quick_steps_first_on_ties() -> None:
@@ -172,8 +183,6 @@ def test_stuffing_is_a_step() -> None:
 
 
 def test_effort_comes_from_the_yaml() -> None:
-    from app.ats_engine.weights import load_weights
-
     effort = load_weights()["improvement"]["effort"]
     assert all(st.effort == effort[st.item_id] for st in compute_plan(report(), "en").steps)
 

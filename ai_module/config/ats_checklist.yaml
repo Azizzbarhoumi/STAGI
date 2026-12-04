@@ -115,6 +115,7 @@ stuffing:                     # subtracted from block C, never below 0
 # bullets or the layout), long (new project, experience or certification). Every item id has one.
 improvement:
   max_steps: 6
+  potential_cap: 90           # potential_score never exceeds this (shown as "up to N")
   effort:
     single_column: medium
     no_tables: medium

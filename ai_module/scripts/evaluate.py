@@ -233,7 +233,7 @@ def guidance(reports, offers: list[Offer], provider, lang: str) -> bool:
 
         report = generic[name]
         plan = improvement_plan(report, cv.text, lang=lang, provider=provider)
-        print(f"     plan: score {plan.score_ats} -> potential {plan.potential_score} (+{plan.potential_gain:g}); "
+        print(f"     plan: score {plan.score_ats} -> potential {plan.potential_label} (steps worth +{plan.potential_gain:g}); "
               f"{plan.disclaimer}")
         for st in plan.steps:
             print(f"     {st.item_id:<22}{st.points_gain:>+6.2f}  {st.effort:<7}{st.action[:80]}")

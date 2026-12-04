@@ -322,8 +322,10 @@ Response (Student C, first 2 of 8 gaps):
    `improvement.effort` in `config/ats_checklist.yaml`: a GitHub link is quick, quantifying
    bullets is medium, adding a project or an internship is long).
 2. Sorted by `points_gain`, quick steps first on ties, top 6.
-3. `potential_gain` = sum of the listed steps, `potential_score` = `min(score_ats +
-   potential_gain, 100)`, with a `disclaimer`: it is a potential, not a prediction.
+3. `potential_gain` = sum of the listed steps, `potential_score` = `score_ats +
+   potential_gain` capped at `improvement.potential_cap` (90 in `config/ats_checklist.yaml`,
+   never below the current score), `potential_label` = "up to N" ("jusqu'à N" in French), and a
+   `disclaimer`: it is a potential, not a prediction.
 4. One cached LLM call rephrases each action in the requested language. A rephrasing that adds
    a figure or a skill the code's action does not contain is discarded (the code's text stays).
    For the bullet items (`action_verbs`, `quantified`, `named_tech`, `bullet_length`) it may
@@ -350,6 +352,7 @@ Response (Student C, first 2 of 6 steps, in replay without the LLM wording):
   ],
   "potential_gain": 35.0,
   "potential_score": 69,
+  "potential_label": "up to 69",
   "disclaimer": "Potential score if every step is done: an order of magnitude, not a prediction.",
   "notes": ["Plan wording not in the cache (AI_MODE=replay): checklist actions, no example."]
 }
@@ -372,7 +375,7 @@ and a sentence in `notes`. They never fail because of the LLM.
 |---|---|---|---|
 | CV upload | `POST /ai/cv/analyse` (add `?with_plan=true` to get the plan in the same call) | `text`, `skills`, `analysis` (and `plan`) | ATS score, label, items, plan |
 | Student opens "skills to learn" | `POST /ai/skill-gaps` with the stored `text` and `skills` and the current offers | nothing required (recompute when offers change) or cache the `SkillGapReport` per CV | each gap: skill, offers affected (link the `offer_ids`), `+score_gain` points of match, `how_to_learn` |
-| Student opens "improve my CV" | `POST /ai/improvement-plan` with the stored `analysis` and `text` (not needed if `with_plan` was used) | the `ImprovementPlan` per analysis | steps with `+points_gain` and `effort`, the example if any, `potential_score` with its `disclaimer` |
+| Student opens "improve my CV" | `POST /ai/improvement-plan` with the stored `analysis` and `text` (not needed if `with_plan` was used) | the `ImprovementPlan` per analysis | steps with `+points_gain` and `effort`, the example if any, `potential_label` ("up to N") with its `disclaimer` |
 
 Pass `text`, `skills` and `analysis` back exactly as `/ai/cv/analyse` returned them (replay needs
 byte-identical inputs, and the plan reads the item `evidence`). Show `notes` when not empty.

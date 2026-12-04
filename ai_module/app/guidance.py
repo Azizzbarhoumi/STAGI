@@ -13,6 +13,7 @@ from app.schemas import ATSReport, ImprovementPlan, Offer, PlanStep, SkillGap, S
 
 MAX_GAPS = 8
 _EFFORT_RANK = {"quick": 0, "medium": 1, "long": 2}
+UP_TO = {"fr": "jusqu'à {n}", "en": "up to {n}"}
 DISCLAIMER = {
     "fr": "Score potentiel si toutes les étapes sont faites : un ordre de grandeur, pas une prédiction.",
     "en": "Potential score if every step is done: an order of magnitude, not a prediction.",
@@ -99,9 +100,10 @@ def compute_plan(report: ATSReport, lang: str = "fr") -> ImprovementPlan:
                       points_gain=round(i.max - i.earned, 2), effort=effort[i.id])
              for i in lost[: cfg["max_steps"]]]
     gain = round(sum(s.points_gain for s in steps), 2)
-    return ImprovementPlan(score_ats=report.score_ats, steps=steps, potential_gain=gain,
-                           potential_score=int(round(min(report.score_ats + gain, 100))),
-                           disclaimer=DISCLAIMER[lang])
+    # capped (YAML), and never below the current score when that is already above the cap
+    potential = int(round(max(report.score_ats, min(report.score_ats + gain, cfg["potential_cap"]))))
+    return ImprovementPlan(score_ats=report.score_ats, steps=steps, potential_gain=gain, potential_score=potential,
+                           potential_label=UP_TO[lang].format(n=potential), disclaimer=DISCLAIMER[lang])
 
 
 def improvement_plan(report: ATSReport, cv_text: str, lang: str = "fr",
