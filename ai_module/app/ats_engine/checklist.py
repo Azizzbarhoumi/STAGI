@@ -211,3 +211,86 @@ def skills_items(lay: Layout, offer, w: dict, lang: str) -> tuple[list[Checklist
         why = ", ".join(kw.stuffed) if kw.stuffed else f"skills section = {pct(kw.skills_section_share)} of the text"
         out.append(make_item("skills", "stuffing", -pen, 0, lang, why, skills=why))
     return out, facts
+
+
+# ---- B. Content quality (LLM + verified quote) ----------------------------------------------------
+NL = chr(10)
+
+
+def llm_items(lay: Layout, provider, cfg: dict, lang: str, notes: list[str]) -> list[ChecklistItem]:
+    """Project completeness, targeted summary and spelling. The LLM answers yes/no with a quote;
+    code keeps only quotes found in the CV and computes the points."""
+    from app.ats_engine.llm import checklist_checks, line_break_artifact, normalize_quote, verified
+
+    pts = cfg["items"]
+    proj_section = "projects" if lay.sections.get("projects") else "experience"
+    projects_text = NL.join(lay.sections.get(proj_section, []))
+    code_projects = lay.entries.get(proj_section, [])
+    summary_lines = lay.sections.get("profile", [])
+    first_lines = NL.join(summary_lines[: cfg["profile_max_lines"]])
+
+    out, note = (None, None)
+    if provider is not None and lay.text.strip():
+        out, note = checklist_checks(provider, projects_text, NL.join(summary_lines), lay.text)
+    if note:
+        notes.append(texts.CHECKLIST_NOTES[lang][note])
+    skipped = "not checked (" + ("replay cache miss" if note == "checklist_cache_miss" else "LLM unavailable") + ")"
+
+    # project completeness
+    if not projects_text:
+        proj = make_item("content", "project_completeness", 0, pts["project_completeness"], lang,
+                         "no Projects or Experience section", how="llm+quote", detail="")
+    elif out is None:
+        proj = make_item("content", "project_completeness", 0, pts["project_completeness"], lang, skipped,
+                         how="llm+quote", detail="")
+    else:
+        n = max(len(code_projects), len(out.projects)) or 1
+        complete, gaps, example = 0, [], None
+        for p in out.projects:
+            parts = {"goal": p.goal, "technologies": p.technologies, "result_or_role": p.result_or_role}
+            lacking = [k for k, c in parts.items() if not (c.ok and verified(c.quote, projects_text))]
+            if lacking:
+                gaps.append(f"{(p.name or '?')[:40]}: no {'/'.join(lacking)}")
+            else:
+                complete += 1
+                example = example or p.result_or_role.quote
+        share = complete / n
+        frac = 1.0 if complete >= n else (0.5 if share > cfg["project_completeness_half_share"] else 0.0)
+        ev = f"{complete}/{n} projects state goal, technologies and result/role"
+        if gaps:
+            ev += "; " + "; ".join(gaps[:3])
+        elif example:
+            ev += f'; e.g. "{normalize_quote(example)[:60]}"'
+        proj = make_item("content", "project_completeness", pts["project_completeness"] * frac,
+                         pts["project_completeness"], lang, ev, how="llm+quote",
+                         detail=("Incomplete: " + "; ".join(gaps[:3]) + ".") if gaps else "")
+
+    # targeted summary
+    if not summary_lines:
+        prof = make_item("content", "specific_profile", 0, pts["specific_profile"], lang, "no summary section",
+                         how="llm+quote")
+    elif out is None:
+        prof = make_item("content", "specific_profile", 0, pts["specific_profile"], lang, skipped, how="llm+quote")
+    else:
+        t = out.profile_target
+        ok = t.ok and verified(t.quote, first_lines)
+        ev = (f'"{normalize_quote(t.quote)[:80]}"' if ok else
+              (f'quote not in the first {cfg["profile_max_lines"]} lines: "{normalize_quote(t.quote)[:60]}"'
+               if t.ok and t.quote else "no target role or domain named"))
+        prof = make_item("content", "specific_profile", pts["specific_profile"] if ok else 0, pts["specific_profile"],
+                         lang, ev, how="llm+quote")
+
+    # spelling and grammar
+    if out is None:
+        spell = make_item("content", "spelling", 0, pts["spelling"], lang, skipped, how="llm+quote", errors="-")
+    else:
+        errs = [e for e in out.spelling_errors
+                if verified(e.quote, lay.text) and not line_break_artifact(e.quote)
+                and normalize_quote(e.quote) != normalize_quote(e.correction)]
+        n_err = len(errs)
+        frac = next((f for limit, f in cfg["spelling_bands"] if n_err <= limit), 0.0)
+        listed = "; ".join(f'"{e.quote}" -> "{e.correction}"' for e in errs[:4])
+        spell = make_item("content", "spelling", pts["spelling"] * frac, pts["spelling"], lang,
+                          f"{n_err} verified error(s)" + (f": {listed}" if listed else ""), how="llm+quote",
+                          errors=listed or "-")
+    return [proj, prof, spell]

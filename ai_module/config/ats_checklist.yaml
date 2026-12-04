@@ -100,7 +100,7 @@ skills:
                freelance, emploi, work, employe, employee, assistant, developer, developpeur, engineer]
   extras_headings: [certifications, interests]
   extras_words: [certification, certificat, certified, certifie, award, prix, laureat, winner,
-                 hackathon, competition, concours, club, ieee, association, benevole, volunteer, leadership,
+                 hackathon, competition, club, ieee, association, benevole, volunteer, leadership,
                  mooc, coursera, finaliste, finalist, olympiade, olympiad]
 
 stuffing:                     # subtracted from block C, never below 0
