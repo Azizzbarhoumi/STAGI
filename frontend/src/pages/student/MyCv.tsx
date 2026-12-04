@@ -16,7 +16,7 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Icon} from '@astryxdesign/core/Icon';
 import {useToast} from '@astryxdesign/core/Toast';
-import {api, ApiError, call, type Schemas} from '../../api/client';
+import {api, call, type Schemas} from '../../api/client';
 import {useApi} from '../../lib/useApi';
 import {formatDateTime} from '../../lib/dates';
 import {isPdf, openPdf} from '../../lib/pdf';
@@ -358,14 +358,9 @@ export default function MyCvPage() {
   const showToast = useToast();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isAnalysing, setIsAnalysing] = useState(false);
-  const cv = useApi<Cv | null>(async () => {
-    try {
-      return await call(api.GET('/etudiant/cv'));
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 404) return null;
-      throw e;
-    }
-  });
+  // The list (newest first) instead of GET /etudiant/cv, which answers 404 before the first
+  // upload and would log a network error in the console.
+  const cv = useApi<Cv | null>(async () => (await call(api.GET('/etudiant/cvs')))[0] ?? null);
 
   const analyse = async (id: number) => {
     setIsAnalysing(true);
