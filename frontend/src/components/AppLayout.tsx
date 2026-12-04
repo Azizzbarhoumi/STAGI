@@ -129,14 +129,16 @@ export function AppLayout() {
           endContent={
             <HStack gap={3} vAlign="center">
               <RoleSwitcher />
-              <Button
-                label={t.nav.notificationsUnread(unread)}
-                isIconOnly
-                variant="ghost"
-                icon={<Icon icon={BellIcon} size="md" />}
-                href="/notifications"
-                endContent={unread ? <Badge label={String(unread)} variant="error" /> : undefined}
-              />
+              <HStack gap={0.5} vAlign="center">
+                <Button
+                  label={t.nav.notificationsUnread(unread)}
+                  isIconOnly
+                  variant="ghost"
+                  icon={<Icon icon={BellIcon} size="md" />}
+                  href="/notifications"
+                />
+                {unread > 0 && <Badge label={String(unread)} variant="error" />}
+              </HStack>
               <Text weight="medium">{displayName(me)}</Text>
               <Button
                 label={t.nav.signOut}

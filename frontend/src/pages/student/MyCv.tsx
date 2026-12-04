@@ -76,7 +76,17 @@ const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Upload dialog: PDF only (checked here and by the backend). */
-function UploadDialog({isOpen, onOpenChange, onUploaded}: {isOpen: boolean; onOpenChange: (o: boolean) => void; onUploaded: () => void}) {
+function UploadDialog({
+  isOpen,
+  isReplacing,
+  onOpenChange,
+  onUploaded,
+}: {
+  isOpen: boolean;
+  isReplacing: boolean;
+  onOpenChange: (o: boolean) => void;
+  onUploaded: () => void;
+}) {
   const showToast = useToast();
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState('');
@@ -113,7 +123,7 @@ function UploadDialog({isOpen, onOpenChange, onUploaded}: {isOpen: boolean; onOp
 
   return (
     <Dialog isOpen={isOpen} onOpenChange={o => !isUploading && onOpenChange(o)} width={520} purpose="form">
-      <DialogHeader title={t.cv.uploadNew} subtitle={t.cv.uploadHint} onOpenChange={o => !isUploading && onOpenChange(o)} />
+      <DialogHeader title={isReplacing ? t.cv.uploadNew : t.cv.uploadFirst} subtitle={t.cv.uploadHint} onOpenChange={o => !isUploading && onOpenChange(o)} />
       <VStack gap={4} padding={4}>
         {error && <Banner status="error" title={error} />}
         <FileInput
@@ -416,7 +426,7 @@ export default function MyCvPage() {
         }
       />
       {body}
-      <UploadDialog isOpen={isUploadOpen} onOpenChange={setIsUploadOpen} onUploaded={() => void cv.reload()} />
+      <UploadDialog isOpen={isUploadOpen} isReplacing={!!data} onOpenChange={setIsUploadOpen} onUploaded={() => void cv.reload()} />
     </VStack>
   );
 }

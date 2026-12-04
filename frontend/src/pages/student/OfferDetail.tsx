@@ -113,19 +113,6 @@ export default function OfferDetailPage() {
         </VStack>
         <VStack gap={4}>
           <AiUnavailableBanner ia={data.ia} />
-          {data.score != null && (
-            <Card>
-              <VStack gap={3}>
-                <ScoreGauge label={t.score.match} score={data.score} size="lg" caption={t.score.matchLevel(scoreLevel(data.score).label)} />
-                <Breakdown match={data} />
-                <SkillLists match={data} />
-                <Advice text={data.conseil} />
-                <Text type="supporting" color="secondary">
-                  {t.score.formula}
-                </Text>
-              </VStack>
-            </Card>
-          )}
           <Card>
             {data.deja_postule ? (
               <Banner
@@ -156,6 +143,19 @@ export default function OfferDetailPage() {
               </VStack>
             )}
           </Card>
+          {data.score != null && (
+            <Card>
+              <VStack gap={3}>
+                <ScoreGauge label={t.score.match} score={data.score} size="lg" caption={t.score.matchLevel(scoreLevel(data.score).label)} />
+                <Breakdown match={data} />
+                <SkillLists match={data} />
+                <Advice text={data.conseil} />
+                <Text type="supporting" color="secondary">
+                  {t.score.formula}
+                </Text>
+              </VStack>
+            </Card>
+          )}
         </VStack>
       </Grid>
     </VStack>
