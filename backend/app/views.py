@@ -22,12 +22,17 @@ def offre_out(o: OffreStage, nb_candidatures: int | None = None) -> OffreOut:
         date_limite=o.date_limite, date_publication=o.date_publication,
         competences=[oc.competence.libelle for oc in o.competences],
         entreprise=EntrepriseMini(id=o.entreprise.id, nom=o.entreprise.nom, ville=o.entreprise.ville),
-        nb_candidatures=nb_candidatures,
+        nb_candidatures=nb_candidatures, motif_signalement=o.motif_signalement,
     )
 
 
 def entretien_out(e: Entretien) -> EntretienOut:
-    return EntretienOut.model_validate(e)
+    c = e.candidature
+    out = EntretienOut.model_validate(e)
+    out.offre_id, out.offre_titre = c.offre_id, c.offre.titre
+    out.etudiant_nom = f"{c.etudiant.prenom} {c.etudiant.nom}"
+    out.entreprise_nom = c.offre.entreprise.nom
+    return out
 
 
 def analyse_out(a: AnalyseCV | None) -> AnalyseOut | None:
@@ -56,7 +61,7 @@ def cv_out(cv: CV) -> CVOut:
 def candidature_etudiant_out(c: Candidature) -> CandidatureEtudiantOut:
     return CandidatureEtudiantOut(
         id=c.id, statut=c.statut, date_depot=c.date_depot, date_maj=c.date_maj, offre=offre_out(c.offre),
-        score_matching=c.score_matching, entretiens=[entretien_out(e) for e in c.entretiens],
+        score_matching=c.score_matching, message=c.message, entretiens=[entretien_out(e) for e in c.entretiens],
     )
 
 

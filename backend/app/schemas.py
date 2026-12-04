@@ -68,6 +68,14 @@ class EtudiantUpdate(BaseModel):
     ville: str | None = None
 
 
+class EntrepriseUpdate(BaseModel):
+    nom: str | None = None
+    secteur: str | None = None
+    ville: str | None = None
+    description: str | None = None
+    site_web: str | None = None
+
+
 class EntrepriseOut(ORM):
     id: int
     nom: str
@@ -125,6 +133,7 @@ class OffreOut(BaseModel):
     competences: list[str]
     entreprise: EntrepriseMini
     nb_candidatures: int | None = None  # only in the company's own list
+    motif_signalement: str | None = None  # reason given by the administrator for a flagged offer
 
 
 # --- AI status -------------------------------------------------------------
@@ -212,6 +221,31 @@ class EntretienOut(ORM):
     lieu: str | None
     statut: str
     commentaire: str | None
+    # context for the interview lists (filled by views.entretien_out)
+    offre_id: int | None = None
+    offre_titre: str | None = None
+    etudiant_nom: str | None = None
+    entreprise_nom: str | None = None
+
+
+class EntretienUpdate(BaseModel):
+    date_heure: datetime | None = None
+    mode: Literal["presentiel", "visio", "telephone"] | None = None
+    lieu: str | None = None
+    commentaire: str | None = None
+
+
+class CandidatureUpdate(BaseModel):
+    message: str | None = None
+
+
+class UtilisateurOut(BaseModel):
+    id: int
+    email: str
+    role: str
+    statut: str
+    date_inscription: datetime | None = None
+    nom: str  # student full name, company name or "Administrator"
 
 
 class EtudiantMini(BaseModel):
@@ -231,6 +265,7 @@ class CandidatureEtudiantOut(BaseModel):
     date_maj: datetime
     offre: OffreOut
     score_matching: float | None
+    message: str | None = None
     entretiens: list[EntretienOut]
 
 

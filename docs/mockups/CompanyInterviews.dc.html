@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Company - Interviews and notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#4B5563;text-decoration:none}a:hover{color:#111827}
+</style>
+</helmet>
+<div style="min-height: 800px; background: #F7F8FA; font-family: Inter, system-ui, sans-serif; color: #111827; font-size: 16px">
+  <div style="height: 64px; background: #FFFFFF; border-bottom: 1px solid #E5E7EB; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; flex-wrap: wrap; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 40px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 32px; height: 32px; border-radius: 8px; background: #4338CA; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center">S</div>
+        <span style="font-weight: 700; font-size: 18px">STAGI</span>
+      </div>
+      <div style="display: flex; gap: 28px; font-weight: 500">
+        <a href="CompanyOffers.dc.html" style="padding: 21px 0">My offers</a>
+        <a href="Company.dc.html" style="padding: 21px 0">Applications</a>
+        <a href="CompanyInterviews.dc.html" style="color: #4338CA; border-bottom: 2px solid #4338CA; padding: 21px 0">Interviews</a>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 20px">
+      <div style="position: relative; width: 40px; height: 40px; border: 1px solid #E5E7EB; border-radius: 10px; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" aria-label="Notifications" role="img"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        <span style="position: absolute; top: -6px; right: -6px; background: #B91C1C; color: #FFFFFF; font-size: 12px; font-weight: 600; border-radius: 10px; padding: 1px 6px">3</span>
+      </div>
+      <div style="text-align: right; line-height: 1.25">
+        <div style="font-weight: 600">TechVision</div>
+        <div style="font-size: 13px; color: #4B5563">Company</div>
+      </div>
+    </div>
+  </div>
+  <div style="max-width: 1280px; margin: 0 auto; padding: 32px 40px 48px; box-sizing: border-box">
+    <h1 style="margin: 0; font-size: 32px; font-weight: 700">Interviews and notifications</h1>
+    <p style="margin: 6px 0 24px; color: #4B5563">All times are shown in Tunis time.</p>
+    <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start">
+      <div style="flex: 3 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px">
+        <div style="font-weight: 700; font-size: 18px; margin-bottom: 8px">Planned interviews</div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+          <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 16px 0; border-top: 1px solid #E5E7EB">
+            <div style="flex: 2 1 200px; min-width: 0"><div style="font-weight: 600">{{r.name}}</div><div style="font-size: 14px; color: #4B5563">{{r.offer}}</div></div>
+            <div style="flex: 2 1 200px"><div style="font-weight: 600">{{r.when}}</div><div style="font-size: 14px; color: #4B5563">{{r.where}}</div></div>
+            <div style="flex: 1 1 120px"><span style="background: {{r.sbg}}; color: {{r.sfg}}; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 3px 12px">{{r.status}}</span></div>
+            <div style="flex: 1 1 140px; display: flex; gap: 8px"><span style="border: 1px solid #E5E7EB; border-radius: 8px; padding: 5px 12px; font-weight: 500">Edit</span><span style="border: 1px solid #B91C1C; color: #B91C1C; border-radius: 8px; padding: 5px 12px; font-weight: 500">Cancel</span></div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="flex: 2 1 380px; min-width: 0; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px">
+        <div style="display: flex; justify-content: space-between; align-items: center"><div style="font-weight: 700; font-size: 18px">Notifications</div><div style="color: #4338CA; font-weight: 600">Mark all as read</div></div>
+        <sc-for list="{{notes}}" as="n" hint-placeholder-count="3">
+          <div style="display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid #E5E7EB; margin-top: 12px">
+            <div style="flex: none; width: 10px; height: 10px; border-radius: 5px; margin-top: 6px; background: {{n.dot}}"></div>
+            <div><div style="font-weight: 600">{{n.text}}</div><div style="font-size: 14px; color: #4B5563">{{n.when}}</div></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      rows: [
+        { name: 'Sami Ben Salah', offer: 'Commercial AI agent (RAG)', when: 'Dec 10, 2026, 10:00', where: 'Video call', status: 'Confirmed', sbg: '#DCFCE7', sfg: '#15803D' },
+        { name: 'Yasmine Gharbi', offer: 'Commercial AI agent (RAG)', when: 'Dec 11, 2026, 14:30', where: 'TechVision office, Tunis', status: 'Planned', sbg: '#FEF3C7', sfg: '#92400E' },
+        { name: 'Karim Jebali', offer: 'Sales data dashboard', when: 'Nov 20, 2026, 11:00', where: 'Video call', status: 'Completed', sbg: '#F3F4F6', sfg: '#374151' }
+      ],
+      notes: [
+        { dot: '#4338CA', text: 'Sami Ben Salah confirmed the interview of Dec 10, 10:00', when: 'Dec 6, 2026, 18:42' },
+        { dot: '#4338CA', text: 'New application: Yasmine Gharbi, match score 74', when: 'Dec 6, 2026, 09:15' },
+        { dot: '#9CA3AF', text: 'Your company account was validated by the administrator', when: 'Dec 4, 2026, 12:00' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

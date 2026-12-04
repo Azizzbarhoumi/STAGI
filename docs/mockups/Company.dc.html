@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Company - Ranked applications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#4B5563;text-decoration:none}a:hover{color:#111827}
+</style>
+</helmet>
+<div style="min-height: 1180px; background: #F7F8FA; font-family: Inter, system-ui, sans-serif; color: #111827; font-size: 16px">
+  <div style="height: 64px; background: #FFFFFF; border-bottom: 1px solid #E5E7EB; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; flex-wrap: wrap; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 40px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 32px; height: 32px; border-radius: 8px; background: #4338CA; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center">S</div>
+        <span style="font-weight: 700; font-size: 18px">STAGI</span>
+      </div>
+      <div style="display: flex; gap: 28px; font-weight: 500">
+        <a href="CompanyOffers.dc.html" style="padding: 21px 0">My offers</a>
+        <a href="Company.dc.html" style="color: #4338CA; border-bottom: 2px solid #4338CA; padding: 21px 0">Applications</a>
+        <a href="CompanyInterviews.dc.html" style="padding: 21px 0">Interviews</a>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 20px">
+      <div style="width: 40px; height: 40px; border: 1px solid #E5E7EB; border-radius: 10px; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" aria-label="Notifications" role="img"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+      </div>
+      <div style="text-align: right; line-height: 1.25">
+        <div style="font-weight: 600">TechVision</div>
+        <div style="font-size: 13px; color: #4B5563">Company</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width: 1280px; margin: 0 auto; padding: 32px 40px 48px; box-sizing: border-box">
+    <div style="color: #4B5563; font-weight: 500">My offers / Commercial AI agent (RAG)</div>
+    <h1 style="margin: 6px 0 24px; font-size: 32px; font-weight: 700">Applications, ranked by match</h1>
+
+    <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start">
+      <div style="flex: 3 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px">
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; align-items: center">
+          <div style="flex: 1 1 220px; border: 1px solid #E5E7EB; border-radius: 10px; padding: 11px 14px; color: #4B5563">Search by name or skill</div>
+          <div style="border: 1px solid #E5E7EB; border-radius: 10px; padding: 11px 14px; font-weight: 500">Score: all</div>
+          <div style="background: #EEF2FF; color: #3730A3; border-radius: 10px; padding: 11px 14px; font-weight: 600">All 3</div>
+          <div style="border: 1px solid #E5E7EB; border-radius: 10px; padding: 11px 14px; font-weight: 500">Shortlisted 0</div>
+        </div>
+        <div style="display: flex; gap: 16px; padding: 10px 12px; color: #4B5563; font-size: 14px; font-weight: 600; border-bottom: 1px solid #E5E7EB">
+          <div style="flex: 2 1 0">Candidate</div><div style="flex: 2 1 0">Match score</div><div style="flex: 1 1 0">ATS</div><div style="flex: 1 1 0">Status</div>
+        </div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+          <div style="display: flex; gap: 16px; align-items: center; padding: 16px 12px; border-bottom: 1px solid #E5E7EB; border-radius: 10px; background: {{r.bg}}">
+            <div style="flex: 2 1 0; min-width: 0; font-weight: 600">{{r.name}}</div>
+            <div style="flex: 2 1 0; display: flex; align-items: center; gap: 10px">
+              <span style="font-weight: 700; width: 28px">{{r.score}}</span>
+              <div style="flex: 1; height: 8px; background: #E5E7EB; border-radius: 6px"><div style="height: 8px; border-radius: 6px; background: #4338CA; width: {{r.score}}%"></div></div>
+            </div>
+            <div style="flex: 1 1 0; font-weight: 500">{{r.ats}}</div>
+            <div style="flex: 1 1 0"><span style="background: #F3F4F6; color: #374151; font-weight: 500; font-size: 14px; border-radius: 999px; padding: 3px 12px">{{r.status}}</span></div>
+          </div>
+        </sc-for>
+        <div style="color: #4B5563; margin-top: 16px">Click a row to open the candidate. Scores are computed by the AI module and shown as received.</div>
+      </div>
+
+      <div style="flex: 2 1 420px; min-width: 0; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
+          <div>
+            <div style="font-size: 22px; font-weight: 700">Sami Ben Salah</div>
+            <div style="color: #4B5563; margin-top: 2px">Engineering student · applied Dec 5, 2026, 09:30</div>
+          </div>
+          <div style="text-align: center; flex: none">
+            <div style="font-size: 48px; font-weight: 700; line-height: 1; color: #15803D">86</div>
+            <div style="font-size: 13px; font-weight: 600; color: #15803D">Strong match</div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap">
+          <div style="border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 16px; font-weight: 600">View CV text</div>
+          <div style="border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 16px; font-weight: 600">Download PDF</div>
+        </div>
+        <div style="margin-top: 20px; font-weight: 700">Score breakdown</div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 500; margin: 10px 0 4px"><span>Meaning of the CV against the offer</span><span>90</span></div>
+        <div style="height: 8px; background: #E5E7EB; border-radius: 6px"><div style="height: 8px; border-radius: 6px; background: #4338CA; width: 90%"></div></div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 500; margin: 12px 0 4px"><span>Required skills found</span><span>4 of 5</span></div>
+        <div style="height: 8px; background: #E5E7EB; border-radius: 6px"><div style="height: 8px; border-radius: 6px; background: #4338CA; width: 80%"></div></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px">
+          <sc-for list="{{matched}}" as="m" hint-placeholder-count="4">
+            <span style="background: #DCFCE7; color: #15803D; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 3px 12px">{{m}}</span>
+          </sc-for>
+          <span style="border: 1px solid #B91C1C; color: #B91C1C; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 2px 12px">LLM fine-tuning</span>
+        </div>
+        <div style="margin-top: 20px; font-weight: 700">Why this score</div>
+        <div style="margin-top: 6px; color: #374151; line-height: 1.5">The CV describes a RAG chatbot built with Python and FastAPI, which is the core of the offer. The only required skill not found is LLM fine-tuning.</div>
+        <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap">
+          <div style="background: #4338CA; color: #FFFFFF; font-weight: 600; border-radius: 10px; padding: 11px 18px">Preselect</div>
+          <div style="border: 1px solid #15803D; color: #15803D; font-weight: 600; border-radius: 10px; padding: 10px 18px">Accept</div>
+          <div style="border: 1px solid #B91C1C; color: #B91C1C; font-weight: 600; border-radius: 10px; padding: 10px 18px">Refuse</div>
+        </div>
+        <div style="margin-top: 20px; border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px; background: #F9FAFB">
+          <div style="font-weight: 700; margin-bottom: 10px">Schedule an interview</div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <div style="flex: 1 1 180px; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px"><div style="font-size: 12px; color: #4B5563">Date and time (Tunis)</div><div style="font-weight: 600">Dec 10, 2026, 10:00</div></div>
+            <div style="flex: 1 1 180px; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px"><div style="font-size: 12px; color: #4B5563">Link or place</div><div style="font-weight: 600">Video call link</div></div>
+          </div>
+          <div style="margin-top: 12px; display: inline-block; background: #4338CA; color: #FFFFFF; font-weight: 600; border-radius: 10px; padding: 11px 18px">Send invitation</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      rows: [
+        { name: 'Sami Ben Salah', score: '86', ats: '68', status: 'Pending', bg: '#EEF2FF' },
+        { name: 'Yasmine Gharbi', score: '74', ats: '81', status: 'Pending', bg: '#FFFFFF' },
+        { name: 'Karim Jebali', score: '41', ats: '52', status: 'Pending', bg: '#FFFFFF' }
+      ],
+      matched: ['Python', 'RAG', 'FastAPI', 'LangChain']
+    };
+  }
+}
+</script>
+</body>
+</html>

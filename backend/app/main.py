@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app import ai_client
+from app.config import get_settings
 from app.db import SessionLocal
 from app.routers import admin, auth, entreprise, etudiant, notifications, offres
 
@@ -14,6 +16,10 @@ app = FastAPI(
     description="Internship matching platform: students, companies, administrator. "
                 "Log in with the Authorize button (email + password of a demo account).",
 )
+
+# the front end (Vite dev server or the frontend container) calls the API from another origin
+app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_credentials=False,
+                   allow_methods=["*"], allow_headers=["*"])
 
 app.include_router(auth.router)
 app.include_router(offres.router)

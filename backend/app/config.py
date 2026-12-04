@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     upload_dir: Path = BACKEND_DIR / "uploads"
     max_upload_mb: int = 5
 
+    # Origins allowed to call the API from a browser (env CORS_ORIGINS as a JSON list)
+    cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:5173"]
+
     # Seed data: offers.json and the demo CV PDFs of the AI module (read as data files)
     seed_data_dir: Path = STAGI_DIR / "ai_module" / "data"
 

@@ -18,7 +18,7 @@ from app.models import CV, Candidature, Entretien, Etudiant
 from app.notify import notify
 from app.queries import get_visible_offer, latest_cv, visible_offers
 from app.schemas import (
-    CandidatureEtudiantOut, CandidatureIn, CVOut, EntretienOut, EtudiantOut, EtudiantUpdate, LacunesOut,
+    CandidatureEtudiantOut, CandidatureIn, CandidatureUpdate, CVOut, EntretienOut, EtudiantOut, EtudiantUpdate, LacunesOut,
     OffreEtudiantOut, RecommandationOut, RecommandationsOut,
 )
 from app.views import candidature_etudiant_out, cv_out, entretien_out, ia_statut, offre_out
@@ -198,6 +198,22 @@ def my_applications(et: Etudiant = Depends(current_etudiant), db: Session = Depe
     cands = db.scalars(select(Candidature).where(Candidature.etudiant_id == et.id)
                        .order_by(Candidature.date_depot.desc(), Candidature.id.desc()))
     return [candidature_etudiant_out(c) for c in cands]
+
+
+@router.patch("/candidatures/{cand_id}", response_model=CandidatureEtudiantOut,
+              summary="Edit the motivation message while the application is still pending")
+def update_application(cand_id: int, body: CandidatureUpdate, et: Etudiant = Depends(current_etudiant),
+                       db: Session = Depends(get_db)):
+    cand = db.get(Candidature, cand_id)
+    if cand is None or cand.etudiant_id != et.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Application not found")
+    if cand.statut != "soumise":
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Application already {cand.statut}: it can no longer be edited")
+    cand.message = body.message
+    cand.date_maj = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(cand)
+    return candidature_etudiant_out(cand)
 
 
 @router.post("/candidatures/{cand_id}/retirer", response_model=CandidatureEtudiantOut)
