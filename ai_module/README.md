@@ -378,6 +378,6 @@ What was tuned during evaluation (no result is hard-coded):
    counts as a heading, the top band below the name is body text, a short date on the same
    row joins its entry, and indented continuation lines join their bullet. In YAML,
    `stuffing.max_repeats` 6 → 8: 7 natural mentions of "deep learning" were flagged as
-   stuffing. That CV now scores 90 generic and 90 against offer #1.
+   stuffing. That CV now scores 92 generic and 92 against offer #1.
 6. SQL was removed from Sami's generated CV, because it was not in the profile given in the
    brief and it tied offer #3 with offer #7 on skill coverage.
