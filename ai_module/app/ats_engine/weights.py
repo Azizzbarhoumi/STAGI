@@ -1,4 +1,4 @@
-"""Load ``config/ats_weights.yaml`` (path overridable with ATS_WEIGHTS_FILE)."""
+"""Load ``config/ats_checklist.yaml`` (path overridable with ATS_CHECKLIST_FILE)."""
 from __future__ import annotations
 
 import hashlib
@@ -10,23 +10,31 @@ import yaml
 
 from app.config import MODULE_ROOT
 
-DEFAULT_PATH = MODULE_ROOT / "config" / "ats_weights.yaml"
+DEFAULT_PATH = MODULE_ROOT / "config" / "ats_checklist.yaml"
 
 
 def weights_path() -> Path:
-    return Path(os.getenv("ATS_WEIGHTS_FILE", str(DEFAULT_PATH)))
+    return Path(os.getenv("ATS_CHECKLIST_FILE", str(DEFAULT_PATH)))
+
+
+def _check(name: str, items: dict[str, float], expected: float) -> None:
+    total = sum(items.values())
+    if abs(total - expected) > 1e-6:
+        raise ValueError(f"{name} items must sum to {expected}, got {total}")
 
 
 def load_weights() -> dict[str, Any]:
-    """Read and sanity-check the weights (blocks of each mode must sum to 100)."""
+    """Read and sanity-check the checklist: blocks sum to 100, items sum to their block."""
     data = yaml.safe_load(weights_path().read_text(encoding="utf-8"))
-    for mode in ("offer_mode", "generic_mode"):
-        total = sum(data[mode]["blocks"].values())
-        if abs(total - 100) > 1e-6:
-            raise ValueError(f"{mode} blocks must sum to 100, got {total}")
+    for mode in ("offer", "generic"):
+        blocks = data["blocks"][mode]
+        _check(f"{mode} blocks", blocks, 100)
+        _check("parsing", data["parsing"]["items"], blocks["parsing"])
+        _check("content", data["content"]["items"], blocks["content"])
+        _check(f"skills ({mode})", data["skills"][f"{mode}_items"], blocks["skills"])
     return data
 
 
 def weights_hash() -> str:
-    """Short sha256 of the weights file, reported by /ai/health."""
+    """Short sha256 of the checklist file, reported by /ai/health."""
     return hashlib.sha256(weights_path().read_bytes()).hexdigest()[:12]
