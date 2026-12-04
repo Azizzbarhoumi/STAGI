@@ -76,8 +76,15 @@ def skill_gaps(cv_text: str, cv_skills: list[str], offers: list[Offer], top_n: i
     """Skills to learn to match more of the best offers, most useful first (at most 8)."""
     if lang not in DISCLAIMER:
         raise ValueError("lang must be 'fr' or 'en'")
+    from app.guidance_llm import learning_tips
+
+    provider = _provider(provider)
     considered, gaps = compute_gaps(cv_text, cv_skills, offers, top_n, provider)
-    return SkillGapReport(offers_considered=considered, gaps=gaps)
+    notes: list[str] = []
+    tips = learning_tips(provider, [g.skill for g in gaps], cv_skills, lang, notes)
+    for g in gaps:
+        g.how_to_learn = tips.get(g.skill)
+    return SkillGapReport(offers_considered=considered, gaps=gaps, notes=notes)
 
 
 # ---- Feature 2: CV improvement plan ------------------------------------------------------------
@@ -102,4 +109,16 @@ def improvement_plan(report: ATSReport, cv_text: str, lang: str = "fr",
     """Prioritized CV changes, each with the ATS points it would earn back."""
     if lang not in DISCLAIMER:
         raise ValueError("lang must be 'fr' or 'en'")
-    return compute_plan(report, lang)
+    from app.guidance_llm import phrase_plan
+
+    plan = compute_plan(report, lang)
+    evidence = {i.id: i.evidence or "" for i in report.items}
+    steps = [{"item_id": st.item_id, "label": st.label, "action": st.action, "evidence": evidence[st.item_id]}
+             for st in plan.steps]
+    bullet_items = set(load_weights()["improvement"]["bullet_items"])
+    phrased = phrase_plan(_provider(provider), steps, cv_text, bullet_items, lang, plan.notes)
+    for st in plan.steps:
+        action, example = phrased.get(st.item_id, (None, None))
+        st.action = action or st.action
+        st.example = example
+    return plan
