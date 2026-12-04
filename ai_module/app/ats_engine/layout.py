@@ -70,6 +70,16 @@ _DATE_PATTERNS = (
 )
 
 
+def date_precision(text: str) -> str | None:
+    """"month" (MM/YYYY or Month YYYY), "year" (a year or a year range) or None."""
+    folded = fold(text)
+    if any(p.search(folded) for p in _DATE_PATTERNS[:2]):
+        return "month"
+    if any(p.search(folded) for p in _DATE_PATTERNS[2:]):
+        return "year"
+    return None
+
+
 def has_date(text: str) -> bool:
     """True if the line holds a date an ATS can parse (MM/YYYY, Month YYYY, YYYY-YYYY, YYYY)."""
     folded = fold(text)
@@ -110,6 +120,8 @@ class Layout:
     entries: dict[str, list[str]] = field(default_factory=dict)           # section -> entry lines
     columns: int = 1
     tables: int = 0
+    table_texts: list[str] = field(default_factory=list)   # text of each table found
+    links: list[str] = field(default_factory=list)          # hyperlink targets (URIs)
     bars: int = 0
     small_images: int = 0
     unusual_symbols: list[str] = field(default_factory=list)
@@ -175,8 +187,9 @@ def _columns(doc: fitz.Document) -> int:
     return 1
 
 
-def _tables(doc: fitz.Document) -> int:
-    count = 0
+def _tables(doc: fitz.Document) -> list[str]:
+    """Text of every table (at least 2 rows and 2 columns) found by PyMuPDF."""
+    out: list[str] = []
     for page in doc:
         if hasattr(page, "find_tables"):
             try:
@@ -184,8 +197,11 @@ def _tables(doc: fitz.Document) -> int:
                     found = page.find_tables()
             except Exception:  # pragma: no cover - PyMuPDF table finder failure
                 continue
-            count += sum(1 for t in found.tables if t.row_count >= 2 and t.col_count >= 2)
-    return count
+            for t in found.tables:
+                if t.row_count >= 2 and t.col_count >= 2:
+                    cells = [c for row in t.extract() for c in row if c]
+                    out.append(" | ".join(" ".join(str(c).split()) for c in cells))
+    return out
 
 
 def _graphics(doc: fitz.Document) -> tuple[int, int]:
@@ -259,7 +275,9 @@ def parse_layout(pdf_bytes: bytes, min_text_chars: int = 200, band: float = 0.08
             lay.issues.append(IssueSpec("no_text_layer", "critical", "text_layer", {"chars": lay.chars}))
             return lay
         lay.columns = _columns(doc)
-        lay.tables = _tables(doc)
+        lay.table_texts = _tables(doc)
+        lay.tables = len(lay.table_texts)
+        lay.links = [lk["uri"] for page in doc for lk in page.get_links() if lk.get("uri")]
         lay.bars, lay.small_images = _graphics(doc)
 
     body = statistics.median([ln.size for ln in lines])
