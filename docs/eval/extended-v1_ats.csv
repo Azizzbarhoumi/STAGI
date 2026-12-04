@@ -1,0 +1,11 @@
+candidate,name,lang,tier,ats_total,label,parsing,content,skills,lost_items,range_min,range_max,in_range,offer_id,offer_mode_total,offer_mode_skills
+c01,Lina Haddad,en,strong,94,strong,25.0,35.0,33.91,1,65,85,False,101,98,38.0
+c02,Youssef Gharbi,fr,strong,96,strong,25.0,35.0,36.0,1,65,85,False,106,100,40.0
+c03,Amira Ben Ali,en,medium,76,strong,23.5,19.0,33.75,5,45,65,False,103,77,34.4
+c04,Omar Jaziri,en,medium,85,strong,23.5,25.0,36.36,4,45,65,False,107,87,38.4
+c05,Ines Mabrouk,en,medium,72,good,23.5,14.0,34.29,6,45,65,False,104,73,35.2
+c06,Hedi Saidi,en,medium,74,good,23.5,15.0,35.45,5,45,65,False,112,77,38.4
+c07,Mehdi Chaabane,fr,weak,18,poor,14.0,4.0,0.0,16,20,45,False,109,47,29.33
+c08,Sarra Jlassi,en,weak,42,needs_work,19.0,6.0,17.5,11,20,45,True,110,51,26.0
+c09,Rami Kefi,en,weak,23,poor,14.0,4.0,5.0,15,20,45,True,111,37,19.33
+c10,Nour Hammami,en,weak,49,needs_work,19.0,9.0,21.11,10,20,45,False,102,53,25.0

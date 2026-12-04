@@ -460,6 +460,50 @@ at the YAML.
 
 Results with the committed cache: see [Evaluation results](#evaluation-results) below.
 
+## Datasets
+
+`data/sets/registry.yaml` lists the datasets. Scripts take `--dataset NAME`; the default is
+always `demo-v1`, so every command above keeps its behaviour.
+
+| Dataset | Files | Content |
+|---|---|---|
+| `demo-v1` (default) | `data/offers.json`, `data/cvs/` (where they always were; not moved, not edited) | 8 offers, 3 test CVs and the 8 ATS variants; expectations in `scripts/evaluate.py` |
+| `extended-v1` | `data/sets/extended-v1/` : `offers.json`, `candidates.yaml`, `cvs/` | 12 offers (ids 101-112, 8 domains, EN and FR) and 10 fictional candidates in 3 quality tiers (2 strong, 4 medium, 4 weak; 2 cross-domain, 2 in French) |
+
+`candidates.yaml` is the source of truth: each candidate's CV content (contact, profile,
+education, skill groups, entries with bullets, certifications, leadership, languages, optional
+non-standard headings) and its expectations: `domain`, `quality_tier`, `expected_top1`,
+`expected_top3`, `expected_ats_range`. Its `demo:` block names the student, offer and applicants
+of the backend demo on this dataset. Every person, school, company, phone (`+216 00 000 0NN`),
+email (`@example.com`) and link (`...-example`) is fictional. All offer skills are existing
+labels of `skills.json`, which is unchanged (adding labels would change the existing cache keys).
+
+```bash
+python scripts/make_cvs_from_spec.py --dataset extended-v1 [--png out/]  # render + check the PDFs
+python scripts/evaluate.py --dataset extended-v1 [-v] [--csv out/]       # matrix, ATS table, metrics
+python scripts/record_dataset.py --dataset extended-v1 --estimate        # what is missing, the cost
+python scripts/record_dataset.py --dataset extended-v1 --retry-every 30 --max-rounds 30
+```
+
+- `make_cvs_from_spec.py` renders one-page, single-column serif CVs (centered name, contact
+  line, links line, a thin rule under each section title, dates right-aligned) and checks each
+  PDF: 1 page, a text layer, email and phone outside the header/footer band, no table, no image.
+- `evaluate.py --dataset extended-v1` prints the score matrix (`*` marks the expected top-1),
+  the top 3 per candidate with `s_sem` and `c_comp`, the ATS table (generic total, label, the
+  three blocks, the number of items that lost points, in range or not, and the offer-mode total
+  against the expected top-1), the metrics (top-1 accuracy, top-3 accuracy = expected top-1 in
+  the predicted top 3, ATS in range, Spearman tier vs ATS, tier means) and the pass criteria
+  (top-1 >= 80 %, top-3 >= 90 %, ATS in range >= 80 %, strong > medium > weak). `--csv DIR`
+  writes `<dataset>_matching.csv` and `<dataset>_ats.csv`. Replay misses are counted, never fatal.
+- `record_dataset.py` fills the replay cache for a dataset, in priority order: 1. embeddings and
+  skill extraction, 2. ATS reading checks and near misses vs the expected top-1, 3. company
+  explanation vs the expected top-1, 4. student advice, skill gaps and improvement plan, 5. the
+  extra answers of the backend demo. It prints a call and token estimate first, only adds
+  entries (writing over an existing file raises), resumes where it stopped, stops cleanly when
+  Groq refuses (and with `--retry-every` waits as long as Groq asks, then resumes), and checks at
+  the end that every entry that existed before is byte-identical (`--baseline FILE` also compares
+  against a saved `{path: sha256}` snapshot).
+
 ## Tests
 
 ```bash
@@ -659,3 +703,38 @@ What was tuned during evaluation (no result is hard-coded):
    of the words or more than 10 repeats, instead of more than 6 repeats: no test CV changed
    score); plan examples must keep the language of their bullet; the "no CV above 85" check
    became "only the intentionally strong CV above 80".
+
+### extended-v1 (replay, no keys, 0 cache misses)
+
+`python scripts/evaluate.py --dataset extended-v1 --csv ../docs/eval` (CSV: `docs/eval/extended-v1_matching.csv`, `docs/eval/extended-v1_ats.csv`).
+
+| Metric | Result | Criterion |
+|---|---|---|
+| top-1 accuracy | 100 % (10/10) | >= 80 %: PASS |
+| top-3 accuracy | 100 % (10/10) | >= 90 %: PASS |
+| ATS in expected range | 20 % (2/10) | >= 80 %: FAIL |
+| tier means (strong > medium > weak) | 95.0 > 76.8 > 33.0 | PASS |
+| Spearman tier vs ATS | 0.93 | |
+
+| Candidate | Tier | ATS | Label | Parsing /25 | Content /35 | Skills /40 | Range | In |
+|---|---|---|---|---|---|---|---|---|
+| c01 Lina Haddad | strong | 94 | strong | 25.0 | 35.0 | 33.9 | 65-85 | no |
+| c02 Youssef Gharbi | strong | 96 | strong | 25.0 | 35.0 | 36.0 | 65-85 | no |
+| c03 Amira Ben Ali | medium | 76 | strong | 23.5 | 19.0 | 33.8 | 45-65 | no |
+| c04 Omar Jaziri | medium | 85 | strong | 23.5 | 25.0 | 36.4 | 45-65 | no |
+| c05 Ines Mabrouk | medium | 72 | good | 23.5 | 14.0 | 34.3 | 45-65 | no |
+| c06 Hedi Saidi | medium | 74 | good | 23.5 | 15.0 | 35.5 | 45-65 | no |
+| c07 Mehdi Chaabane | weak | 18 | poor | 14.0 | 4.0 | 0.0 | 20-45 | no |
+| c08 Sarra Jlassi | weak | 42 | needs_work | 19.0 | 6.0 | 17.5 | 20-45 | yes |
+| c09 Rami Kefi | weak | 23 | poor | 14.0 | 4.0 | 5.0 | 20-45 | yes |
+| c10 Nour Hammami | weak | 49 | needs_work | 19.0 | 9.0 | 21.1 | 20-45 | no |
+
+The ranking of the tiers is right, but the absolute scores sit about 10 points above the
+ranges of the brief. The content block separates the tiers (strong 35, medium 14-25, weak 4-9).
+The parsing and generic skills blocks mostly measure structure, so every well-structured CV gets
+57-61 points from them whatever its content. Diagnosis per miss: c01-c06 and c10 are a
+calibration gap between the expected ranges and the checklist (no bug: every lost item matches
+the CV). c04 is also partly a data issue: its bullets all start with verbs and name technologies,
+so it reads closer to strong than to medium. c07 (18) is the intended effect of non-standard
+headings: the simulated parser finds no section, so the skills block scores 0. No scoring code,
+weight or prompt was changed.

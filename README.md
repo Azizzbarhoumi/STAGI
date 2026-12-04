@@ -124,6 +124,22 @@ These are the steps `scripts/demo_scenario.py` plays. You can also follow them b
 | 7 | Sami | `GET /notifications?non_lues=true`, `POST /etudiant/entretiens/{id}/confirmer` | The shortlist and interview notifications. He confirms, and the company is notified |
 | 8 | Administrator | `GET /admin/statistiques` | 3 companies validated, 8 offers published, 3 applications, 1 confirmed interview, average ATS 56.0 |
 
+### The extended dataset (extended-v1)
+
+The AI module has a second dataset (see "Datasets" in `ai_module/README.md`): 12 offers (ids
+101-112) and 10 fictional candidates. To run the demo on it:
+
+```bash
+docker compose exec -T backend python -m app.seed --reset --dataset extended-v1
+python scripts/demo_scenario.py --dataset extended-v1
+```
+
+The seed then creates six fictional companies owning the 12 offers (Lexia Legal AI is pending and
+owns offer 101 as a draft), one student account per candidate (`firstname.lastname@example.com`,
+password `Etudiant123!`), and the same admin account. The scenario plays the same 8 steps with
+Lina Haddad as the main student, offer 101 "Assistant juridique génératif (RAG)", and Nour Hammami
+and Hedi Saidi as the other applicants. Without `--dataset` both commands use `demo-v1`, as before.
+
 ## Data model
 
 There are 11 tables, with French identifiers. AI results are stored in JSONB columns.

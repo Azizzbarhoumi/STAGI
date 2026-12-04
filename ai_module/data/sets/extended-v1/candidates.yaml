@@ -1,0 +1,544 @@
+# extended-v1 candidates: source of truth for the generated CVs (cvs/) and the evaluation.
+# Every person, school, company, phone, email and link here is fictional.
+# Layout (see scripts/make_cvs_from_spec.py): centered name, contact line, links line, then
+# Profile, Education, Technical Skills, Experience & Projects, Certifications/Leadership/Languages.
+#
+# expectations:
+#   domain           genai | vision | data_eng | fullstack | embedded | bi | cyber | mlops
+#   quality_tier     strong | medium | weak
+#   expected_top1    offer id expected first in the ranking
+#   expected_top3    offer ids expected among the first 3 (contains expected_top1)
+#   expected_ats_range  [min, max] of the generic ATS score
+# headings: optional per-candidate section titles (two weak CVs use non-standard ones)
+
+candidates:
+
+  # ---------------------------------------------------------------- strong ------------------
+  - id: c01
+    file: lina_haddad.pdf
+    lang: en
+    name: Lina Haddad
+    contact: {city: "Ariana, Tunis", phone: "+216 00 000 001", email: lina.haddad@example.com}
+    links:
+      - [LinkedIn, "https://www.linkedin.com/in/lina-haddad-example"]
+      - [GitHub, "https://github.com/lina-haddad-example"]
+      - [Portfolio, "https://lina-haddad.example.com"]
+    profile: >-
+      Final-year software engineering student specialised in generative AI and retrieval-augmented
+      generation. I build document question-answering assistants with LLMs, LangChain and vector
+      databases, from data ingestion to evaluated prototypes. Seeking a 6-month end-of-studies
+      internship in generative AI or LLM applications from February 2027.
+    education:
+      - {institution: "Carthage Institute of Applied Sciences", degree: "Engineering Degree in Software Engineering", years: "Sep 2024 – Jun 2027"}
+      - {institution: "Carthage Institute of Applied Sciences", degree: "Preparatory Cycle (Mathematics-Physics)", years: "Sep 2022 – Jun 2024"}
+      - {institution: "Baccalaureate in Mathematics", degree: "", years: "Jun 2022"}
+    skills:
+      - [Generative AI & LLM, "LLMs, RAG, LangChain, Prompt Engineering, Hugging Face Transformers, ChromaDB, FAISS"]
+      - [Data Science & ML, "Scikit-learn, Pandas, NumPy, Statistics"]
+      - [Deep Learning, "PyTorch, Transformers (BERT)"]
+      - [Programming Languages, "Python, SQL, JavaScript"]
+      - [Data & Databases, "PostgreSQL, MongoDB"]
+      - [Development & Tools, "Docker, Git, Streamlit, Linux"]
+    entries:
+      - title: "LexiQA – Contract Question Answering"
+        subtitle: "RAG over contracts"
+        tag: "End-of-Third-Year Project"
+        date: "Feb 2026 – May 2026"
+        bullets:
+          - "Built a RAG pipeline with LangChain and ChromaDB over 2,400 contracts, answering with cited clauses in under 3 seconds."
+          - "Compared 4 chunking strategies and hybrid search; raised answer faithfulness from 71% to 89% on 150 annotated questions."
+          - "Deployed the assistant in Docker with a Streamlit interface used by 25 law students during a pilot."
+      - title: "Insurance Claims Assistant"
+        subtitle: "LLM summarisation of claim files"
+        tag: "Summer Internship, 2 months"
+        date: "Jul 2025 – Aug 2025"
+        bullets:
+          - "Designed prompts and a FAISS retrieval step that summarised claim files with Hugging Face models, cutting review time by 40%."
+          - "Evaluated 3 open LLMs on 300 claims with an automatic rubric and documented the results for the data team."
+      - title: "Arabic–French Tweet Classifier"
+        subtitle: "Multilingual text classification"
+        tag: "Course Project"
+        date: "Nov 2024 – Jan 2025"
+        bullets:
+          - "Fine-tuned a BERT model in PyTorch on 18,000 labelled tweets, reaching 0.86 macro F1 against 0.74 for TF-IDF with Scikit-learn."
+      - title: "Campus Hackathon – Study Buddy Bot"
+        subtitle: "LLM tutor for first-year students"
+        tag: "1st Place"
+        date: "Mar 2025"
+        bullets:
+          - "Prototyped an LLM tutor with prompt chaining in Python in 24 hours; won first place among 32 teams."
+    extras:
+      certifications: "DeepLearning.AI – Generative AI with LLMs; Google – Data Analytics Certificate"
+      leadership: "Vice-president of the AI club (120 members); hackathon mentor"
+      languages: "Arabic (native), French (fluent), English (fluent, C1)"
+    expectations:
+      domain: genai
+      quality_tier: strong
+      expected_top1: 101
+      expected_top3: [101, 102]
+      expected_ats_range: [65, 85]
+
+  - id: c02
+    file: youssef_gharbi.pdf
+    lang: fr
+    name: Youssef Gharbi
+    contact: {city: "Sfax", phone: "+216 00 000 002", email: youssef.gharbi@example.com}
+    links:
+      - [LinkedIn, "https://www.linkedin.com/in/youssef-gharbi-example"]
+      - [GitHub, "https://github.com/youssef-gharbi-example"]
+      - [Portfolio, "https://youssef-gharbi.example.com"]
+    headings:
+      profile: "Profil professionnel"
+      education: "Formation"
+      skills: "Compétences techniques"
+      entries: "Expériences & Projets"
+      extras: "Certifications, Engagement & Langues"
+    profile: >-
+      Élève ingénieur en dernière année en génie informatique, spécialisé en ingénierie des données.
+      Je conçois des flux ETL, des entrepôts PostgreSQL et des traitements orchestrés avec Airflow,
+      avec des contrôles de qualité automatisés. Recherche un stage de fin d'études de 4 à 6 mois en
+      ingénierie des données à partir de février 2027.
+    education:
+      - {institution: "École d'Ingénieurs de Hammamet", degree: "Diplôme d'ingénieur en génie informatique", years: "sept. 2024 – juin 2027"}
+      - {institution: "Institut Préparatoire de Gabès", degree: "Cycle préparatoire (Mathématiques-Physique)", years: "sept. 2022 – juin 2024"}
+      - {institution: "Baccalauréat Mathématiques", degree: "", years: "juin 2022"}
+    skills:
+      - [Ingénierie des données, "ETL, Airflow, dbt, modélisation en étoile, contrôles de qualité"]
+      - [Bases de données, "PostgreSQL, SQL, MySQL, MongoDB"]
+      - [Langages, "Python, SQL, Java"]
+      - [Analyse & visualisation, "Pandas, Power BI, Data visualization"]
+      - [Outils, "Docker, Git, Linux, GitHub Actions"]
+    entries:
+      - title: "Entrepôt de données ventes et stocks"
+        subtitle: "Distributeur de 25 magasins"
+        tag: "Stage d'été, 2 mois"
+        date: "juil. 2025 – août 2025"
+        bullets:
+          - "Conçu un entrepôt PostgreSQL en étoile alimenté par 12 flux ETL en Python et SQL, pour 3 millions de lignes par jour."
+          - "Automatisé les chargements nocturnes avec Airflow et réduit la durée totale de 4 h à 50 min."
+          - "Mis en place 40 contrôles de qualité qui ont détecté 95 % des chargements incomplets avant l'ouverture des rapports."
+      - title: "Plateforme d'indicateurs RH"
+        subtitle: "Projet de fin de deuxième année"
+        tag: "Projet académique"
+        date: "févr. 2026 – mai 2026"
+        bullets:
+          - "Développé des transformations dbt et SQL sur PostgreSQL pour 18 indicateurs RH, documentés dans un catalogue de données."
+          - "Construit un tableau de bord Power BI consulté chaque semaine par 6 responsables."
+      - title: "Migration d'une base MySQL vers PostgreSQL"
+        subtitle: "Association étudiante"
+        tag: "Projet bénévole"
+        date: "oct. 2024 – déc. 2024"
+        bullets:
+          - "Migré 1,2 million d'enregistrements de MySQL vers PostgreSQL avec des scripts Python testés et conteneurisés avec Docker."
+      - title: "Analyse de la fréquentation des transports"
+        subtitle: "Données ouvertes de la ville"
+        tag: "Projet de cours"
+        date: "mars 2025 – avr. 2025"
+        bullets:
+          - "Nettoyé et analysé 8 mois de données de validation avec Pandas, et présenté 5 recommandations à l'équipe pédagogique."
+    extras:
+      certifications: "Astronomer – Apache Airflow Fundamentals ; Microsoft – PL-300 Power BI Data Analyst"
+      leadership: "Trésorier du club Data Science (80 membres) ; organisateur d'un hackathon données ouvertes"
+      languages: "Arabe (langue maternelle), Français (courant), Anglais (B2)"
+    expectations:
+      domain: data_eng
+      quality_tier: strong
+      expected_top1: 106
+      expected_top3: [106, 105, 110]
+      expected_ats_range: [65, 85]
+
+  # ---------------------------------------------------------------- medium ------------------
+  - id: c03
+    file: amira_benali.pdf
+    lang: en
+    name: Amira Ben Ali
+    contact: {city: "Sousse", phone: "+216 00 000 003", email: amira.benali@example.com}
+    links:
+      - [LinkedIn, "https://www.linkedin.com/in/amira-benali-example"]
+    profile: >-
+      Fourth-year computer engineering student interested in computer vision and deep learning,
+      with projects in object detection and image classification. Looking for an internship in
+      computer vision.
+    education:
+      - {institution: "Sahel School of Engineering", degree: "Engineering Degree in Computer Engineering", years: "2023 – 2026"}
+      - {institution: "Sahel School of Engineering", degree: "Preparatory Cycle", years: "2021 – 2023"}
+      - {institution: "Baccalaureate in Sciences", degree: "", years: "2021"}
+    skills:
+      - [Computer Vision, "OpenCV, image processing, object detection (YOLO)"]
+      - [Deep Learning, "PyTorch, CNNs, transfer learning"]
+      - [Programming Languages, "Python, C++"]
+      - [Tools, "Git, Linux, Jupyter"]
+    entries:
+      - title: "Helmet Detection on Construction Sites"
+        subtitle: "Object detection"
+        tag: "End-of-Year Project"
+        date: "2025"
+        bullets:
+          - "Trained a YOLO model in PyTorch on 3,000 annotated images to detect workers without helmets, reaching 0.82 mAP."
+          - "Worked on the video processing part with OpenCV."
+      - title: "Plant Disease Classifier"
+        subtitle: "Image classification"
+        tag: "Course Project"
+        date: "2024"
+        bullets:
+          - "Built a CNN with transfer learning to classify leaf diseases."
+          - "Helped with data cleaning and testing of the model."
+      - title: "Retail Analytics"
+        subtitle: "Internship"
+        tag: "Summer Internship, 1 month"
+        date: "2024"
+        bullets:
+          - "Participated in a people-counting prototype using cameras in a store."
+    extras:
+      certifications: "Coursera – Convolutional Neural Networks"
+      leadership: "Member of the robotics club"
+      languages: "Arabic (native), French (fluent), English (B2)"
+    expectations:
+      domain: vision
+      quality_tier: medium
+      expected_top1: 103
+      expected_top3: [103, 104]
+      expected_ats_range: [45, 65]
+
+  - id: c04
+    file: omar_jaziri.pdf
+    lang: en
+    name: Omar Jaziri
+    contact: {city: "Tunis", phone: "+216 00 000 004", email: omar.jaziri@example.com}
+    links:
+      - [GitHub, "https://github.com/omar-jaziri-example"]
+    profile: >-
+      Third-year computer science student who enjoys building web applications with React and
+      Node.js. I have built a few full-stack projects and I am looking for a full-stack web
+      development internship.
+    education:
+      - {institution: "Tunis Faculty of Computing", degree: "Bachelor in Computer Science", years: "2023 – 2026"}
+      - {institution: "Baccalaureate in Computer Science", degree: "", years: "2023"}
+    skills:
+      - [Front End, "React, Next.js, TypeScript, HTML, CSS, Tailwind"]
+      - [Back End, "Node.js, Express, REST APIs"]
+      - [Databases, "MongoDB, MySQL"]
+      - [Tools, "Git, Docker, Figma"]
+    entries:
+      - title: "Second-Hand Book Marketplace"
+        subtitle: "Full-stack web app"
+        tag: "Personal Project"
+        date: "2025"
+        bullets:
+          - "Developed a marketplace with Next.js, TypeScript and a Node.js API on MongoDB, used by about 200 students."
+          - "Added search and filters on the catalogue."
+      - title: "Event Booking Platform"
+        subtitle: "Team project"
+        tag: "Course Project"
+        date: "2024"
+        bullets:
+          - "Built the React front end and the booking pages."
+          - "Wrote REST APIs in Node.js with Express for the reservations."
+      - title: "Web Agency"
+        subtitle: "Front-end internship"
+        tag: "Internship, 1 month"
+        date: "2024"
+        bullets:
+          - "Integrated 6 responsive pages from Figma mock-ups with React and Tailwind."
+    extras:
+      certifications: "freeCodeCamp – Responsive Web Design"
+      leadership: "Member of the Google Developer Student Club"
+      languages: "Arabic (native), French (fluent), English (intermediate)"
+    expectations:
+      domain: fullstack
+      quality_tier: medium
+      expected_top1: 107
+      expected_top3: [107, 108]
+      expected_ats_range: [45, 65]
+
+  - id: c05
+    file: ines_mabrouk.pdf
+    lang: en
+    name: Ines Mabrouk
+    contact: {city: "Monastir", phone: "+216 00 000 005", email: ines.mabrouk@example.com}
+    links:
+      - [LinkedIn, "https://www.linkedin.com/in/ines-mabrouk-example"]
+      - [GitHub, "https://github.com/ines-mabrouk-example"]
+    profile: >-
+      Fourth-year biomedical and software engineering student working on medical image analysis
+      with deep learning, who also builds the web tools that clinicians use. Looking for an
+      internship in medical imaging or computer vision.
+    education:
+      - {institution: "Monastir School of Health Engineering", degree: "Engineering Degree in Biomedical Software Engineering", years: "2023 – 2026"}
+      - {institution: "Monastir School of Health Engineering", degree: "Preparatory Cycle", years: "2021 – 2023"}
+      - {institution: "Baccalaureate in Experimental Sciences", degree: "", years: "2021"}
+    skills:
+      - [Deep Learning & Vision, "TensorFlow, Keras, U-Net, computer vision, image segmentation"]
+      - [Web Development, "Django, JavaScript, REST APIs, HTML, CSS"]
+      - [Programming & Data, "Python, PostgreSQL, NumPy"]
+      - [Tools, "Git, Docker"]
+    entries:
+      - title: "Lung Nodule Segmentation"
+        subtitle: "CT scans"
+        tag: "Research Internship, 2 months"
+        date: "2025"
+        bullets:
+          - "Trained a U-Net with TensorFlow and Keras on 900 CT slices, reaching a Dice score of 0.81 on lung nodules."
+          - "Worked on data augmentation and on the evaluation with the radiology team."
+      - title: "Clinic Appointment Portal"
+        subtitle: "Web application"
+        tag: "Course Project"
+        date: "2024"
+        bullets:
+          - "Built a Django application with REST APIs and PostgreSQL to manage appointments for a small clinic."
+          - "Made the forms in JavaScript."
+      - title: "X-ray Viewer"
+        subtitle: "Annotation tool"
+        tag: "Personal Project"
+        date: "2024"
+        bullets:
+          - "Developed a web viewer to annotate X-ray images."
+    extras:
+      certifications: "Coursera – AI for Medical Diagnosis"
+      leadership: "Volunteer at the biomedical engineering students association"
+      languages: "Arabic (native), French (fluent), English (B2)"
+    expectations:
+      domain: vision
+      cross_domain: [vision, fullstack]
+      quality_tier: medium
+      expected_top1: 104
+      expected_top3: [104, 108, 103]
+      expected_ats_range: [45, 65]
+
+  - id: c06
+    file: hedi_saidi.pdf
+    lang: en
+    name: Hedi Saidi
+    contact: {city: "Ben Arous", phone: "+216 00 000 006", email: hedi.saidi@example.com}
+    links:
+      - [LinkedIn, "https://www.linkedin.com/in/hedi-saidi-example"]
+    profile: >-
+      Final-year engineering student in data science, focused on deploying machine learning models
+      to the cloud. I like automating things with Docker, Kubernetes and CI/CD. Looking for an MLOps
+      or cloud engineering internship.
+    education:
+      - {institution: "Rades Institute of Technology", degree: "Engineering Degree in Data Science", years: "2024 – 2027"}
+      - {institution: "Rades Institute of Technology", degree: "Preparatory Cycle", years: "2022 – 2024"}
+      - {institution: "Baccalaureate in Mathematics", degree: "", years: "2022"}
+    skills:
+      - [MLOps & Cloud, "Docker, Kubernetes, AWS, MLflow, GitHub Actions (CI/CD), Terraform"]
+      - [Machine Learning, "Scikit-learn, XGBoost, Pandas"]
+      - [Programming Languages, "Python, Bash, SQL"]
+      - [Systems, "Linux, Git"]
+    entries:
+      - title: "Churn Model Deployment"
+        subtitle: "Telecom operator"
+        tag: "Summer Internship, 2 months"
+        date: "2025"
+        bullets:
+          - "Packaged a churn prediction model in Docker and deployed it on a Kubernetes cluster on AWS."
+          - "Set up a GitHub Actions pipeline that retrains and redeploys the model, cutting release time from 2 days to 3 hours."
+      - title: "Experiment Tracking Platform"
+        subtitle: "MLflow on Kubernetes"
+        tag: "Course Project"
+        date: "2025"
+        bullets:
+          - "Installed MLflow on Kubernetes for the class and helped other students use it."
+      - title: "House Price Prediction"
+        subtitle: "Machine learning"
+        tag: "Course Project"
+        date: "2024"
+        bullets:
+          - "Trained regression models with Scikit-learn and XGBoost on housing data."
+          - "Worked on feature engineering."
+    extras:
+      certifications: "AWS Certified Cloud Practitioner"
+      leadership: "Member of the open-source club"
+      languages: "Arabic (native), French (fluent), English (fluent)"
+    expectations:
+      domain: mlops
+      quality_tier: medium
+      expected_top1: 112
+      expected_top3: [112, 111, 105]
+      expected_ats_range: [45, 65]
+
+  # ---------------------------------------------------------------- weak --------------------
+  - id: c07
+    file: mehdi_chaabane.pdf
+    lang: fr
+    name: Mehdi Chaabane
+    contact: {city: "Kairouan", phone: "+216 00 000 007", email: mehdi.chaabane@example.com}
+    links: []
+    headings:
+      profile: "À propos de moi"
+      education: "Mon parcours"
+      skills: "Outils"
+      entries: "Ce que j'ai fait"
+      extras: "Divers"
+    profile: >-
+      Étudiant motivé et sérieux, passionné par l'électronique et les nouvelles technologies.
+      J'aime apprendre et travailler en équipe. Je cherche un stage pour développer mes compétences.
+    education:
+      - {institution: "Institut Supérieur des Études Technologiques de Kairouan", degree: "Licence en génie électrique", years: "en cours"}
+      - {institution: "Baccalauréat Technique", degree: "", years: ""}
+    skills:
+      - [Outils, "C, Arduino, microcontrôleurs, systèmes embarqués, IoT, FreeRTOS, Proteus, Word, Excel"]
+    entries:
+      - title: "Projet de fin d'année"
+        subtitle: "Station météo"
+        tag: "Projet"
+        date: ""
+        bullets:
+          - "Réalisation d'une station météo avec des capteurs."
+          - "Participation au câblage et aux tests."
+      - title: "Stage ouvrier"
+        subtitle: "Société d'électricité"
+        tag: "Stage"
+        date: "2024"
+        bullets:
+          - "Aide aux techniciens pour la maintenance des installations."
+      - title: "Projet de cours"
+        subtitle: "Carte électronique"
+        tag: "Projet"
+        date: ""
+        bullets:
+          - "Travail sur une carte électronique en groupe."
+    extras:
+      certifications: ""
+      leadership: "Football, lecture"
+      languages: "Arabe, Français, Anglais (moyen)"
+    expectations:
+      domain: embedded
+      quality_tier: weak
+      expected_top1: 109
+      expected_top3: [109]
+      expected_ats_range: [20, 45]
+
+  - id: c08
+    file: sarra_jlassi.pdf
+    lang: en
+    name: Sarra Jlassi
+    contact: {city: "Bizerte", phone: "+216 00 000 008", email: sarra.jlassi@example.com}
+    links: []
+    profile: >-
+      Hard working and motivated student in managment information systems, I am interested by data
+      and reporting. I am looking for an internship oportunity to improve my skills.
+    education:
+      - {institution: "Bizerte Higher School of Business", degree: "Bachelor in Management Information Systems", years: "2023 – 2026"}
+      - {institution: "Baccalaureate in Economics", degree: "", years: ""}
+    skills:
+      - [Skills, "Excel, Power BI, SQL, data visualisation, Word, PowerPoint, comunication"]
+    entries:
+      - title: "Sales reprots"
+        subtitle: "Retail company"
+        tag: "Internship"
+        date: "2025"
+        bullets:
+          - "Responsable of preparing reports for the sales departement."
+          - "Helped the team with diffrent tasks in Excel."
+      - title: "Dashboard project"
+        subtitle: "University"
+        tag: "Project"
+        date: ""
+        bullets:
+          - "Made a dashboard for the university about the students."
+    extras:
+      certifications: ""
+      leadership: "Member of a student association"
+      languages: "Arabic, French, English"
+    expectations:
+      domain: bi
+      quality_tier: weak
+      expected_top1: 110
+      expected_top3: [110, 106]
+      expected_ats_range: [20, 45]
+
+  - id: c09
+    file: rami_kefi.pdf
+    lang: en
+    name: Rami Kefi
+    contact: {city: "Nabeul", phone: "+216 00 000 009", email: rami.kefi@example.com}
+    links: []
+    headings:
+      profile: "About me"
+      education: "My journey"
+      skills: "Tools"
+      entries: "What I built"
+      extras: "Misc"
+    profile: >-
+      Curious student who likes computers, networks and security. I want to learn more about
+      cybersecurity in a good company.
+    education:
+      - {institution: "Nabeul Institute of Technology", degree: "Bachelor in Networks and Systems", years: "2023 – 2026"}
+      - {institution: "Baccalaureate in Technology", degree: "", years: ""}
+    skills:
+      - [Tools, "Linux, Python, Docker, Wireshark, Nmap, networking, firewalls"]
+    entries:
+      - title: "Home lab"
+        subtitle: "Security"
+        tag: "Personal"
+        date: ""
+        bullets:
+          - "Set up some virtual machines to practice security things."
+          - "Tried different tools to scan the network."
+      - title: "School network"
+        subtitle: "Project"
+        tag: "Project"
+        date: "2024"
+        bullets:
+          - "Worked on the network of the school with my team."
+    extras:
+      certifications: ""
+      leadership: "Gaming, football"
+      languages: "Arabic, French, English"
+    expectations:
+      domain: cyber
+      quality_tier: weak
+      expected_top1: 111
+      expected_top3: [111, 112]
+      expected_ats_range: [20, 45]
+
+  - id: c10
+    file: nour_hammami.pdf
+    lang: en
+    name: Nour Hammami
+    contact: {city: "Tunis", phone: "+216 00 000 010", email: nour.hammami@example.com}
+    links: []
+    profile: >-
+      Student interested in artificial intelligence and web development. I made some chatbots with
+      ChatGPT and some websites. I am looking for an internship in AI or web.
+    education:
+      - {institution: "Tunis Faculty of Computing", degree: "Bachelor in Computer Science", years: "2023 – 2026"}
+      - {institution: "Baccalaureate in Mathematics", degree: "", years: ""}
+    skills:
+      - [Technical Skills, "Python, LLM, prompt engineering, generative AI, React, Node.js, JavaScript, HTML, CSS"]
+    entries:
+      - title: "Chatbot"
+        subtitle: "AI project"
+        tag: "Project"
+        date: "2025"
+        bullets:
+          - "Made a chatbot that answers questions using an LLM API."
+          - "Wrote prompts and tested them."
+      - title: "Website"
+        subtitle: "Web project"
+        tag: "Project"
+        date: ""
+        bullets:
+          - "Created a website for a small shop."
+    extras:
+      certifications: ""
+      leadership: ""
+      languages: "Arabic, French, English"
+    expectations:
+      domain: genai
+      cross_domain: [genai, fullstack]
+      quality_tier: weak
+      expected_top1: 102
+      expected_top3: [102, 101, 107]
+      expected_ats_range: [20, 45]
+
+# Backend demo (scripts/demo_scenario.py --dataset extended-v1, seed --dataset extended-v1):
+# the pending company publishes `offer` (seeded as a draft); `student` uploads a CV, reads the
+# recommendations (advice for the first `advice_top_n`) and applies with the other `applicants`.
+# record_dataset.py phase 5 records these extra AI answers.
+demo:
+  student: c01
+  offer: 101
+  applicants: [c01, c10, c06]
+  advice_top_n: 5
