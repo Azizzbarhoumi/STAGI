@@ -1,4 +1,4 @@
-# STAGI: PostgreSQL + AI module (replay mode by default) + backend API + front end.
+﻿# STAGI: PostgreSQL + AI module (replay mode by default) + backend API + front end.
 #   docker compose up --build -d     -> app on http://localhost:3000, API on http://localhost:8000/docs,
 #                                       AI on http://localhost:8001/docs
 # The backend applies the migrations and seeds the demo data at start-up (the seed skips if users exist).
@@ -76,7 +76,7 @@ services:
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}                       # the browser calls the API
         NEXT_PUBLIC_DEMO_QUICK_LOGIN: ${NEXT_PUBLIC_DEMO_QUICK_LOGIN:-true}        # demo accounts; false outside demos
-        FEATURE_AI_EXTRAS: ${FEATURE_AI_EXTRAS:-false}                             # ATS checklist, skill gaps, plan
+        FEATURE_AI_EXTRAS: ${FEATURE_AI_EXTRAS:-true}                              # ATS checklist, skill gaps, plan
     restart: unless-stopped
     ports:
       - "3000:3000"

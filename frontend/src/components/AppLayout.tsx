@@ -15,6 +15,7 @@ import {Badge} from '@astryxdesign/core/Badge';
 import {Icon} from '@astryxdesign/core/Icon';
 import {Text} from '@astryxdesign/core/Text';
 import {Selector} from '@astryxdesign/core/Selector';
+import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {useToast} from '@astryxdesign/core/Toast';
 import {
   AcademicCapIcon,
@@ -95,7 +96,9 @@ function RoleSwitcher() {
   const {me, login} = useAuth();
   const navigate = useNavigate();
   const showToast = useToast();
-  if (!QUICK_LOGIN) return null;
+  const isWide = useMediaQuery('(min-width: 900px)');
+  // only for the demo accounts, and only where there is room for it
+  if (!QUICK_LOGIN || !isWide || !DEMO_ACCOUNTS.some(a => a.email === me?.email)) return null;
   return (
     <Selector
       label={t.nav.switchAccount}
@@ -128,6 +131,7 @@ export function AppLayout() {
   const {unread} = useNotifications();
   const {pathname} = useLocation();
   const navigate = useNavigate();
+  const isWide = useMediaQuery('(min-width: 640px)');
   if (!me || !role) return null;
 
   const item = (e: NavEntry) => (
@@ -166,9 +170,11 @@ export function AppLayout() {
                 />
                 {unread > 0 && <Badge label={String(unread)} variant="error" />}
               </HStack>
-              <Text weight="medium" textWrap="nowrap">
-                {displayName(me)}
-              </Text>
+              {isWide && (
+                <Text weight="medium" textWrap="nowrap">
+                  {displayName(me)}
+                </Text>
+              )}
               <Button
                 label={t.nav.signOut}
                 variant="secondary"

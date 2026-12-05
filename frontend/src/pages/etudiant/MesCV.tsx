@@ -1,4 +1,7 @@
-/** CU07 Gérer ses CV versionnés: import (new active version), activate, open, delete, re-run the analysis. */
+/**
+ * CU07 Gérer ses CV versionnés. The active CV comes first with its ATS report (AI extra): score, what the
+ * parser sees, points lost and the improvement plan. Older versions follow (activate, open, delete).
+ */
 import {useState} from 'react';
 import {VStack} from '@astryxdesign/core/VStack';
 import {HStack} from '@astryxdesign/core/HStack';
@@ -9,86 +12,79 @@ import {Text} from '@astryxdesign/core/Text';
 import {Button} from '@astryxdesign/core/Button';
 import {Badge} from '@astryxdesign/core/Badge';
 import {FileInput} from '@astryxdesign/core/FileInput';
-import {Divider} from '@astryxdesign/core/Divider';
-import {List, ListItem} from '@astryxdesign/core/List';
+import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {useToast} from '@astryxdesign/core/Toast';
 import {api, call, type Schemas} from '../../api/client';
 import {useApi, useRun} from '../../lib/useApi';
 import {AI_EXTRAS} from '../../lib/env';
 import {formatDateTime} from '../../lib/dates';
-import {niveauAts} from '../../lib/status';
 import {isPdf, openPdf} from '../../lib/pdf';
 import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
 import {SkillChip} from '../../components/SkillChip';
-import {ScoreHero} from '../../components/ScoreGauge';
 import {ConfirmDialog} from '../../components/ConfirmDialog';
 import {AiUnavailableBanner, Loaded} from '../../components/States';
+import {AtsScoreCard, AtsViewCard, LostPointsCard, PlanCard, atsLayout} from '../../components/AtsReport';
 
 type Cv = Schemas['CVOut'];
-interface Lost {
-  label: string;
-  earned: number;
-  max: number;
-  fix?: string | null;
-}
-interface Plan {
-  potential_label?: string;
-  steps?: {action?: string; points_gain: number}[];
-}
 
-/** AI extras (FEATURE_AI_EXTRAS): ATS score, points lost and improvement plan. Outside the use cases. */
-function AtsExtras({cv}: {cv: Cv}) {
-  const a = cv.analyse;
-  if (!a || a.score_ats == null) return null;
-  const plan = (a.plan ?? {}) as Plan;
+function UploadDialog({isOpen, onClose, onDone}: {isOpen: boolean; onClose: () => void; onDone: () => void}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const showToast = useToast();
+  const upload = async () => {
+    if (!file) return;
+    if (!isPdf(file)) return showToast({body: t.cv.notPdf, type: 'error'});
+    setIsUploading(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const cv = await call(
+        api.POST('/etudiant/cvs', {body: form as unknown as {file: string}, bodySerializer: b => b as unknown as FormData}), // multipart, sent as is
+      );
+      showToast({body: cv.ia.disponible ? t.cv.uploaded : t.cv.uploadedNoAi});
+      setFile(null);
+      onClose();
+      onDone();
+    } catch (e) {
+      showToast({body: (e as Error).message, type: 'error'});
+    } finally {
+      setIsUploading(false);
+    }
+  };
+  const close = (o: boolean) => !o && !isUploading && onClose();
   return (
-    <VStack gap={3}>
-      <Divider label={t.cv.extrasTitle} />
-      <ScoreHero label={t.cv.atsScore} score={a.score_ats} level={niveauAts(a.score_ats)} size="md" />
-      <Text type="label" color="secondary">
-        {t.cv.lostPoints}
-      </Text>
-      <List density="compact" hasDividers>
-        {(a.points_perdus as unknown as Lost[]).slice(0, 5).map(p => (
-          <ListItem key={p.label} label={`${p.label} : ${p.earned}/${p.max}`} description={p.fix ?? undefined} />
-        ))}
-      </List>
-      {plan.steps?.length ? (
-        <>
-          <Text type="label" color="secondary">
-            {t.cv.plan}
-          </Text>
-          <List density="compact" listStyle="decimal">
-            {plan.steps.map((s, i) => (
-              <ListItem key={i} label={`+${s.points_gain} · ${s.action ?? ''}`} />
-            ))}
-          </List>
-        </>
-      ) : null}
-    </VStack>
+    <Dialog isOpen={isOpen} onOpenChange={close} width={520} purpose="form">
+      <DialogHeader title={t.cv.import} onOpenChange={close} />
+      <VStack gap={4} padding={4}>
+        <FileInput label={t.cv.file} description={t.cv.importHint} value={file} onChange={f => setFile((Array.isArray(f) ? f[0] : f) ?? null)} accept="application/pdf,.pdf" maxSize={5 * 1024 * 1024} />
+        <HStack gap={2} justify="end">
+          <Button label={t.common.cancel} isDisabled={isUploading} onClick={onClose} />
+          <Button label={t.cv.import} variant="primary" isLoading={isUploading} isDisabled={!file} onClick={() => void upload()} />
+        </HStack>
+      </VStack>
+    </Dialog>
   );
 }
 
-function CvCard({cv, onChanged}: {cv: Cv; onChanged: () => void}) {
+/** One version: file, date, skills and its actions. */
+function VersionCard({cv, onChanged}: {cv: Cv; onChanged: () => void}) {
   const {run, isPending} = useRun();
   const [isDeleting, setIsDeleting] = useState(false);
   const path = {params: {path: {cv_id: cv.id}}};
   return (
     <Card>
       <VStack gap={3}>
-        <HStack gap={3} justify="between" vAlign="start" wrap="wrap">
-          <VStack gap={0.5}>
-            <HStack gap={2} vAlign="center" wrap="wrap">
-              <Heading level={2}>{t.cv.version(cv.version)}</Heading>
-              {cv.est_actif && <Badge label={t.cv.active} variant="green" />}
-            </HStack>
-            <Text color="secondary">{`${cv.nom_fichier} · ${t.cv.imported(formatDateTime(cv.date_import))}`}</Text>
-            <Text type="supporting" color="secondary">
-              {t.cv.usedBy(cv.nb_candidatures ?? 0)}
-            </Text>
-          </VStack>
-        </HStack>
+        <VStack gap={0.5}>
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <Heading level={3}>{t.cv.version(cv.version)}</Heading>
+            {cv.est_actif && <Badge label={t.cv.active} variant="green" />}
+          </HStack>
+          <Text color="secondary">{`${cv.nom_fichier} · ${t.cv.imported(formatDateTime(cv.date_import))}`}</Text>
+          <Text type="supporting" color="secondary">
+            {t.cv.usedBy(cv.nb_candidatures ?? 0)}
+          </Text>
+        </VStack>
         <AiUnavailableBanner ia={cv.ia} />
         <VStack gap={2}>
           <Text type="label" color="secondary">
@@ -104,7 +100,6 @@ function CvCard({cv, onChanged}: {cv: Cv; onChanged: () => void}) {
             <Text color="secondary">{t.cv.noSkills}</Text>
           )}
         </VStack>
-        {AI_EXTRAS && <AtsExtras cv={cv} />}
         <HStack gap={2} justify="end" wrap="wrap">
           <Button label={t.cv.open} variant="ghost" onClick={() => void openPdf(cv.pdf_url)} />
           {!cv.ia.disponible && (
@@ -149,51 +144,62 @@ function CvCard({cv, onChanged}: {cv: Cv; onChanged: () => void}) {
   );
 }
 
+function subtitle(cv: Cv | undefined): string {
+  if (!cv) return t.cv.text;
+  const parts = [cv.nom_fichier];
+  if (cv.analyse) parts.push(t.cv.analysedOn(formatDateTime(cv.analyse.date_analyse)));
+  const layout = atsLayout(cv.analyse);
+  if (layout) parts.push(layout);
+  return parts.join(' · ');
+}
+
 export default function MesCvPage() {
   const cvs = useApi(() => call(api.GET('/etudiant/cvs')));
-  const [file, setFile] = useState<File | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const showToast = useToast();
-  const upload = async () => {
-    if (!file) return;
-    if (!isPdf(file)) return showToast({body: t.cv.notPdf, type: 'error'});
-    setIsUploading(true);
-    try {
-      const form = new FormData();
-      form.append('file', file);
-      const cv = await call(
-        api.POST('/etudiant/cvs', {body: form as unknown as {file: string}, bodySerializer: b => b as unknown as FormData}), // multipart, sent as is
-      );
-      showToast({body: cv.ia.disponible ? t.cv.uploaded : t.cv.uploadedNoAi});
-      setFile(null);
-      await cvs.reload();
-    } catch (e) {
-      showToast({body: (e as Error).message, type: 'error'});
-    } finally {
-      setIsUploading(false);
-    }
-  };
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const active = cvs.data?.find(c => c.est_actif);
+  const a = AI_EXTRAS ? active?.analyse : null;
   return (
     <VStack gap={5}>
-      <PageHeader title={t.cv.title} description={t.cv.text} />
-      <Card>
-        <VStack gap={3}>
-          <Heading level={2}>{t.cv.import}</Heading>
-          <FileInput label={t.cv.file} description={t.cv.importHint} value={file} onChange={f => setFile((Array.isArray(f) ? f[0] : f) ?? null)} accept="application/pdf,.pdf" maxSize={5 * 1024 * 1024} />
-          <HStack justify="end">
-            <Button label={t.cv.import} variant="primary" isLoading={isUploading} isDisabled={!file} onClick={() => void upload()} />
+      <PageHeader
+        title={t.cv.title}
+        description={subtitle(active)}
+        actions={
+          <HStack gap={2} wrap="wrap">
+            {active && <Button label={t.cv.download} onClick={() => void openPdf(active.pdf_url)} />}
+            <Button label={t.cv.import} variant="primary" onClick={() => setIsUploadOpen(true)} />
           </HStack>
-        </VStack>
-      </Card>
-      <Loaded state={cvs} empty={{when: d => !d.length, title: t.cv.noneTitle, description: t.cv.noneText}}>
+        }
+      />
+      <Loaded
+        state={cvs}
+        empty={{when: d => !d.length, title: t.cv.noneTitle, description: t.cv.noneText, actions: <Button label={t.cv.import} variant="primary" onClick={() => setIsUploadOpen(true)} />}}
+      >
         {list => (
-          <Grid columns={{minWidth: 340, max: 2}} gap={4} align="start">
-            {list.map(cv => (
-              <CvCard key={cv.id} cv={cv} onChanged={() => void cvs.reload()} />
-            ))}
-          </Grid>
+          <VStack gap={6}>
+            {a && a.score_ats != null && (
+              <Grid columns={{minWidth: 340, max: 2}} gap={4} align="start">
+                <VStack gap={4}>
+                  <AtsScoreCard a={a} />
+                  <AtsViewCard a={a} />
+                </VStack>
+                <VStack gap={4}>
+                  <LostPointsCard a={a} />
+                  <PlanCard a={a} />
+                </VStack>
+              </Grid>
+            )}
+            <VStack gap={3}>
+              <Heading level={2}>{t.cv.versions}</Heading>
+              <Grid columns={{minWidth: 340, max: 2}} gap={4} align="start">
+                {list.map(cv => (
+                  <VersionCard key={cv.id} cv={cv} onChanged={() => void cvs.reload()} />
+                ))}
+              </Grid>
+            </VStack>
+          </VStack>
         )}
       </Loaded>
+      <UploadDialog isOpen={isUploadOpen} onClose={() => setIsUploadOpen(false)} onDone={() => void cvs.reload()} />
     </VStack>
   );
 }

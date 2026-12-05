@@ -1,4 +1,4 @@
-/** Prototype screen 1. CU11 Consulter les offres recommandées (includes CU34) + CU12 "Pourquoi ?". */
+﻿/** Prototype screen 1. CU11 Consulter les offres recommandées (includes CU34) + CU12 "Pourquoi ?". */
 import {VStack} from '@astryxdesign/core/VStack';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Grid} from '@astryxdesign/core/Grid';
@@ -16,32 +16,30 @@ import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
 import {ScoreHero} from '../../components/ScoreGauge';
 import {ClampedText} from '../../components/ClampedText';
-import {Breakdown, SkillLists} from '../../components/MatchDetails';
-import {WhyButton} from '../../components/WhyButton';
+import {Advice, Breakdown, SkillLists} from '../../components/MatchDetails';
 import {AiUnavailableBanner, EmptyState, Loaded} from '../../components/States';
 
-function RecommendationCard({rec, rank}: {rec: Schemas['RecommandationOut']; rank: number}) {
+function RecommendationCard({rec}: {rec: Schemas['RecommandationOut']}) {
   const o = rec.offre;
   return (
     <Card>
       <VStack gap={4}>
         <HStack gap={4} justify="between" vAlign="start" wrap="wrap">
           <VStack gap={1}>
-            <HStack gap={2} vAlign="center" wrap="wrap">
-              <Badge label={t.reco.rank(rank)} />
-              {rec.deja_postule && <Badge label={t.offers.applied} variant="green" />}
-            </HStack>
             <Heading level={2}>{o.titre}</Heading>
             <Text color="secondary">{t.offers.meta(o.organisme.raison_sociale, o.ville, o.duree ? t.common.months(o.duree) : null)}</Text>
+            {rec.deja_postule && (
+              <HStack>
+                <Badge label={t.offers.applied} variant="green" />
+              </HStack>
+            )}
           </VStack>
           <ScoreHero label={t.score.match} score={rec.score} level={niveauMatching(rec.score)} />
         </HStack>
         <Breakdown match={rec} />
         <SkillLists match={rec} />
-        <HStack gap={2} justify="between" vAlign="start" wrap="wrap">
-          <VStack width="100%" maxWidth={560}>
-            <WhyButton text={rec.conseil ?? null} />
-          </VStack>
+        <Advice text={rec.conseil} />
+        <HStack justify="end">
           <Button label={t.offers.view} variant={rec.deja_postule ? 'secondary' : 'primary'} href={`/etudiant/offres/${o.id}`} />
         </HStack>
       </VStack>
@@ -101,11 +99,11 @@ export default function RecommandationsPage() {
           data.cv_id == null ? (
             <EmptyState title={t.reco.noCvTitle} description={t.reco.noCvText} actions={<Button label={t.reco.goToCv} variant="primary" href="/etudiant/cv" />} />
           ) : (
-            <Grid columns={AI_EXTRAS ? {minWidth: 360, max: 2} : 1} gap={6} align="start">
+            <Grid columns={AI_EXTRAS ? {minWidth: 320, max: 2} : 1} gap={5} align="start">
               <VStack gap={5}>
                 <AiUnavailableBanner ia={data.ia} />
                 {data.recommandations.length ? (
-                  data.recommandations.map((r, i) => <RecommendationCard key={r.offre.id} rec={r} rank={i + 1} />)
+                  data.recommandations.map(r => <RecommendationCard key={r.offre.id} rec={r} />)
                 ) : (
                   <EmptyState title={t.reco.noneTitle} description={t.reco.noneText} actions={<Button label={t.nav.searchOffers} href="/etudiant/offres" />} />
                 )}

@@ -7,6 +7,8 @@ before, so the replay cache keeps answering the demo data.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 from datetime import datetime, timezone
 
 from sqlalchemy import select
@@ -112,12 +114,18 @@ def recommandations(db: Session, etudiant: Etudiant, cv: CV | None = None,
         return None, e.reason
     if avec_conseils:
         by_id = {o["id"]: o for o in offers}
-        for r in results[: get_settings().ai_advice_top_n]:
+        texte, lang = cv.texte_extrait, _lang()
+
+        def conseil(r: dict) -> str | None:
             try:
-                r["conseil"] = ai_client.explain(_match_only(r), cv.texte_extrait, by_id[r["offer_id"]],
-                                                 AUDIENCE_ETUDIANT, _lang())
+                return ai_client.explain(_match_only(r), texte, by_id[r["offer_id"]], AUDIENCE_ETUDIANT, lang)
             except AIUnavailable:
-                r["conseil"] = None  # the score is still shown; the advice is fetched later per offer
+                return None  # the score is still shown; the advice is fetched later per offer
+
+        top = results[: get_settings().ai_advice_top_n]
+        with ThreadPoolExecutor(max_workers=4) as pool:  # the explanations are independent: ask in parallel
+            for r, text in zip(top, pool.map(conseil, top)):
+                r["conseil"] = text
     a.recommandations, a.recommandations_cle = results, key
     db.commit()
     return results, None
