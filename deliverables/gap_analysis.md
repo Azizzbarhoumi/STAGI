@@ -1,4 +1,4 @@
-# PFE Connect: gap analysis (step 0)
+# STAGI: gap analysis against the UML document
 
 Reference: `docs/PFE_Connect_base_de_travail_UML.md` (5 Dec 2026). Compared with the STAGI code on `main` at 9d60117
 (backend FastAPI + SQLAlchemy, front end React 19 + Astryx, AI module in replay mode).
@@ -6,8 +6,8 @@ The corrected use case PDF (`DCU_PFE_CONNECT_corrige.pdf`) is not in the reposit
 images without names. The use case list, the class table and the state table of the document are used as the
 reference.
 
-This file is the state **before** the work. The final status of every row is in section 6 and in
-`use_case_coverage.csv`.
+Sections 1 to 5 are the state **before** the work (step 0). Section 6 is the state **after** it; the status of every
+use case, with its endpoints, screens and tests, is in `use_case_coverage.csv`.
 
 ## 1. Use cases
 
@@ -135,3 +135,52 @@ l'événement. Puis les CU par niveau (C), l'interface en français et responsiv
 Administrateur (D), les tests pytest et Playwright (E) et le dossier `deliverables/`. Aucun changement dans `ai_module` : la
 politique de matching configurable est appliquée par le backend sur les deux composantes que le module renvoie déjà
 (`s_sem`, `c_comp`), sans nouvel appel IA.
+
+
+## 6. After the work (final)
+
+Branch `feat/pfe-connect`, 5 Dec 2026. Checked with the backend suite (163 pytest tests, `tests/pytest-junit.xml`) and
+the browser suite (golden path, one smoke test per use case, sign-in and dictionaries: `tests/junit.xml` and
+`tests/playwright-report/`).
+
+### Use cases
+
+**36 of 36 Done** (before: Done 3, Partial 20, Missing 13). Each one has its routes (`api/endpoints_by_use_case.md`),
+its screen for the right role, and a passing browser test; 14 of them are also played end to end by the golden path.
+The included use cases are checked through the screens that trigger them: CU33 (admissibility, before "Postuler"),
+CU34 (recommendations, recomputed in the background when an offer is published), CU35 (notifications, plus an email
+provider that writes to the console and can never cancel the event).
+
+### Class diagram, enumerations, states
+
+| Item | After |
+|---|---|
+| Classes (5.1) | All 21, with the attributes and the methods of the document (`class_mapping.md`). Entreprise is gone: Organisme + RepresentantOrganisme. Three tables added: `offre_competence`, `cv_competence`, `historique_candidature` |
+| Enumerations | The 8 enumerations with exactly the document's values, UPPERCASE. One value added: `TypeNotification.MODERATION` |
+| State machines | One table per object in `backend/app/etats.py`; every route goes through it; anything else answers 409 with a French message. 77 state tests pass (`tests/state_transitions.md`). The 5 states of the Candidature diagram are the 5 values of StatutCandidature |
+| Vocabulary | No "Entreprise" in the UI, the API or the data; "Organisation" in English, never "Company" (checked by `e2e/i18n-keys.spec.ts`) |
+
+### Non-functional needs (2.3)
+
+| Need | After |
+|---|---|
+| Interface in French | French by default from one dictionary, with an English switch (same keys, checked) |
+| Responsive | Checked at 390 px and 1366 px; tables become lists on phones. Screenshots of the 3 prototype screens in `screenshots/` |
+| Confidentiality | Consent date, data export and account deletion (CU04); applications visible only to the student and the organisme (tested) |
+| Matching policy without code | CU31: weights and required levels edited by the administrator, scores recomputed |
+| Background recomputation | CU34 runs after publication |
+| Availability | `/health`, health checks and `restart: unless-stopped` on every Compose service |
+| Notifications | Internal notification in the same transaction; email through a console provider that never fails the event |
+| Dates | Stored in UTC, shown and typed in Tunis time |
+
+### Differences from the document, on purpose
+
+- **Prototype screen 1.** The document puts a « Pourquoi ? » button on each recommended offer. Following the mockup Aziz
+  sent, the explanation is shown on the card directly, with the skills present and missing and the skills to work
+  on. « Pourquoi ? » stays on the offer detail (CU12) and on the recommended candidates (CU36).
+- **Brand.** The product is called STAGI. The document's name, PFE Connect, is kept only for the Compose project and
+  the database name, which the user never sees.
+- **AI texts** (ATS report, advice, explanations) come from the frozen AI module and are not translated by the switch.
+- **Backend error messages** other than the sign-in codes are in French only.
+- **The corrected use case PDF** (`DCU_PFE_CONNECT_corrige.pdf`) is not in the repository; the use case list of the
+  document was the reference.
