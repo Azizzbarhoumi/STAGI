@@ -14,7 +14,7 @@ import {Loaded} from '../../components/States';
 
 type S = Schemas['SignalementOut'];
 
-export const reportColumns = [
+export const reportColumns = () => [
   {
     key: 'cible',
     header: t.reports.target,
@@ -41,7 +41,7 @@ export default function SignalementsPage() {
       <Loaded state={list} empty={{when: d => !d.length, title: t.reports.noneTitle, description: t.reports.noneText}}>
         {rows => (
           <Card padding={0}>
-            <Table data={rows} columns={reportColumns} idKey="id" />
+            <Table data={rows} columns={reportColumns()} idKey="id" />
           </Card>
         )}
       </Loaded>

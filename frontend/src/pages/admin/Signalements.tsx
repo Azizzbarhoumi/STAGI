@@ -29,7 +29,7 @@ export default function AdminSignalementsPage() {
   const [sanction, setSanction] = useState<Sanction>('AUCUNE');
   const sanctions: Sanction[] = treating?.cible_type === 'OFFRE' ? ['AUCUNE', 'SUSPENDRE_OFFRE'] : treating?.cible_type === 'UTILISATEUR' ? ['AUCUNE', 'SUSPENDRE_COMPTE'] : ['AUCUNE'];
   const columns = [
-    ...reportColumns,
+    ...reportColumns(),
     {key: 'auteur', header: t.admin.author, renderCell: (s: S) => <Text>{s.auteur_nom ?? '–'}</Text>},
     {
       key: 'traiter',

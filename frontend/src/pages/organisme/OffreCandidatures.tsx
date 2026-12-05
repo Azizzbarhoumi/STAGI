@@ -25,7 +25,7 @@ export default function OffreCandidaturesPage() {
   const offre = useApi(() => call(api.GET('/organisme/offres/{offre_id}', path)), [id]);
   const apps = useApi(() => call(api.GET('/organisme/offres/{offre_id}/candidatures', path)), [id]);
   const columns = [
-    {key: 'rang', header: 'Rang', renderCell: (a: Row) => <Text weight="bold">{a.rang ? String(a.rang) : '–'}</Text>},
+    {key: 'rang', header: t.org.rank, renderCell: (a: Row) => <Text weight="bold">{a.rang ? String(a.rang) : '–'}</Text>},
     {
       key: 'candidat',
       header: t.org.candidate,

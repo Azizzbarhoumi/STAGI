@@ -13,7 +13,7 @@ import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
 import {Loaded} from '../../components/States';
 
-const fmt = (v: number) => v.toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const fmt = (v: number) => v.toLocaleString(t.locale, {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
 export default function PolitiquePage() {
   const pol = useApi(() => call(api.GET('/admin/politique-matching')));

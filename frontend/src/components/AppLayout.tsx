@@ -1,4 +1,4 @@
-/**
+﻿/**
  * The frames of the four actors. Visiteur: top navigation (public offers and organismes, sign in, sign up).
  * Étudiant, Représentant d'organisme, Administrateur: side navigation with only the screens of their use
  * cases, a header with the bell, the demo role switcher and "Se déconnecter". Below the mobile breakpoint
@@ -16,6 +16,7 @@ import {Icon} from '@astryxdesign/core/Icon';
 import {Text} from '@astryxdesign/core/Text';
 import {Selector} from '@astryxdesign/core/Selector';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {LanguageSwitch} from './LanguageSwitch';
 import {useToast} from '@astryxdesign/core/Toast';
 import {
   AcademicCapIcon,
@@ -55,7 +56,7 @@ interface NavEntry {
 }
 
 /** One entry per screen of the actor's use cases (document section 3). */
-const NAV: Record<Role, NavEntry[]> = {
+const NAV = (): Record<Role, NavEntry[]> => ({
   etudiant: [
     {to: '/etudiant/recommandations', label: t.nav.recommendations, icon: SparklesIcon}, // CU11 CU12
     {to: '/etudiant/offres', label: t.nav.searchOffers, icon: MagnifyingGlassIcon}, // CU09
@@ -83,10 +84,10 @@ const NAV: Record<Role, NavEntry[]> = {
     {to: '/admin/politique', label: t.nav.policy, icon: ScaleIcon}, // CU31
     {to: '/admin/indicateurs', label: t.nav.globalIndicators, icon: ChartBarIcon}, // CU32
   ],
-};
+});
 
 /** Every authenticated user: CU27, CU28, CU04. */
-const COMMON: NavEntry[] = [
+const COMMON = (): NavEntry[] => [
   {to: '/notifications', label: t.nav.notifications, icon: BellIcon},
   {to: '/signalements', label: t.nav.reports, icon: ShieldCheckIcon},
   {to: '/compte', label: t.nav.account, icon: UserCircleIcon},
@@ -150,8 +151,8 @@ export function AppLayout() {
       sideNav={
         <SideNav
           header={<SideNavHeading icon={<Icon icon={AcademicCapIcon} size="md" />} heading={t.app.name} subheading={ROLE_LABEL[role]} />}>
-          <SideNavSection title={t.nav.sections[role]}>{NAV[role].map(item)}</SideNavSection>
-          <SideNavSection title={t.nav.sections.compte}>{COMMON.map(item)}</SideNavSection>
+          <SideNavSection title={t.nav.sections[role]}>{NAV()[role].map(item)}</SideNavSection>
+          <SideNavSection title={t.nav.sections.compte}>{COMMON().map(item)}</SideNavSection>
         </SideNav>
       }
       topNav={
@@ -159,6 +160,7 @@ export function AppLayout() {
           label={t.app.name}
           endContent={
             <HStack gap={3} vAlign="center">
+              <LanguageSwitch />
               <RoleSwitcher />
               <HStack gap={0.5} vAlign="center">
                 <Button
@@ -188,7 +190,7 @@ export function AppLayout() {
           }
         />
       }
-      contentPadding={6}>
+      contentPadding={isWide ? 6 : 3}>
       <Suspense fallback={<Loading />}>
         <Outlet />
       </Suspense>
@@ -200,6 +202,7 @@ export function AppLayout() {
 export function PublicLayout() {
   const {pathname} = useLocation();
   const {role} = useAuth();
+  const isWide = useMediaQuery('(min-width: 640px)');
   return (
     <AppShell
       topNav={
@@ -213,18 +216,23 @@ export function PublicLayout() {
             </>
           }
           endContent={
-            role ? (
-              <Button label={t.common.back} variant="primary" size="sm" href={HOME[role]} />
-            ) : (
-              <HStack gap={2} vAlign="center">
-                <Button label={t.nav.login} variant="secondary" size="sm" href="/connexion" />
-                <Button label={t.nav.signup} variant="primary" size="sm" href="/inscription" />
-              </HStack>
-            )
+            <HStack gap={2} vAlign="center">
+              <LanguageSwitch />
+              {role ? (
+                <Button label={t.common.back} variant="primary" size="sm" href={HOME[role]} />
+              ) : (
+                isWide && (
+                  <>
+                    <Button label={t.nav.login} variant="secondary" size="sm" href="/connexion" />
+                    <Button label={t.nav.signup} variant="primary" size="sm" href="/inscription" />
+                  </>
+                )
+              )}
+            </HStack>
           }
         />
       }
-      contentPadding={6}>
+      contentPadding={isWide ? 6 : 3}>
       <Suspense fallback={<Loading />}>
         <Outlet />
       </Suspense>

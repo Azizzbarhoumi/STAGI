@@ -54,7 +54,7 @@ function Counts({title, counts, label}: {title: string; counts: Record<string, n
 }
 
 const lbl = (f: (v: string) => StatusInfo) => (k: string) => f(k).label;
-const pct = (v: number | null | undefined) => (v == null ? '–' : `${v.toLocaleString('fr-FR')} %`);
+const pct = (v: number | null | undefined) => (v == null ? '–' : `${v.toLocaleString(t.locale)} %`);
 
 export function Indicators({data}: {data: I}) {
   return (
@@ -62,7 +62,7 @@ export function Indicators({data}: {data: I}) {
       <Grid columns={{minWidth: 180, max: 4}} gap={4}>
         <Kpi label={t.indicators.placed} value={String(data.etudiants_places)} />
         <Kpi label={t.indicators.acceptance} value={pct(data.taux_acceptation)} />
-        <Kpi label={t.indicators.avgMatch} value={data.score_matching_moyen == null ? '–' : data.score_matching_moyen.toLocaleString('fr-FR')} />
+        <Kpi label={t.indicators.avgMatch} value={data.score_matching_moyen == null ? '–' : data.score_matching_moyen.toLocaleString(t.locale)} />
         <Kpi label={t.indicators.avgDelay} value={data.delai_moyen_decision_jours == null ? '–' : t.indicators.days(data.delai_moyen_decision_jours)} />
       </Grid>
       <Grid columns={{minWidth: 260, max: 3}} gap={4} align="start">

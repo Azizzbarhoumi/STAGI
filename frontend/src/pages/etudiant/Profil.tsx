@@ -14,7 +14,7 @@ import {PageHeader} from '../../components/PageHeader';
 import {Loaded} from '../../components/States';
 
 type P = Schemas['EtudiantOut'];
-const FIELDS: [keyof P, string][] = [
+const FIELDS = (): [keyof P, string][] => [
   ['prenom', t.signup.firstName],
   ['nom', t.signup.lastName],
   ['telephone', t.signup.phone],
@@ -46,7 +46,7 @@ export default function ProfilPage() {
             <Card>
               <VStack gap={4}>
                 <Grid columns={{minWidth: 240, max: 2}} gap={3}>
-                  {FIELDS.map(([k, label]) => (
+                  {FIELDS().map(([k, label]) => (
                     <TextInput
                       key={k}
                       label={label}
