@@ -4,7 +4,7 @@ import {VStack} from '@astryxdesign/core/VStack';
 import {Card} from '@astryxdesign/core/Card';
 import {Text} from '@astryxdesign/core/Text';
 import {Button} from '@astryxdesign/core/Button';
-import {Table} from '@astryxdesign/core/Table';
+import {ResponsiveTable} from '../../components/ResponsiveTable';
 import {Switch} from '@astryxdesign/core/Switch';
 import {Selector} from '@astryxdesign/core/Selector';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
@@ -60,7 +60,7 @@ export default function AdminSignalementsPage() {
       <Loaded state={list} empty={{when: d => !d.length, title: t.admin.noReportsTitle}}>
         {rows => (
           <Card padding={0}>
-            <Table data={rows} columns={columns} idKey="id" />
+            <ResponsiveTable data={rows} columns={columns} idKey="id" />
           </Card>
         )}
       </Loaded>

@@ -2,7 +2,7 @@
 import {VStack} from '@astryxdesign/core/VStack';
 import {Card} from '@astryxdesign/core/Card';
 import {Text} from '@astryxdesign/core/Text';
-import {Table} from '@astryxdesign/core/Table';
+import {ResponsiveTable} from '../../components/ResponsiveTable';
 import {api, call, type Schemas} from '../../api/client';
 import {useApi} from '../../lib/useApi';
 import {formatDateTime} from '../../lib/dates';
@@ -41,7 +41,7 @@ export default function SignalementsPage() {
       <Loaded state={list} empty={{when: d => !d.length, title: t.reports.noneTitle, description: t.reports.noneText}}>
         {rows => (
           <Card padding={0}>
-            <Table data={rows} columns={reportColumns()} idKey="id" />
+            <ResponsiveTable data={rows} columns={reportColumns()} idKey="id" />
           </Card>
         )}
       </Loaded>

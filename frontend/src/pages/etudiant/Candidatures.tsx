@@ -4,7 +4,7 @@ import {Card} from '@astryxdesign/core/Card';
 import {Text} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
 import {Button} from '@astryxdesign/core/Button';
-import {Table} from '@astryxdesign/core/Table';
+import {ResponsiveTable} from '../../components/ResponsiveTable';
 import {api, call, type Schemas} from '../../api/client';
 import {useApi} from '../../lib/useApi';
 import {formatDateTime} from '../../lib/dates';
@@ -47,7 +47,7 @@ export default function CandidaturesPage() {
         empty={{when: d => !d.length, title: t.applications.noneTitle, description: t.applications.noneText, actions: <Button label={t.nav.recommendations} href="/etudiant/recommandations" />}}>
         {list => (
           <Card padding={0}>
-            <Table data={list} columns={columns} idKey="id" hasHover />
+            <ResponsiveTable data={list} columns={columns} idKey="id" hasHover />
           </Card>
         )}
       </Loaded>

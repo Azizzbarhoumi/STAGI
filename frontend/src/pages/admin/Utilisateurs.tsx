@@ -4,7 +4,7 @@ import {VStack} from '@astryxdesign/core/VStack';
 import {Card} from '@astryxdesign/core/Card';
 import {Text} from '@astryxdesign/core/Text';
 import {Button} from '@astryxdesign/core/Button';
-import {Table} from '@astryxdesign/core/Table';
+import {ResponsiveTable} from '../../components/ResponsiveTable';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {api, call, type Schemas} from '../../api/client';
 import {useApi, useRun} from '../../lib/useApi';
@@ -69,7 +69,7 @@ export default function UtilisateursPage() {
       <Loaded state={list}>
         {rows => (
           <Card padding={0}>
-            <Table data={rows} columns={columns} idKey="id" />
+            <ResponsiveTable data={rows} columns={columns} idKey="id" />
           </Card>
         )}
       </Loaded>

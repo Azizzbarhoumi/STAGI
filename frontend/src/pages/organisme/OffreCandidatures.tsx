@@ -5,7 +5,7 @@ import {Card} from '@astryxdesign/core/Card';
 import {Text} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
 import {Button} from '@astryxdesign/core/Button';
-import {Table} from '@astryxdesign/core/Table';
+import {ResponsiveTable} from '../../components/ResponsiveTable';
 import {api, call, type Schemas} from '../../api/client';
 import {useApi} from '../../lib/useApi';
 import {formatDateTime} from '../../lib/dates';
@@ -65,7 +65,7 @@ export default function OffreCandidaturesPage() {
           <VStack gap={3}>
             <AiUnavailableBanner ia={rows.find(r => !r.ia.disponible)?.ia} />
             <Card padding={0}>
-              <Table data={rows} columns={columns} idKey="id" hasHover />
+              <ResponsiveTable data={rows} columns={columns} idKey="id" hasHover primaryKey="candidat" />
             </Card>
           </VStack>
         )}

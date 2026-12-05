@@ -7,7 +7,7 @@ import {Text} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
 import {Button} from '@astryxdesign/core/Button';
 import {Banner} from '@astryxdesign/core/Banner';
-import {Table} from '@astryxdesign/core/Table';
+import {ResponsiveTable} from '../../components/ResponsiveTable';
 import {api, call, type Schemas} from '../../api/client';
 import {useAuth} from '../../auth/AuthContext';
 import {useApi, useRun} from '../../lib/useApi';
@@ -108,7 +108,7 @@ export default function MesOffresPage() {
       <Loaded state={offres} empty={{when: d => !d.length, title: t.org.noneTitle, description: t.org.noneText}}>
         {rows => (
           <Card padding={0}>
-            <Table data={rows} columns={columns} idKey="id" />
+            <ResponsiveTable data={rows} columns={columns} idKey="id" />
           </Card>
         )}
       </Loaded>
