@@ -51,15 +51,15 @@ def _call(method: str, path: str, **kwargs: Any) -> Any:
         with _client() as c:
             r = c.request(method, path, **kwargs)
     except httpx.TimeoutException:
-        raise AIUnavailable("the AI module did not answer in time")
+        raise AIUnavailable("le module IA n'a pas répondu à temps")
     except httpx.HTTPError:
-        raise AIUnavailable("the AI module is not reachable")
+        raise AIUnavailable("le module IA est injoignable")
     if r.status_code == 503:
-        raise AIUnavailable("this input is not in the AI replay cache")
+        raise AIUnavailable("cette demande n'est pas dans le cache de démonstration du module IA")
     if r.status_code == 502:
-        raise AIUnavailable("the AI provider failed")
+        raise AIUnavailable("le fournisseur IA a échoué")
     if r.status_code >= 400:
-        raise AIUnavailable(f"AI module error {r.status_code}: {_detail(r)}")
+        raise AIUnavailable(f"erreur du module IA {r.status_code} : {_detail(r)}")
     return r.json()
 
 
@@ -74,17 +74,17 @@ def analyse_cv(pdf: bytes, filename: str, lang: str, with_plan: bool = True) -> 
             r = c.post("/ai/cv/analyse", params={"lang": lang, "with_plan": str(with_plan).lower()},
                        files={"file": (filename, pdf, "application/pdf")})
     except httpx.TimeoutException:
-        raise AIUnavailable("the AI module did not answer in time")
+        raise AIUnavailable("le module IA n'a pas répondu à temps")
     except httpx.HTTPError:
-        raise AIUnavailable("the AI module is not reachable")
+        raise AIUnavailable("le module IA est injoignable")
     if r.status_code == 422:
         raise AIInvalidFile(_detail(r))
     if r.status_code == 503:
-        raise AIUnavailable("this CV is not in the AI replay cache")
+        raise AIUnavailable("ce CV n'est pas dans le cache de démonstration du module IA")
     if r.status_code == 502:
-        raise AIUnavailable("the AI provider failed")
+        raise AIUnavailable("le fournisseur IA a échoué")
     if r.status_code >= 400:
-        raise AIUnavailable(f"AI module error {r.status_code}: {_detail(r)}")
+        raise AIUnavailable(f"erreur du module IA {r.status_code} : {_detail(r)}")
     return r.json()
 
 
@@ -94,6 +94,11 @@ def recommendations(cv_text: str, cv_skills: list[str], offers: list[dict]) -> l
 
 def match(cv_text: str, cv_skills: list[str], offer: dict) -> dict:
     return _call("POST", "/ai/match", json={"cv_text": cv_text, "cv_skills": cv_skills, "offer": offer})
+
+
+# audience values of the AI module's public interface (/ai/explain): the organisation side and the student side
+AUDIENCE_ORGANISME = "company"  # value fixed by ai_module, not a PFE Connect name
+AUDIENCE_ETUDIANT = "student"
 
 
 def explain(match_result: dict, cv_text: str, offer: dict, audience: str, lang: str) -> str:

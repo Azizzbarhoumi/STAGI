@@ -1,7 +1,7 @@
 """Build the exact JSON objects the AI module expects.
 
-The AI replay cache answers only byte-identical inputs, so an offer must be sent with the same
-keys and values as ``ai_module/data/offers.json`` (required skills in their stored order).
+The AI replay cache answers only byte-identical inputs, so an offer must be sent with the same keys and
+values as ``ai_module/data/offers.json`` (required skills in their stored order, city name).
 """
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ def offer_payload(offre: OffreStage) -> dict:
         "title": offre.titre,
         "description": offre.description,
         "duration_months": offre.duree,
-        "city": offre.ville,
-        "required_skills": [oc.competence.libelle for oc in offre.competences],
+        "city": offre.ville.nom if offre.ville else "",
+        "required_skills": offre.libelles_competences,
     }
 
 
