@@ -22,7 +22,9 @@ class Settings(BaseSettings):
     # AI module (called over HTTP only, never imported)
     ai_base_url: str = "http://localhost:8001"
     ai_timeout_s: float = 60.0
-    ai_lang: str = "en"  # the replay cache is complete in English (plan wording, learning tips)
+    # French UI: the replay cache has the French explanations and recommendations of the demo data; only the
+    # rewording of the improvement plan (AI extras, hidden by default) is English-only in the cache
+    ai_lang: str = "fr"
     ai_skill_gaps_top_n: int = 5
     ai_advice_top_n: int = 5  # student advice computed with the recommendations for the top N offers
 
