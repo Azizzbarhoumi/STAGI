@@ -175,9 +175,9 @@ provider that writes to the console and can never cancel the event).
 
 ### Differences from the document, on purpose
 
-- **Prototype screen 1.** The document puts a « Pourquoi ? » button on each recommended offer. Following the mockup Aziz
-  sent, the explanation is shown on the card directly, with the skills present and missing and the skills to work
-  on. « Pourquoi ? » stays on the offer detail (CU12) and on the recommended candidates (CU36).
+- **Prototype screen 1.** As in the document, each recommended offer has a « Pourquoi ? » button that opens the
+  explanation (fetched on demand when it was not computed with the list). The card also shows the score breakdown,
+  the skills present and missing, and the skills to work on, from the mockup Aziz sent.
 - **Brand.** The product is called STAGI. The document's name, PFE Connect, is kept only for the Compose project and
   the database name, which the user never sees.
 - **AI texts** (ATS report, advice, explanations) come from the frozen AI module and are not translated by the switch.

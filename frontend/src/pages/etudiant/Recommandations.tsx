@@ -1,4 +1,4 @@
-﻿/** Prototype screen 1. CU11 Consulter les offres recommandées (includes CU34) + CU12 "Pourquoi ?". */
+/** Prototype screen 1. CU11 Consulter les offres recommandées (includes CU34) + CU12 "Pourquoi ?" on each card (advice fetched on demand when not precomputed). */
 import {VStack} from '@astryxdesign/core/VStack';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Grid} from '@astryxdesign/core/Grid';
@@ -16,7 +16,8 @@ import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
 import {ScoreHero} from '../../components/ScoreGauge';
 import {ClampedText} from '../../components/ClampedText';
-import {Advice, Breakdown, SkillLists} from '../../components/MatchDetails';
+import {Breakdown, SkillLists} from '../../components/MatchDetails';
+import {WhyButton} from '../../components/WhyButton';
 import {AiUnavailableBanner, EmptyState, Loaded} from '../../components/States';
 
 function RecommendationCard({rec}: {rec: Schemas['RecommandationOut']}) {
@@ -38,7 +39,12 @@ function RecommendationCard({rec}: {rec: Schemas['RecommandationOut']}) {
         </HStack>
         <Breakdown match={rec} />
         <SkillLists match={rec} />
-        <Advice text={rec.conseil} />
+        <WhyButton
+          text={rec.conseil ?? undefined}
+          load={() =>
+            call(api.GET('/etudiant/offres/{offre_id}', {params: {path: {offre_id: o.id}}})).then(d => ({texte: d.conseil ?? null, ia: d.ia}))
+          }
+        />
         <HStack justify="end">
           <Button label={t.offers.view} variant={rec.deja_postule ? 'secondary' : 'primary'} href={`/etudiant/offres/${o.id}`} />
         </HStack>
