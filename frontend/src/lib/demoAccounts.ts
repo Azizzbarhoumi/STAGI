@@ -10,7 +10,7 @@ export interface DemoAccount {
 }
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
-  {role: 'administrateur', name: 'Administrateur', detail: 'Plateforme', email: 'admin@stagi.example.com', password: 'Admin123!'},
+  {role: 'administrateur', name: 'Administrateur', detail: 'Plateforme', email: 'admin@pfe-connect.example.com', password: 'Admin123!'},
   {role: 'representant', name: 'Leila Haddad', detail: 'Atlas AI Labs', email: 'rh@atlas-ai.example.com', password: 'Organisme123!'},
   {role: 'representant', name: 'Mehdi Gharbi', detail: 'Carthage Data', email: 'rh@carthage-data.example.com', password: 'Organisme123!'},
   {role: 'representant', name: 'Amira Ben Ali', detail: 'Medina Tech', email: 'rh@medina-tech.example.com', password: 'Organisme123!'},

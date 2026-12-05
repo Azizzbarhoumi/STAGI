@@ -76,7 +76,7 @@ def add_member(body: MembreIn, rep: RepresentantOrganisme = Depends(current_repr
     db.flush()
     lien = (f"{get_settings().app_url}/reinitialiser-mot-de-passe?jeton="
             f"{create_purpose_token(user.id, 'reinitialisation', user.version_jeton, minutes=60 * 72)}")
-    envoyer_email(db, user.email, f"STAGI : {rep.prenom} {rep.nom} vous ajoute à {rep.organisme.raison_sociale}",
+    envoyer_email(db, user.email, f"PFE Connect : {rep.prenom} {rep.nom} vous ajoute à {rep.organisme.raison_sociale}",
                   f"Pour activer votre compte de représentant, choisissez votre mot de passe : {lien}")
     db.commit()
     return MembreAjouteOut(membre=representant_out(user.representant),

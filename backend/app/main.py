@@ -1,4 +1,4 @@
-"""STAGI backend API (FastAPI). The AI module is called over HTTP (AI_BASE_URL)."""
+"""PFE Connect backend API (FastAPI). The AI module is called over HTTP (AI_BASE_URL)."""
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
@@ -13,7 +13,7 @@ from app.etats import ErreurMetier, TransitionInterdite
 from app.routers import admin, auth, candidatures, compte, etudiant, notifications, organisme, public, signalements
 
 app = FastAPI(
-    title="STAGI API",
+    title="PFE Connect API",
     version="2.0.0",
     description="Plateforme PFE : étudiants, représentants d'organismes, administrateur. "
                 "Connectez-vous avec le bouton Authorize (email et mot de passe d'un compte de démonstration). "

@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.etats import TypeNotification
 from app.models import Notification, Utilisateur
 
-log = logging.getLogger("stagi.email")
+log = logging.getLogger("pfe_connect.email")
 
 
 @dataclass
@@ -56,7 +56,7 @@ def notifier(db: Session, utilisateur: Utilisateur, type_: TypeNotification, mes
     n = Notification(utilisateur=utilisateur, type=str(type_), message=message, lien=lien)
     db.add(n)
     if email and utilisateur.recevoir_emails:
-        envoyer_email(db, utilisateur.email, f"STAGI : {message[:80]}", message)
+        envoyer_email(db, utilisateur.email, f"PFE Connect : {message[:80]}", message)
     return n
 
 

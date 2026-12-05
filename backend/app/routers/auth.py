@@ -65,8 +65,8 @@ def _lien(chemin: str, jeton: str) -> str:
 
 def _envoyer_verification(db: Session, user: Utilisateur) -> str:
     lien = _lien("/verifier-email", create_purpose_token(user.id, "verification", user.version_jeton))
-    envoyer_email(db, user.email, "STAGI : vérifiez votre adresse email",
-                  f"Bienvenue sur STAGI. Pour activer votre compte, ouvrez ce lien : {lien}")
+    envoyer_email(db, user.email, "PFE Connect : vérifiez votre adresse email",
+                  f"Bienvenue sur PFE Connect. Pour activer votre compte, ouvrez ce lien : {lien}")
     return lien
 
 
@@ -141,7 +141,7 @@ def ask_reset(body: EmailIn, db: Session = Depends(get_db)):
     if user is not None and user.statut != StatutCompte.SUSPENDU:
         lien = _lien("/reinitialiser-mot-de-passe",
                      create_purpose_token(user.id, "reinitialisation", user.version_jeton, minutes=60))
-        envoyer_email(db, user.email, "STAGI : réinitialisation du mot de passe",
+        envoyer_email(db, user.email, "PFE Connect : réinitialisation du mot de passe",
                       f"Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) : {lien}")
         db.commit()
     return DemandeReinitialisationOut(
