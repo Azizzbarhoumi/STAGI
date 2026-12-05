@@ -1,14 +1,15 @@
 /**
- * Typed API client generated from the backend's OpenAPI schema (src/api/schema.d.ts,
+ * Typed API client of PFE Connect, generated from the backend's OpenAPI schema (src/api/schema.d.ts,
  * regenerate with `npm run gen:api`). The token is added to every request.
  */
 import createClient, {type Middleware} from 'openapi-fetch';
 import type {components, paths} from './schema';
 import {API_URL} from '../lib/env';
+import {t} from '../lib/i18n';
 
 export type Schemas = components['schemas'];
 
-const TOKEN_KEY = 'stagi.token';
+const TOKEN_KEY = 'pfe-connect.token';
 
 export const tokenStore = {
   get: (): string | null => localStorage.getItem(TOKEN_KEY),
@@ -36,17 +37,26 @@ const auth: Middleware = {
 export const api = createClient<paths>({baseUrl: API_URL});
 api.use(auth);
 
+/** One failed admissibility check of CU33 (code for the UI, French message). */
+export interface Echec {
+  code: string;
+  message: string;
+}
+
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly echecs: Echec[];
+  constructor(status: number, message: string, echecs: Echec[] = []) {
     super(message);
     this.status = status;
+    this.echecs = echecs;
   }
 }
 
 function detailMessage(error: unknown, status: number): string {
   const detail = (error as {detail?: unknown} | undefined)?.detail;
   if (typeof detail === 'string') return detail;
+  if (detail && typeof detail === 'object' && 'message' in detail) return String((detail as {message: unknown}).message);
   if (Array.isArray(detail) && detail.length) {
     return detail
       .map(d => {
@@ -56,8 +66,8 @@ function detailMessage(error: unknown, status: number): string {
       })
       .join('; ');
   }
-  if (status === 0) return 'The server cannot be reached.';
-  return `Request failed (${status}).`;
+  if (status === 0) return t.common.serverDown;
+  return t.common.requestFailed(status);
 }
 
 /** Resolves to the response data, or throws an ApiError with the backend's message. */
@@ -70,7 +80,11 @@ export async function call<T>(
   } catch {
     throw new ApiError(0, detailMessage(undefined, 0));
   }
-  if (!result.response.ok) throw new ApiError(result.response.status, detailMessage(result.error, result.response.status));
+  if (!result.response.ok) {
+    const detail = (result.error as {detail?: {echecs?: Echec[]}} | undefined)?.detail;
+    const echecs = detail && typeof detail === 'object' && !Array.isArray(detail) ? (detail.echecs ?? []) : [];
+    throw new ApiError(result.response.status, detailMessage(result.error, result.response.status), echecs);
+  }
   return result.data as T;
 }
 
@@ -83,6 +97,6 @@ export async function fetchBlobUrl(path: string): Promise<string> {
   } catch {
     throw new ApiError(0, detailMessage(undefined, 0));
   }
-  if (!response.ok) throw new ApiError(response.status, `Request failed (${response.status}).`);
+  if (!response.ok) throw new ApiError(response.status, t.common.requestFailed(response.status));
   return URL.createObjectURL(await response.blob());
 }

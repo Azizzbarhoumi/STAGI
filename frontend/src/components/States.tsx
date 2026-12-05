@@ -5,6 +5,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {EmptyState as AstryxEmptyState} from '@astryxdesign/core/EmptyState';
 import {Spinner} from '@astryxdesign/core/Spinner';
 import {Center} from '@astryxdesign/core/Center';
+import type {ApiState} from '../lib/useApi';
 import {t} from '../lib/i18n';
 
 export function Loading({label = t.common.loading}: {label?: string}) {
@@ -34,4 +35,24 @@ export function EmptyState({title, description, actions}: {title: string; descri
 export function AiUnavailableBanner({ia}: {ia: {disponible: boolean; message?: string | null} | undefined}) {
   if (!ia || ia.disponible) return null;
   return <Banner status="warning" title={t.ai.unavailableTitle} description={ia.message || t.ai.unavailableText} />;
+}
+
+/**
+ * The three states of a loaded resource: a spinner the first time, an error with "Réessayer", then the
+ * content (an empty list gets `empty` when given).
+ */
+export function Loaded<T>({
+  state,
+  empty,
+  children,
+}: {
+  state: ApiState<T>;
+  empty?: {when: (data: T) => boolean; title: string; description?: string; actions?: ReactNode};
+  children: (data: T) => ReactNode;
+}) {
+  if (state.isLoading && state.data === undefined) return <Loading />;
+  if (state.error) return <ErrorBanner error={state.error} onRetry={() => void state.reload()} />;
+  if (state.data === undefined) return null;
+  if (empty && empty.when(state.data)) return <EmptyState title={empty.title} description={empty.description} actions={empty.actions} />;
+  return <>{children(state.data)}</>;
 }

@@ -8,7 +8,7 @@ import {t} from '../lib/i18n';
 const CHARS_PER_LINE = 80;
 
 /**
- * A long AI text clamped to a few lines, with "Show more" to read all of it. The text is never cut:
+ * A long AI text clamped to a few lines, with "Voir plus" to read all of it. The text is never cut:
  * the clamp is visual only and the whole text stays in the page.
  */
 export function ClampedText({

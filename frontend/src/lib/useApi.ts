@@ -1,3 +1,5 @@
+import {useToast} from '@astryxdesign/core/Toast';
+import {useNotifications} from '../auth/NotificationsContext';
 import {useCallback, useEffect, useRef, useState} from 'react';
 
 export interface ApiState<T> {
@@ -66,4 +68,33 @@ export function useDebounced<T>(value: T, ms = 300): T {
     return () => window.clearTimeout(id);
   }, [value, ms]);
   return debounced;
+}
+
+/**
+ * Runs a user action with a toast: the success message, or the backend's French error message.
+ * Returns the action's result, or undefined when it failed.
+ */
+
+export function useRun() {
+  const showToast = useToast();
+  const bell = useNotifications();
+  const [pending, setPending] = useState<string | null>(null);
+  const run = useCallback(
+    async <R,>(key: string, action: () => Promise<R>, success?: string | ((r: R) => string)): Promise<R | undefined> => {
+      setPending(key);
+      try {
+        const r = await action();
+        if (success) showToast({body: typeof success === 'function' ? success(r) : success});
+        void bell.refresh();
+        return r;
+      } catch (e) {
+        showToast({body: (e as Error).message, type: 'error'});
+        return undefined;
+      } finally {
+        setPending(null);
+      }
+    },
+    [showToast, bell],
+  );
+  return {run, pending, isPending: (key: string) => pending === key};
 }

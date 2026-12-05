@@ -1,7 +1,8 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode} from 'react';
 import {api, call, setUnauthorizedHandler, tokenStore, type Schemas} from '../api/client';
 
-export type Role = 'etudiant' | 'entreprise' | 'admin';
+/** The three authenticated actors of the document; the Visiteur has no account. */
+export type Role = 'etudiant' | 'representant' | 'administrateur';
 type Me = Schemas['MeOut'];
 
 interface AuthValue {
@@ -9,7 +10,10 @@ interface AuthValue {
   role: Role | null;
   isReady: boolean;
   login: (email: string, password: string) => Promise<Me>;
-  logout: () => void;
+  /** CU02 terminer sa session: the token is revoked on the server too. */
+  logout: () => Promise<void>;
+  /** Forget the session locally (expired token, deleted account). */
+  forget: () => void;
   refreshMe: () => Promise<void>;
 }
 
@@ -19,25 +23,34 @@ export function AuthProvider({children}: {children: ReactNode}) {
   const [me, setMe] = useState<Me | null>(null);
   const [isReady, setIsReady] = useState(false);
 
-  const logout = useCallback(() => {
+  const forget = useCallback(() => {
     tokenStore.clear();
     setMe(null);
   }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await call(api.POST('/auth/deconnexion'));
+    } catch {
+      /* the local session ends anyway */
+    }
+    forget();
+  }, [forget]);
 
   const refreshMe = useCallback(async () => {
     setMe(await call(api.GET('/auth/me')));
   }, []);
 
   useEffect(() => {
-    setUnauthorizedHandler(logout);
+    setUnauthorizedHandler(forget);
     if (!tokenStore.get()) {
       setIsReady(true);
       return;
     }
     refreshMe()
-      .catch(() => logout())
+      .catch(() => forget())
       .finally(() => setIsReady(true));
-  }, [logout, refreshMe]);
+  }, [forget, refreshMe]);
 
   const login = useCallback(async (email: string, password: string) => {
     const token = await call(api.POST('/auth/login', {body: {email, password}}));
@@ -48,8 +61,8 @@ export function AuthProvider({children}: {children: ReactNode}) {
   }, []);
 
   const value = useMemo<AuthValue>(
-    () => ({me, role: (me?.role as Role | undefined) ?? null, isReady, login, logout, refreshMe}),
-    [me, isReady, login, logout, refreshMe],
+    () => ({me, role: (me?.role as Role | undefined) ?? null, isReady, login, logout, forget, refreshMe}),
+    [me, isReady, login, logout, forget, refreshMe],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -61,14 +74,14 @@ export function useAuth(): AuthValue {
 }
 
 export const HOME: Record<Role, string> = {
-  etudiant: '/student/recommendations',
-  entreprise: '/company/offers',
-  admin: '/admin/companies',
+  etudiant: '/etudiant/recommandations',
+  representant: '/organisme/offres',
+  administrateur: '/admin/organismes',
 };
 
 export function displayName(me: Me | null): string {
   if (!me) return '';
   if (me.etudiant) return `${me.etudiant.prenom} ${me.etudiant.nom}`;
-  if (me.entreprise) return me.entreprise.nom;
-  return me.email;
+  if (me.representant) return `${me.representant.prenom} ${me.representant.nom}`;
+  return 'Administrateur';
 }
