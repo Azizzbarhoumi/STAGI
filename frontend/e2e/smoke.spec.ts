@@ -48,8 +48,8 @@ const CASES: Case[] = [
     cu: 'CU12',
     title: 'Consulter l’explication d’un matching',
     role: 'etudiant',
-    url: ['/etudiant/recommandations', 'a[href^="/etudiant/offres/"]'],
-    heading: /.+/,
+    url: '/etudiant/recommandations',
+    heading: 'Offres recommandées',
     check: async page => {
       await page.getByRole('button', {name: 'Pourquoi ?'}).first().click();
       await expect(page.getByRole('button', {name: 'Masquer'}).first()).toBeVisible();

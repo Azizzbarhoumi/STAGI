@@ -52,6 +52,8 @@ test('golden path: verify, publish, upload CV, recommendations, apply, decide, i
   const first = page.getByRole('heading', {level: 2}).first();
   await expect(first).toHaveText(OFFER);
   await expect(page.getByText('Présentes').first()).toBeVisible();
+  await page.getByRole('button', {name: 'Pourquoi ?'}).first().click();
+  await expect(page.getByRole('button', {name: 'Masquer'}).first()).toBeVisible();
   await shot(page, 'prototype-1-recommandations-1366');
   await shotPhone(page, 'prototype-1-recommandations-390');
 
