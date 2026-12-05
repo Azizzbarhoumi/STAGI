@@ -1,42 +1,70 @@
 """Build the response objects from the ORM rows (one place, so every route returns the same shape)."""
 from __future__ import annotations
 
-from app.models import CV, AnalyseCV, Candidature, Entretien, OffreStage
+from app.etats import evenements_possibles
+from app.models import (
+    CV, AnalyseCV, Candidature, Entretien, Etudiant, Message, OffreStage, Organisme, PreferenceEtudiant,
+    PropositionPFE, RepresentantOrganisme, Utilisateur,
+)
 from app.schemas import (
-    AnalyseOut, CandidatureEntrepriseOut, CandidatureEtudiantOut, CVOut, EntrepriseMini, EntretienOut,
-    EtudiantMini, IAStatut, OffreOut,
+    AnalyseOut, CandidatureEtudiantOut, CandidatureOrganismeOut, CVOut, EntretienOut, EtudiantMini, HistoriqueOut,
+    IAStatut, MessageOut, OffreOut, OrganismeMini, PreferenceOut, PropositionOut, RepresentantOut,
 )
 
-AI_UNAVAILABLE = "AI analysis unavailable"
+AI_UNAVAILABLE = "Analyse IA indisponible"
 
 
 def ia_statut(ok: bool, reason: str | None = None) -> IAStatut:
     if ok:
         return IAStatut(disponible=True)
-    return IAStatut(disponible=False, message=f"{AI_UNAVAILABLE}: {reason}" if reason else AI_UNAVAILABLE)
+    return IAStatut(disponible=False, message=f"{AI_UNAVAILABLE} : {reason}" if reason else AI_UNAVAILABLE)
 
 
-def offre_out(o: OffreStage, nb_candidatures: int | None = None) -> OffreOut:
+def offre_out(o: OffreStage, nb_candidatures: int | None = None, est_favori: bool | None = None,
+              avec_actions: bool = False) -> OffreOut:
+    org = o.organisme
     return OffreOut(
-        id=o.id, titre=o.titre, description=o.description, duree=o.duree, ville=o.ville, statut=o.statut,
-        date_limite=o.date_limite, date_publication=o.date_publication,
-        competences=[oc.competence.libelle for oc in o.competences],
-        entreprise=EntrepriseMini(id=o.entreprise.id, nom=o.entreprise.nom, ville=o.entreprise.ville),
-        nb_candidatures=nb_candidatures, motif_signalement=o.motif_signalement,
+        id=o.id, titre=o.titre, description=o.description, duree=o.duree, remuneration=o.remuneration,
+        ville=o.ville.nom if o.ville else None, domaine=o.domaine.libelle if o.domaine else None, statut=o.statut,
+        date_limite=o.date_limite, date_publication=o.date_publication, est_ouverte=o.estOuverte(),
+        competences=o.libelles_competences,
+        organisme=OrganismeMini(id=org.id, raison_sociale=org.raison_sociale, secteur=org.secteur, adresse=org.adresse),
+        nb_candidatures=nb_candidatures, est_favori=est_favori,
+        actions_possibles=(evenements_possibles("OffreStage", o.statut)
+                           + (["modifier"] if o.statut in ("BROUILLON", "SUSPENDUE") else [])) if avec_actions else [],
     )
 
 
 def entretien_out(e: Entretien) -> EntretienOut:
     c = e.candidature
-    out = EntretienOut.model_validate(e)
-    out.offre_id, out.offre_titre = c.offre_id, c.offre.titre
-    out.etudiant_nom = f"{c.etudiant.prenom} {c.etudiant.nom}"
-    out.entreprise_nom = c.offre.entreprise.nom
-    return out
+    return EntretienOut(
+        id=e.id, candidature_id=c.id, date_heure=e.date_heure, lieu=e.lieu, lien=e.lien, statut=e.statut,
+        commentaire=e.commentaire, annule_par=e.annule_par, offre_id=c.offre_id, offre_titre=c.offre.titre,
+        etudiant_nom=f"{c.etudiant.prenom} {c.etudiant.nom}", organisme_nom=c.offre.organisme.raison_sociale,
+        actions_possibles=evenements_possibles("Entretien", e.statut),
+    )
+
+
+def proposition_out(p: PropositionPFE | None) -> PropositionOut | None:
+    if p is None:
+        return None
+    c = p.candidature
+    return PropositionOut(
+        id=p.id, candidature_id=c.id, sujet=p.sujet, statut=p.statut, date_envoi=p.date_envoi,
+        date_expiration=p.date_expiration, date_reponse=p.date_reponse, offre_titre=c.offre.titre,
+        organisme_nom=c.offre.organisme.raison_sociale, etudiant_nom=f"{c.etudiant.prenom} {c.etudiant.nom}",
+    )
+
+
+def message_out(m: Message, moi: Utilisateur) -> MessageOut:
+    a = m.auteur
+    return MessageOut(id=m.id, contenu=m.contenu, date_envoi=m.date_envoi, lu=m.lu,
+                      auteur_nom=a.nom_affiche if a else "Compte supprimé", auteur_role=a.role if a else None,
+                      est_moi=a is not None and a.id == moi.id)
 
 
 def analyse_out(a: AnalyseCV | None) -> AnalyseOut | None:
-    if a is None or a.statut_ia != "ok" or a.rapport is None:
+    if a is None or a.statut_ia != "OK" or a.rapport is None:
         return None
     r = a.rapport
     lost = [
@@ -48,35 +76,73 @@ def analyse_out(a: AnalyseCV | None) -> AnalyseOut | None:
                       rapport=r, plan=a.plan, date_analyse=a.date_analyse)
 
 
-def cv_out(cv: CV) -> CVOut:
+def cv_out(cv: CV, nb_candidatures: int = 0) -> CVOut:
     a = cv.analyse
-    ok = a is not None and a.statut_ia == "ok"
+    ok = a is not None and a.statut_ia == "OK"
     return CVOut(
-        id=cv.id, nom_fichier=cv.nom_fichier, date_import=cv.date_import, pdf_url=f"/etudiant/cv/{cv.id}/pdf",
-        competences=cv.competences or [], texte_extrait=cv.texte_extrait,
-        ia=ia_statut(ok, a.erreur_ia if a else "not analysed yet"), analyse=analyse_out(a),
+        id=cv.id, nom_fichier=cv.nom_fichier, version=cv.version, est_actif=cv.est_actif, date_import=cv.date_import,
+        pdf_url=f"/etudiant/cvs/{cv.id}/pdf", competences=cv.libelles_competences, texte_extrait=cv.texte_extrait,
+        nb_candidatures=nb_candidatures, ia=ia_statut(ok, a.erreur_ia if a else "CV pas encore analysé"),
+        analyse=analyse_out(a),
     )
+
+
+def etudiant_mini(et: Etudiant) -> EtudiantMini:
+    return EtudiantMini(id=et.id, prenom=et.prenom, nom=et.nom, email=et.utilisateur.email, filiere=et.filiere,
+                        niveau=et.niveau, etablissement=et.etablissement, ville=et.ville)
+
+
+def preference_out(p: PreferenceEtudiant | None) -> PreferenceOut | None:
+    if p is None:
+        return None
+    return PreferenceOut(mode_stage=p.mode_stage, duree_souhaitee=p.duree_souhaitee, date_debut_dispo=p.date_debut_dispo,
+                         date_fin_dispo=p.date_fin_dispo, domaine=p.domaine.libelle if p.domaine else None,
+                         ville=p.ville.nom if p.ville else None)
+
+
+def _historique(c: Candidature) -> list[HistoriqueOut]:
+    return [HistoriqueOut.model_validate(h) for h in c.historique]
+
+
+ACTIONS_ETUDIANT = {"retirer"}
+ACTIONS_ORGANISME = {"preselectionner", "accepter", "refuser"}
 
 
 def candidature_etudiant_out(c: Candidature) -> CandidatureEtudiantOut:
     return CandidatureEtudiantOut(
         id=c.id, statut=c.statut, date_depot=c.date_depot, date_maj=c.date_maj, offre=offre_out(c.offre),
-        score_matching=c.score_matching, message=c.message, entretiens=[entretien_out(e) for e in c.entretiens],
+        cv_id=c.cv_id, cv_nom=c.cv.nom_fichier, cv_version=c.cv.version, lettre_motivation=c.lettre_motivation,
+        score_matching=c.score.valeur if c.score else None, entretiens=[entretien_out(e) for e in c.entretiens],
+        historique=_historique(c), proposition=proposition_out(c.proposition), nb_messages=len(c.messages),
+        actions_possibles=[a for a in evenements_possibles("Candidature", c.statut) if a in ACTIONS_ETUDIANT],
     )
 
 
-def candidature_entreprise_out(c: Candidature, rang: int | None = None, detail: bool = False) -> CandidatureEntrepriseOut:
-    et = c.etudiant
-    dm = c.detail_matching or {}
-    ok = c.score_matching is not None and dm.get("disponible", True)
+def candidature_organisme_out(c: Candidature, rang: int | None = None, detail: bool = False) -> CandidatureOrganismeOut:
+    sm = c.score
+    dm = (sm.detail if sm else None) or {}
+    ok = sm is not None and sm.valeur is not None and dm.get("disponible", True)
     analyse = c.cv.analyse
-    return CandidatureEntrepriseOut(
-        id=c.id, rang=rang, statut=c.statut, date_depot=c.date_depot, message=c.message,
-        etudiant=EtudiantMini(id=et.id, prenom=et.prenom, nom=et.nom, email=et.utilisateur.email,
-                              universite=et.universite, niveau_etude=et.niveau_etude),
-        cv_id=c.cv_id, cv_pdf_url=f"/entreprise/candidatures/{c.id}/cv",
-        score_matching=c.score_matching, detail_matching=c.detail_matching,
-        score_ats=analyse.score_ats if analyse else None,
+    actions = [a for a in evenements_possibles("Candidature", c.statut) if a in ACTIONS_ORGANISME]
+    if c.statut == "PRESELECTIONNEE":
+        actions.append("planifierEntretien")
+    if c.statut == "ACCEPTEE" and c.proposition is None:
+        actions.append("envoyerProposition")
+    return CandidatureOrganismeOut(
+        id=c.id, rang=rang, statut=c.statut, date_depot=c.date_depot, lettre_motivation=c.lettre_motivation,
+        offre_id=c.offre_id, offre_titre=c.offre.titre, etudiant=etudiant_mini(c.etudiant), cv_id=c.cv_id,
+        cv_pdf_url=f"/organisme/candidatures/{c.id}/cv", score_matching=sm.valeur if sm else None,
+        detail_matching=dm or None, score_ats=analyse.score_ats if analyse else None,
         ia=ia_statut(ok, dm.get("erreur")), entretiens=[entretien_out(e) for e in c.entretiens],
-        texte_cv=c.cv.texte_extrait if detail else None,
+        historique=_historique(c), proposition=proposition_out(c.proposition), nb_messages=len(c.messages),
+        texte_cv=c.cv.texte_extrait if detail else None, actions_possibles=actions,
     )
+
+
+def representant_out(r: RepresentantOrganisme) -> RepresentantOut:
+    return RepresentantOut(id=r.id, utilisateur_id=r.utilisateur_id, prenom=r.prenom, nom=r.nom, fonction=r.fonction,
+                           email=r.utilisateur.email, statut_compte=r.utilisateur.statut)
+
+
+def organisme_nom(o: Organisme) -> str:
+    return o.raison_sociale

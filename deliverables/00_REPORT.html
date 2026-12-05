@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STAGI conformance report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+/* VOICE: a scientific plate for a jury: clinical, exact, every number from a test file.
+   IDEA: an inspection plate: the three prototype screens laid out as specimens, labelled with leader text.
+   PICTURE: the three screens at 1366 px with their 390 px twins, side by side, captioned by use case.
+   COLOUR and TYPE: white, ink #10131a, carmine #c1121f for the one headline figure, prussian #0b4f8a for links; Literata.
+   LAYOUT: finding and four figures first, the plate, then the coverage table, tests, differences, files. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5a606b,#a3a9b4);
+--rule:light-dark(#dfe2e7,#2a2f38);--panel:light-dark(#f5f6f8,#171b22);--red:light-dark(#c1121f,#ff6b6b);--blue:light-dark(#0b4f8a,#7cb8ee);--ok:light-dark(#1d6b3a,#7fd49a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+a{color:var(--blue)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;font-weight:600;margin:0 0 14px;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;font-weight:600;margin:0 0 12px;text-wrap:balance}
+p{max-width:70ch;margin:0 0 12px}
+.lede{font-size:17px;color:var(--mute)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);margin-top:26px}
+.figs div{padding:14px 16px 6px 0;border-right:1px solid var(--rule);margin-right:16px}
+.figs div:last-child{border-right:0}
+.figs b{display:block;font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:600}
+.figs .hero b{color:var(--red)}
+.figs span{font-size:14px;color:var(--mute)}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;border-block:1px solid var(--rule);font-size:15px}
+.scroll a{flex:none;text-decoration:none}
+.plate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:8px}
+.spec{margin:0}
+.shots{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:10px;align-items:start}
+.shots img{width:100%;height:auto;display:block;border:1px solid var(--rule);background:var(--panel)}
+.spec figcaption{font-size:14px;color:var(--mute);margin-top:8px;border-top:1px solid var(--ink);padding-top:6px}
+.spec figcaption b{color:var(--ink);font-weight:600}
+video{width:100%;max-width:920px;border:1px solid var(--rule);display:block;margin-top:8px}
+.scrollx{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+thead th{border-bottom:2px solid var(--ink);font-weight:600}
+td.cu{font-weight:600;white-space:nowrap}
+td.ep{font-size:13px;color:var(--mute);white-space:nowrap}
+@media(min-width:601px){table.cov{min-width:1000px}}
+td.ok{white-space:nowrap;color:var(--ok)}
+.st{font-size:13px;padding:1px 8px;border-radius:10px;white-space:nowrap}
+.st.d{background:light-dark(#e3f1e8,#18321f);color:var(--ok)}
+.st.p{background:light-dark(#fbe7e8,#3a1a1c);color:var(--red)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+ul{padding-left:20px;margin:0}li{margin-bottom:8px;max-width:70ch}
+code{font-size:14px;overflow-wrap:anywhere}
+.files td:first-child{white-space:nowrap}
+@media(max-width:900px){.plate{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){td.ep{white-space:normal;overflow-wrap:anywhere}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.figs div{border-right:0}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}
+.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}
+.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}
+.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <h1>STAGI now covers all 36 of 36 use cases of the UML document</h1>
+  <p class="lede">The prototype was brought in line with <code>docs/PFE_Connect_base_de_travail_UML.md</code>: the classes,
+  enumerations and state machines of section 5, a French interface with an English switch, the Visiteur, Étudiant,
+  Représentant and Administrateur spaces, and the three prototype screens. Every figure below comes from a test result
+  file in this folder. The AI module ran in replay mode with no key.</p>
+  <div class="figs">
+    <div class="hero"><b>36/36</b><span>use cases Done, each with routes, a screen and a passing browser test</span></div>
+    <div><b>13.1 s</b><span>golden path in the browser, 9 steps, limit 60 s</span></div>
+    <div><b>52/52</b><span>browser tests passed (golden, one per use case, sign-in, dictionaries)</span></div>
+    <div><b>163/163</b><span>backend tests passed, 77 of them on state transitions</span></div>
+  </div>
+</header>
+
+<nav class="band" style="padding-block:0"><div class="scroll">
+  <a href="#prototype">Prototype screens</a><a href="#video">Golden path</a><a href="#coverage">Use cases</a>
+  <a href="#tests">Tests</a><a href="#differences">Differences</a><a href="#files">Files</a>
+</div></nav>
+
+<section class="band" id="prototype">
+  <h2>The three prototype screens, at 1366 px and 390 px</h2>
+  <p>The screens of the document's prototype table, captured by the golden path run on the seeded demo data.</p>
+  <div class="plate">
+    <figure class="spec">
+      <div class="shots"><img src="screenshots/prototype-1-recommandations-1366.png" alt="Recommended offers at 1366 px" loading="lazy"><img src="screenshots/prototype-1-recommandations-390.png" alt="Recommended offers at 390 px" loading="lazy"></div>
+      <figcaption><b>1. Offres recommandées</b> (CU11, CU12). Offers ranked by compatibility (78 for the demo offer), the skills present and missing, the advice, and the skills to work on.</figcaption>
+    </figure>
+    <figure class="spec">
+      <div class="shots"><img src="screenshots/prototype-2-postuler-1366.png" alt="Offer detail and apply at 1366 px" loading="lazy"><img src="screenshots/prototype-2-postuler-390.png" alt="Offer detail and apply at 390 px" loading="lazy"></div>
+      <figcaption><b>2. Détail et Postuler</b> (CU13, CU33). The offer, the score and « Pourquoi ? », the choice of CV, the cover letter and the admissibility checks before Postuler.</figcaption>
+    </figure>
+    <figure class="spec">
+      <div class="shots"><img src="screenshots/prototype-3-candidatures-recues-1366.png" alt="Applications received at 1366 px" loading="lazy"><img src="screenshots/prototype-3-candidatures-recues-390.png" alt="Applications received at 390 px" loading="lazy"></div>
+      <figcaption><b>3. Candidatures reçues</b> (CU23). Sorted by score, with Présélectionner, Accepter and Refuser offered only when the state machine allows them. On phones the table becomes a list.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="video">
+  <h2>The golden path, recorded</h2>
+  <p>Verify the organisme, publish the offer, import the CV, read the recommendations, apply, shortlist, plan an
+  interview in Tunis time, confirm it, read the indicators. The steps and what to say are in
+  <a href="README_demo.md">README_demo.md</a>.</p>
+  <video src="video/golden_path.webm" controls preload="metadata" aria-label="Golden path recording"></video>
+</section>
+
+<section class="band" id="coverage">
+  <h2>Every use case, its routes, its screen and its test</h2>
+  <p>104 route entries name their use case in the API. The same table is in
+  <a href="use_case_coverage.csv">use_case_coverage.csv</a>; the routes in full are in
+  <a href="api/endpoints_by_use_case.md">api/endpoints_by_use_case.md</a>.</p>
+  <div class="scrollx">
+  <table class="stack cov">
+    <thead><tr><th>CU</th><th>Use case</th><th>Actor</th><th>Endpoints</th><th>Screens</th><th>Tests</th><th>Status</th></tr></thead>
+    <tbody><tr><td class=cu>CU01</td><td>Créer un compte et vérifier son email</td><td>Visiteur</td><td class=ep>POST /auth/inscription/etudiant<br>POST /auth/inscription/representant<br>POST /auth/verifier-email<br>GET /auth/me</td><td>/inscription; /verifier-email</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU02</td><td>S'authentifier et terminer sa session</td><td>Visiteur</td><td class=ep>POST /auth/login<br>POST /auth/token<br>POST /auth/deconnexion<br>GET /auth/me</td><td>/connexion; menu Se déconnecter</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU03</td><td>Réinitialiser son mot de passe</td><td>Visiteur</td><td class=ep>POST /auth/mot-de-passe/demande<br>POST /auth/mot-de-passe/reinitialiser<br>GET /auth/me</td><td>/mot-de-passe-oublie; /reinitialiser-mot-de-passe</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU04</td><td>Gérer son compte et sa confidentialité</td><td>Utilisateur</td><td class=ep>GET /compte/export<br>DELETE /compte</td><td>/compte</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU05</td><td>Consulter les offres et organismes publics</td><td>Visiteur</td><td class=ep>GET /offres<br>GET /offres/{offre_id}<br>GET /organismes<br>GET /organismes/{org_id}<br>GET /referentiels</td><td>/offres; /offres/:id; /organismes; /organismes/:id</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU06</td><td>Gérer son profil étudiant</td><td>Étudiant</td><td class=ep>GET /etudiant/profil<br>PATCH /etudiant/profil</td><td>/etudiant/profil</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU07</td><td>Gérer ses CV versionnés</td><td>Étudiant</td><td class=ep>GET /etudiant/cvs<br>POST /etudiant/cvs<br>GET /etudiant/cvs/{cv_id}<br>DELETE /etudiant/cvs/{cv_id}<br>POST /etudiant/cvs/{cv_id}/activer<br>GET /etudiant/cvs/{cv_id}/pdf<br>POST /etudiant/cvs/{cv_id}/analyser</td><td>/etudiant/cv</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU08</td><td>Définir sa recherche et ses disponibilités</td><td>Étudiant</td><td class=ep>GET /etudiant/preferences<br>PUT /etudiant/preferences</td><td>/etudiant/recherche</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU09</td><td>Rechercher et filtrer les offres</td><td>Étudiant</td><td class=ep>GET /offres<br>GET /referentiels</td><td>/etudiant/offres</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU10</td><td>Gérer ses offres favorites</td><td>Étudiant</td><td class=ep>GET /etudiant/favoris<br>POST /etudiant/favoris/{offre_id}<br>DELETE /etudiant/favoris/{offre_id}</td><td>/etudiant/favoris; bouton favori des offres</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU11</td><td>Consulter les offres recommandées</td><td>Étudiant</td><td class=ep>GET /etudiant/recommandations</td><td>/etudiant/recommandations (prototype 1)</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU12</td><td>Consulter l'explication d'un matching</td><td>Étudiant</td><td class=ep>GET /etudiant/offres/{offre_id}</td><td>/etudiant/recommandations « Pourquoi ? »; /etudiant/offres/:id</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU13</td><td>Déposer une candidature</td><td>Étudiant</td><td class=ep>GET /etudiant/offres/{offre_id}<br>POST /etudiant/candidatures</td><td>/etudiant/offres/:id (prototype 2)</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU14</td><td>Suivre ses candidatures et leur historique</td><td>Étudiant</td><td class=ep>GET /etudiant/candidatures<br>GET /etudiant/candidatures/{cand_id}</td><td>/etudiant/candidatures; /etudiant/candidatures/:id</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU15</td><td>Retirer une candidature</td><td>Étudiant</td><td class=ep>POST /etudiant/candidatures/{cand_id}/retirer</td><td>/etudiant/candidatures/:id</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU16</td><td>Répondre à une proposition de PFE</td><td>Étudiant</td><td class=ep>GET /etudiant/propositions<br>POST /etudiant/propositions/{prop_id}/repondre</td><td>/etudiant/propositions</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU17</td><td>Créer et mettre à jour un organisme</td><td>Représentant</td><td class=ep>POST /auth/inscription/representant<br>GET /organisme/profil<br>PATCH /organisme/profil</td><td>/inscription?type=representant; /organisme/profil</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU18</td><td>Gérer les membres d'un organisme</td><td>Représentant</td><td class=ep>GET /organisme/membres<br>POST /organisme/membres<br>DELETE /organisme/membres/{membre_id}</td><td>/organisme/membres</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU19</td><td>Rédiger et modifier une offre PFE</td><td>Représentant</td><td class=ep>POST /organisme/offres<br>GET /organisme/offres/{offre_id}<br>PATCH /organisme/offres/{offre_id}<br>DELETE /organisme/offres/{offre_id}</td><td>/organisme/offres (formulaire)</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU20</td><td>Publier, suspendre ou clôturer une offre</td><td>Représentant</td><td class=ep>GET /organisme/offres<br>POST /organisme/offres/{offre_id}/publier<br>POST /organisme/offres/{offre_id}/suspendre<br>POST /organisme/offres/{offre_id}/cloturer</td><td>/organisme/offres</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU21</td><td>Rechercher des profils étudiants visibles</td><td>Représentant</td><td class=ep>GET /organisme/profils</td><td>/organisme/profils</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU22</td><td>Consulter les candidats recommandés</td><td>Représentant</td><td class=ep>GET /organisme/offres/{offre_id}/candidats-recommandes</td><td>/organisme/offres/:id/recommandes</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU23</td><td>Examiner et décider sur une candidature</td><td>Représentant</td><td class=ep>GET /organisme/offres/{offre_id}/candidatures<br>GET /organisme/candidatures/{cand_id}<br>GET /organisme/candidatures/{cand_id}/cv<br>POST /organisme/candidatures/{cand_id}/decision</td><td>/organisme/offres/:id/candidatures (prototype 3); /organisme/candidatures/:id</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU24</td><td>Planifier et gérer un entretien</td><td>Représentant, Étudiant</td><td class=ep>GET /etudiant/entretiens<br>POST /etudiant/entretiens/{ent_id}/confirmer<br>POST /etudiant/entretiens/{ent_id}/annuler<br>POST /organisme/candidatures/{cand_id}/entretiens<br>GET /organisme/entretiens<br>POST /organisme/entretiens/{ent_id}/annuler<br>POST /organisme/entretiens/{ent_id}/terminer</td><td>/organisme/candidatures/:id; /organisme/entretiens; /etudiant/entretiens</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU25</td><td>Envoyer une proposition de PFE</td><td>Représentant</td><td class=ep>POST /organisme/candidatures/{cand_id}/proposition</td><td>/organisme/candidatures/:id</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU26</td><td>Échanger des messages sur une candidature</td><td>Étudiant, Représentant</td><td class=ep>GET /candidatures/{cand_id}/messages<br>POST /candidatures/{cand_id}/messages</td><td>/etudiant/candidatures/:id; /organisme/candidatures/:id</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU27</td><td>Consulter ses notifications et préférences</td><td>Utilisateur</td><td class=ep>PATCH /compte/preferences<br>GET /notifications<br>POST /notifications/{notif_id}/lue<br>POST /notifications/tout-lu</td><td>/notifications; cloche; /compte</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU28</td><td>Signaler un contenu ou un compte</td><td>Utilisateur</td><td class=ep>GET /signalements<br>POST /signalements</td><td>bouton Signaler; /signalements</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU29</td><td>Vérifier les organismes</td><td>Administrateur</td><td class=ep>GET /admin/organismes<br>POST /admin/organismes/{org_id}/valider<br>POST /admin/organismes/{org_id}/refuser</td><td>/admin/organismes</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU30</td><td>Modérer les signalements et comptes</td><td>Administrateur</td><td class=ep>GET /admin/utilisateurs<br>POST /admin/utilisateurs/{user_id}/suspendre<br>POST /admin/utilisateurs/{user_id}/reactiver<br>GET /admin/signalements<br>POST /admin/signalements/{sig_id}/traiter<br>GET /admin/offres</td><td>/admin/signalements; /admin/utilisateurs</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU31</td><td>Gérer les référentiels et la politique de matching</td><td>Administrateur</td><td class=ep>GET /organisme/offres/{offre_id}/candidats-recommandes<br>GET /admin/referentiels<br>POST /admin/referentiels/{kind}<br>PATCH /admin/referentiels/{kind}/{ref_id}<br>DELETE /admin/referentiels/{kind}/{ref_id}<br>GET /admin/politique-matching<br>PUT /admin/politique-matching</td><td>/admin/referentiels; /admin/politique</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU32</td><td>Consulter les indicateurs de suivi</td><td>Administrateur, Représentant</td><td class=ep>GET /organisme/indicateurs<br>GET /admin/indicateurs</td><td>/admin/indicateurs; /organisme/indicateurs</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU33</td><td>Contrôler la recevabilité</td><td>(inclus dans CU13)</td><td class=ep>GET /etudiant/offres/{offre_id}<br>POST /etudiant/candidatures</td><td>/etudiant/offres/:id (contrôles avant Postuler)</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU34</td><td>Calculer ou actualiser les recommandations</td><td>(inclus dans CU11, CU22)</td><td class=ep>GET /etudiant/recommandations<br>POST /organisme/offres/{offre_id}/publier<br>GET /organisme/offres/{offre_id}/candidats-recommandes</td><td>calcul à la publication (CU20) et à la lecture</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU35</td><td>Notifier un événement métier</td><td>(inclus)</td><td class=ep>POST /etudiant/candidatures</td><td>/notifications; email console</td><td class=ok>smoke ✓ · golden ✓</td><td><span class='st d'>Done</span></td></tr><tr><td class=cu>CU36</td><td>Consulter l'explication d'un candidat recommandé</td><td>Représentant</td><td class=ep>GET /organisme/offres/{offre_id}/candidats-recommandes/{etudiant_id}/explication</td><td>/organisme/offres/:id/recommandes « Pourquoi ? »</td><td class=ok>smoke ✓</td><td><span class='st d'>Done</span></td></tr></tbody>
+  </table>
+  </div>
+</section>
+
+<section class="band" id="tests">
+  <h2>How it was checked</h2>
+  <div class="cols">
+    <div>
+      <p><b>Backend.</b> 163 of 163 pytest tests pass (<a href="tests/pytest-junit.xml">pytest-junit.xml</a>):
+      every allowed transition of the seven state machines and at least four forbidden ones each
+      (<a href="tests/state_transitions.md">state_transitions.md</a>), access by role and by owner, each use case
+      through its routes, and the AI module unavailable.</p>
+      <p><b>Browser.</b> 52 of 52 Playwright tests pass in Microsoft Edge against the Docker Compose stack
+      (<a href="tests/junit.xml">junit.xml</a>, HTML report in <code>tests/playwright-report/</code>).
+      The golden path runs first on fresh data; one smoke test per use case then opens its screen with the right role
+      and checks its title and its main control; the sign-in tests cover the role tabs and both languages.</p>
+    </div>
+    <div>
+      <p><b>Vocabulary and languages.</b> One French dictionary and one English dictionary with the same keys, checked
+      by the compiler and by a test. No "Entreprise" anywhere; "Organisation", never "Company", in English.</p>
+      <p><b>Dates.</b> Stored in UTC, shown and typed in Tunis time. <b>Layout.</b> Every screen built with the Astryx
+      design system, checked at 390 px and 1366 px.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="differences">
+  <h2>Where the code differs from the document, and why</h2>
+  <ul>
+    <li><b>Prototype screen 1.</b> The document puts a « Pourquoi ? » button on each recommended offer. Following the
+    mockup Aziz sent, the explanation is shown on the card itself. « Pourquoi ? » stays on the offer detail (CU12) and
+    on the recommended candidates (CU36).</li>
+    <li><b>One enumeration value added:</b> <code>TypeNotification.MODERATION</code>, for the outcome of a report or an
+    account moderation (CU28, CU30), which no value of the document covers.</li>
+    <li><b>Three tables added:</b> the skills of an offer and of a CV in order (the AI replay cache needs the order) and
+    the status history of an application (CU14).</li>
+    <li><b>Emails</b> go through a provider that writes to the console, so a failed email never cancels the event.</li>
+    <li><b>Not translated by the switch:</b> texts produced by the frozen AI module, and backend error messages other than
+    the sign-in codes, which stay in French.</li>
+    <li><b>Name.</b> The product is STAGI; "PFE Connect" remains only in the internal Docker Compose and database names.</li>
+  </ul>
+</section>
+
+<section class="band" id="files">
+  <h2>Files in this folder</h2>
+  <div class="scrollx">
+  <table class="files stack">
+    <thead><tr><th>File</th><th>What it holds</th></tr></thead>
+    <tbody>
+      <tr><td><a href="gap_analysis.md">gap_analysis.md</a></td><td>The state before the work against the document, and after it (section 6)</td></tr>
+      <tr><td><a href="use_case_coverage.csv">use_case_coverage.csv</a></td><td>Each use case: actor, endpoints, screens, tests, status</td></tr>
+      <tr><td><a href="class_mapping.md">class_mapping.md</a></td><td>Each class of the diagram: table, attributes, methods; associations</td></tr>
+      <tr><td><a href="api/openapi.json">api/openapi.json</a>, <a href="api/endpoints_by_use_case.md">endpoints_by_use_case.md</a></td><td>The API as the backend serves it, and its routes by use case</td></tr>
+      <tr><td><a href="tests/junit.xml">tests/junit.xml</a>, <a href="tests/pytest-junit.xml">pytest-junit.xml</a>, <code>playwright-report/</code> (in the folder and the zip), <a href="tests/state_transitions.md">state_transitions.md</a></td><td>Test results: browser, backend, HTML report, state transitions</td></tr>
+      <tr><td><code>screenshots/</code>, <a href="video/golden_path.webm">video/golden_path.webm</a></td><td>Prototype screens at two widths; the golden path recording</td></tr>
+      <tr><td><a href="README_demo.md">README_demo.md</a></td><td>How to run the 60-second demo</td></tr>
+      <tr><td><a href="login_redesign_report.md">login_redesign_report.md</a></td><td>The sign-in page with role tabs and the FR/EN switch</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:16px;color:var(--mute);font-size:14px">Generated by <code>scripts/build_deliverables.py</code> from the test results and the running backend.</p>
+</section>
+</body>
+</html>

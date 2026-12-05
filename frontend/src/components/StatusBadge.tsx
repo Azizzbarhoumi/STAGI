@@ -10,7 +10,7 @@ const PILL: Record<Tone, 'neutral' | 'green' | 'yellow' | 'red'> = {
   error: 'red',
 };
 
-/** A status as an English pill: the label carries the meaning, the color repeats it. */
+/** A status as a French pill: the label carries the meaning, the color only repeats it. */
 export function StatusBadge({status}: {status: StatusInfo}) {
   if (!status.label) return null;
   return <Badge label={status.label} variant={PILL[status.tone]} />;

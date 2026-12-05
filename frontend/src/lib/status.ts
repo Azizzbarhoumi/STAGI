@@ -1,77 +1,62 @@
 /**
- * Backend status values -> English badge labels and tones (see docs/use_case_coverage.md for the
- * mapping to the class-diagram enums). Tones: success = good (green), warning = medium (amber),
- * error = critical (red), neutral = pending (gray). The label always says it: never color alone.
+ * Status values of the API (UPPERCASE, the enumerations of the class diagram) -> translated labels and tones.
+ * Labels come from the active dictionary (t.status); the stored values never change.
+ * Tones: success = good (green), warning = waiting (amber), error = refused or blocked (red), neutral = gray.
+ * The label always carries the meaning: never color alone.
  */
+import {t} from './i18n';
+
 export type Tone = 'success' | 'warning' | 'error' | 'neutral' | 'info';
 export interface StatusInfo {
   label: string;
   tone: Tone;
 }
+type Tones = Record<string, Tone>;
 
-const OFFER: Record<string, StatusInfo> = {
-  brouillon: {label: 'Draft', tone: 'neutral'},
-  publiee: {label: 'Published', tone: 'success'},
-  fermee: {label: 'Closed', tone: 'neutral'},
-  signalee: {label: 'Flagged', tone: 'error'},
-};
+const OFFRE: Tones = {BROUILLON: 'neutral', PUBLIEE: 'success', SUSPENDUE: 'warning', CLOTUREE: 'neutral'};
+const CANDIDATURE: Tones = {EN_ATTENTE: 'neutral', PRESELECTIONNEE: 'info', ACCEPTEE: 'success', REFUSEE: 'error', RETIREE: 'neutral'};
+const ENTRETIEN: Tones = {PLANIFIE: 'warning', CONFIRME: 'success', ANNULE: 'error', TERMINE: 'neutral'};
+const PROPOSITION: Tones = {ENVOYEE: 'warning', ACCEPTEE: 'success', REFUSEE: 'error', EXPIREE: 'neutral'};
+const ORGANISME: Tones = {EN_ATTENTE_VERIFICATION: 'warning', VERIFIE: 'success', REFUSE: 'error'};
+const COMPTE: Tones = {EN_ATTENTE: 'warning', ACTIF: 'success', SUSPENDU: 'error'};
+const SIGNALEMENT: Tones = {OUVERT: 'warning', TRAITE: 'success', REJETE: 'neutral'};
 
-const APPLICATION: Record<string, StatusInfo> = {
-  soumise: {label: 'Pending', tone: 'neutral'},
-  preselectionnee: {label: 'Shortlisted', tone: 'info'},
-  entretien: {label: 'Interview', tone: 'info'},
-  acceptee: {label: 'Accepted', tone: 'success'},
-  refusee: {label: 'Refused', tone: 'error'},
-  retiree: {label: 'Withdrawn', tone: 'neutral'},
-};
+/** Label maps that follow the active language: `ROLE_LABEL.etudiant` reads t.status.roles each time. */
+function live(pick: () => Record<string, string>): Record<string, string> {
+  return new Proxy({} as Record<string, string>, {get: (_t, key) => pick()[key as string]});
+}
+export const ROLE_LABEL = live(() => t.status.roles);
+export const MODE_STAGE = live(() => t.status.modes);
+export const NOTIFICATION_TYPE = live(() => t.status.notifications);
+export const CIBLE_SIGNALEMENT = live(() => t.status.cibles);
 
-const INTERVIEW: Record<string, StatusInfo> = {
-  propose: {label: 'Planned', tone: 'warning'},
-  confirme: {label: 'Confirmed', tone: 'success'},
-  annule: {label: 'Cancelled', tone: 'error'},
-  termine: {label: 'Completed', tone: 'neutral'},
-};
-
-const COMPANY: Record<string, StatusInfo> = {
-  en_attente: {label: 'Pending', tone: 'warning'},
-  validee: {label: 'Active', tone: 'success'},
-  rejetee: {label: 'Refused', tone: 'error'},
-};
-
-const USER: Record<string, StatusInfo> = {
-  actif: {label: 'Active', tone: 'success'},
-  suspendu: {label: 'Suspended', tone: 'error'},
-};
-
-export const ROLE_LABEL: Record<string, string> = {etudiant: 'Student', entreprise: 'Company', admin: 'Administrator'};
-
-export const INTERVIEW_MODE: Record<string, string> = {presentiel: 'On site', visio: 'Video call', telephone: 'Phone'};
-
-function lookup(table: Record<string, StatusInfo>, value: string | null | undefined): StatusInfo {
+function lookup(tones: Tones, labels: () => Record<string, string>, value: string | null | undefined): StatusInfo {
   if (!value) return {label: '', tone: 'neutral'};
-  return table[value] ?? {label: value, tone: 'neutral'};
+  return {label: labels()[value] ?? value, tone: tones[value] ?? 'neutral'};
 }
 
-export const offerStatus = (v: string | null | undefined) => lookup(OFFER, v);
-export const applicationStatus = (v: string | null | undefined) => lookup(APPLICATION, v);
-export const interviewStatus = (v: string | null | undefined) => lookup(INTERVIEW, v);
-export const companyStatus = (v: string | null | undefined) => lookup(COMPANY, v);
-export const userStatus = (v: string | null | undefined) => lookup(USER, v);
+export const offreStatut = (v: string | null | undefined) => lookup(OFFRE, () => t.status.offre, v);
+export const candidatureStatut = (v: string | null | undefined) => lookup(CANDIDATURE, () => t.status.candidature, v);
+export const entretienStatut = (v: string | null | undefined) => lookup(ENTRETIEN, () => t.status.entretien, v);
+export const propositionStatut = (v: string | null | undefined) => lookup(PROPOSITION, () => t.status.proposition, v);
+export const organismeStatut = (v: string | null | undefined) => lookup(ORGANISME, () => t.status.organisme, v);
+export const compteStatut = (v: string | null | undefined) => lookup(COMPTE, () => t.status.compte, v);
+export const signalementStatut = (v: string | null | undefined) => lookup(SIGNALEMENT, () => t.status.signalement, v);
+/** Any status of the history of an application. */
+export const libelleStatut = (v: string | null | undefined) => (v ? (t.status.candidature[v] ?? v) : t.status.deposit);
 
-/** Match and ATS scores (0-100): >= 70 good, 40-69 medium, < 40 low. */
-/** Level of a match score (CV against an offer), as in the mockups: strong 75+, good 60-74, partial below. */
-export function matchLevel(score: number | null | undefined): StatusInfo {
-  if (score == null) return {label: 'Not scored', tone: 'neutral'};
-  if (score >= 75) return {label: 'Strong match', tone: 'success'};
-  if (score >= 60) return {label: 'Good match', tone: 'warning'};
-  return {label: 'Partial match', tone: 'neutral'};
+/** Level of a match score: strong 75+, good 60-74, partial below. */
+export function niveauMatching(score: number | null | undefined): StatusInfo {
+  if (score == null) return {label: t.status.notComputed, tone: 'neutral'};
+  if (score >= 75) return {label: t.status.matching.strong, tone: 'success'};
+  if (score >= 60) return {label: t.status.matching.good, tone: 'warning'};
+  return {label: t.status.matching.partial, tone: 'neutral'};
 }
 
-/** Level of an ATS score: strong 75+ (green), good 60-74 (amber), weak below (red). */
-export function atsLevel(score: number | null | undefined): StatusInfo {
-  if (score == null) return {label: 'Not scored', tone: 'neutral'};
-  if (score >= 75) return {label: 'Strong', tone: 'success'};
-  if (score >= 60) return {label: 'Good', tone: 'warning'};
-  return {label: 'Weak', tone: 'error'};
+/** Level of an ATS score (AI extras): strong 75+, good 60-74, weak below. */
+export function niveauAts(score: number | null | undefined): StatusInfo {
+  if (score == null) return {label: t.status.notComputed, tone: 'neutral'};
+  if (score >= 75) return {label: t.status.ats.strong, tone: 'success'};
+  if (score >= 60) return {label: t.status.ats.good, tone: 'warning'};
+  return {label: t.status.ats.weak, tone: 'error'};
 }
-

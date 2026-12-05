@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Log in with a JSON body */
+        /** CU02 S'authentifier (JSON) */
         post: operations["login_auth_login_post"];
         delete?: never;
         options?: never;
@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Log in with a form (used by the Swagger Authorize button) */
+        /** CU02 S'authentifier (formulaire, bouton Authorize de Swagger) */
         post: operations["token_auth_token_post"];
         delete?: never;
         options?: never;
@@ -38,7 +38,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/register/etudiant": {
+    "/auth/deconnexion": {
         parameters: {
             query?: never;
             header?: never;
@@ -47,15 +47,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register Etudiant */
-        post: operations["register_etudiant_auth_register_etudiant_post"];
+        /** CU02 Terminer sa session (invalide les jetons émis) */
+        post: operations["logout_auth_deconnexion_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/register/entreprise": {
+    "/auth/inscription/etudiant": {
         parameters: {
             query?: never;
             header?: never;
@@ -64,8 +64,76 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register a company (status en_attente until the administrator validates it) */
-        post: operations["register_entreprise_auth_register_entreprise_post"];
+        /** CU01 Créer un compte étudiant (statut EN_ATTENTE jusqu'à la vérification de l'email) */
+        post: operations["register_etudiant_auth_inscription_etudiant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/inscription/representant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU01 + CU17 Créer un compte de représentant et son organisme (EN_ATTENTE_VERIFICATION) */
+        post: operations["register_representant_auth_inscription_representant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/verifier-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU01 Vérifier son email (lien reçu par email) */
+        post: operations["verify_email_auth_verifier_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mot-de-passe/demande": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU03 Demander un lien de réinitialisation (même réponse si l'email est inconnu) */
+        post: operations["ask_reset_auth_mot_de_passe_demande_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mot-de-passe/reinitialiser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU03 Choisir un nouveau mot de passe */
+        post: operations["reset_password_auth_mot_de_passe_reinitialiser_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -79,11 +147,62 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Me */
+        /** Utilisateur connecté */
         get: operations["me_auth_me_get"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compte/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU04 Exporter toutes ses données (droit d'accès et de portabilité) */
+        get: operations["export_compte_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compte/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** CU27 Recevoir ou non les emails de notification */
+        patch: operations["preferences_compte_preferences_patch"];
+        trace?: never;
+    };
+    "/compte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** CU04 Supprimer définitivement son compte et ses données */
+        delete: operations["delete_account_compte_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -96,25 +215,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Published offers (search filters optional) */
+        /** CU05 / CU09 Offres publiées, avec filtres */
         get: operations["list_offres_offres_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/offres/competences": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Skills catalogue (labels), for the offer form */
-        get: operations["list_competences_offres_competences_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -130,8 +232,59 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Offre */
+        /** CU05 Détail public d'une offre publiée */
         get: operations["get_offre_offres__offre_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organismes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU05 Organismes vérifiés */
+        get: operations["list_organismes_organismes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organismes/{org_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU05 Fiche publique d'un organisme */
+        get: operations["get_organisme_organismes__org_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/referentiels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listes des compétences, domaines et villes */
+        get: operations["referentiels_referentiels_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -147,29 +300,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Profil */
+        /** CU06 Mon profil */
         get: operations["get_profil_etudiant_profil_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Update Profil */
+        /** CU06 Modifier mon profil (gererProfil) */
         patch: operations["update_profil_etudiant_profil_patch"];
         trace?: never;
     };
-    "/etudiant/cv": {
+    "/etudiant/preferences": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Latest CV with its stored ATS analysis and plan */
-        get: operations["get_cv_etudiant_cv_get"];
-        put?: never;
-        /** Upload a PDF CV: stored, then analysed by the AI module (ATS report + improvement plan) */
-        post: operations["upload_cv_etudiant_cv_post"];
+        /** CU08 Ma recherche et mes disponibilités */
+        get: operations["get_preferences_etudiant_preferences_get"];
+        /** CU08 Définir ma recherche et mes disponibilités */
+        put: operations["set_preferences_etudiant_preferences_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -183,34 +336,36 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every CV uploaded, newest first */
+        /** CU07 Mes CV, version la plus récente d'abord */
         get: operations["list_cvs_etudiant_cvs_get"];
         put?: never;
-        post?: never;
+        /** CU07 Importer un CV PDF (nouvelle version, devient le CV actif ; texte lu par le module IA) */
+        post: operations["upload_cv_etudiant_cvs_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/etudiant/cv/{cv_id}/pdf": {
+    "/etudiant/cvs/{cv_id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Cv Pdf */
-        get: operations["get_cv_pdf_etudiant_cv__cv_id__pdf_get"];
+        /** CU07 Un CV et son analyse */
+        get: operations["get_cv_etudiant_cvs__cv_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** CU07 Supprimer un CV (pas s'il sert à une candidature) */
+        delete: operations["delete_cv_etudiant_cvs__cv_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/etudiant/cv/{cv_id}/analyser": {
+    "/etudiant/cvs/{cv_id}/activer": {
         parameters: {
             query?: never;
             header?: never;
@@ -219,8 +374,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Run the AI analysis again (only useful when it was unavailable at upload time) */
-        post: operations["reanalyse_cv_etudiant_cv__cv_id__analyser_post"];
+        /** CU07 Choisir le CV actif (utilisé par les recommandations) */
+        post: operations["activate_cv_etudiant_cvs__cv_id__activer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etudiant/cvs/{cv_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU07 Le fichier PDF */
+        get: operations["get_cv_pdf_etudiant_cvs__cv_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etudiant/cvs/{cv_id}/analyser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU07 Relancer la lecture du CV (utile si le module IA était indisponible à l'import) */
+        post: operations["reanalyse_cv_etudiant_cvs__cv_id__analyser_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -234,7 +423,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Published offers sorted by match score with the latest CV (stored per CV and offer set) */
+        /** CU11 Offres recommandées (CU34 : calculées ou relues), meilleur score d'abord */
         get: operations["get_recommandations_etudiant_recommandations_get"];
         put?: never;
         post?: never;
@@ -251,7 +440,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Offer detail with my match score, matching/missing skills and the advice (Apply button) */
+        /** CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33) */
         get: operations["offer_detail_etudiant_offres__offre_id__get"];
         put?: never;
         post?: never;
@@ -268,11 +457,46 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Skills to learn to match more offers (/ai/skill-gaps, stored per CV and offer set) */
+        /** Extra IA (FEATURE_AI_EXTRAS) : compétences à apprendre pour plus d'offres */
         get: operations["get_lacunes_etudiant_competences_a_travailler_get"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etudiant/favoris": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU10 Mes offres favorites */
+        get: operations["list_favoris_etudiant_favoris_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etudiant/favoris/{offre_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU10 ajouterFavori(offre) */
+        post: operations["add_favori_etudiant_favoris__offre_id__post"];
+        /** CU10 Retirer une offre des favoris */
+        delete: operations["delete_favori_etudiant_favoris__offre_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -285,10 +509,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** My Applications */
+        /** CU14 Mes candidatures */
         get: operations["my_applications_etudiant_candidatures_get"];
         put?: never;
-        /** Apply to a published offer with the latest CV (match + company explanation stored) */
+        /** CU13 Déposer une candidature (CU33 recevabilité, score de matching, CU35 notification) */
         post: operations["apply_etudiant_candidatures_post"];
         delete?: never;
         options?: never;
@@ -303,14 +527,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** CU14 Une candidature et son historique */
+        get: operations["application_detail_etudiant_candidatures__cand_id__get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit the motivation message while the application is still pending */
-        patch: operations["update_application_etudiant_candidatures__cand_id__patch"];
+        patch?: never;
         trace?: never;
     };
     "/etudiant/candidatures/{cand_id}/retirer": {
@@ -322,7 +546,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Withdraw */
+        /** CU15 Retirer une candidature (EN_ATTENTE ou PRESELECTIONNEE) */
         post: operations["withdraw_etudiant_candidatures__cand_id__retirer_post"];
         delete?: never;
         options?: never;
@@ -337,7 +561,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** My Interviews */
+        /** CU24 Mes entretiens */
         get: operations["my_interviews_etudiant_entretiens_get"];
         put?: never;
         post?: never;
@@ -356,7 +580,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirm Interview */
+        /** CU24 confirmerEntretien(e) */
         post: operations["confirm_interview_etudiant_entretiens__ent_id__confirmer_post"];
         delete?: never;
         options?: never;
@@ -373,7 +597,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel Interview */
+        /** CU24 Annuler un entretien */
         post: operations["cancel_interview_etudiant_entretiens__ent_id__annuler_post"];
         delete?: never;
         options?: never;
@@ -381,62 +605,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entreprise/profil": {
+    "/etudiant/propositions": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Profil */
-        get: operations["get_profil_entreprise_profil_get"];
+        /** CU16 Mes propositions de PFE */
+        get: operations["my_propositions_etudiant_propositions_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Edit the company profile */
-        patch: operations["update_profil_entreprise_profil_patch"];
-        trace?: never;
-    };
-    "/entreprise/offres": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** My offers, every status, with the number of applications */
-        get: operations["my_offers_entreprise_offres_get"];
-        put?: never;
-        /** Create an offer (draft) */
-        post: operations["create_offer_entreprise_offres_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/entreprise/offres/{offre_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Offer */
-        get: operations["get_offer_entreprise_offres__offre_id__get"];
-        put?: never;
-        post?: never;
-        /** Delete an offer that has no application (close it otherwise) */
-        delete: operations["delete_offer_entreprise_offres__offre_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Offer */
-        patch: operations["update_offer_entreprise_offres__offre_id__patch"];
-        trace?: never;
-    };
-    "/entreprise/offres/{offre_id}/publier": {
+    "/etudiant/propositions/{prop_id}/repondre": {
         parameters: {
             query?: never;
             header?: never;
@@ -445,151 +631,51 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Publish an offer (the company must be validated by the administrator) */
-        post: operations["publish_offer_entreprise_offres__offre_id__publier_post"];
+        /** CU16 Répondre à une proposition (accepter ou refuser) */
+        post: operations["answer_proposition_etudiant_propositions__prop_id__repondre_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/entreprise/offres/{offre_id}/fermer": {
+    "/organisme/profil": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
-        /** Close Offer */
-        post: operations["close_offer_entreprise_offres__offre_id__fermer_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/entreprise/offres/{offre_id}/candidatures": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Applications for an offer, ranked by match score, with the score breakdown and explanation */
-        get: operations["offer_applications_entreprise_offres__offre_id__candidatures_get"];
+        /** CU17 Mon organisme */
+        get: operations["get_profil_organisme_profil_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** CU17 Mettre à jour l'organisme */
+        patch: operations["update_profil_organisme_profil_patch"];
         trace?: never;
     };
-    "/entreprise/candidatures/{cand_id}": {
+    "/organisme/membres": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** One application with the CV text, the match breakdown and the 'why this score' text */
-        get: operations["application_detail_entreprise_candidatures__cand_id__get"];
+        /** CU18 Les représentants de mon organisme */
+        get: operations["list_members_organisme_membres_get"];
         put?: never;
-        post?: never;
+        /** CU18 Ajouter un représentant (il reçoit un lien pour choisir son mot de passe) */
+        post: operations["add_member_organisme_membres_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/entreprise/candidatures/{cand_id}/cv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The candidate's PDF CV */
-        get: operations["application_cv_entreprise_candidatures__cand_id__cv_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/entreprise/candidatures/{cand_id}/statut": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Shortlist, accept or reject (the student is notified) */
-        post: operations["set_application_status_entreprise_candidatures__cand_id__statut_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/entreprise/candidatures/{cand_id}/recalculer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Compute the match and explanation again (only useful when the AI was unavailable) */
-        post: operations["rescore_application_entreprise_candidatures__cand_id__recalculer_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/entreprise/candidatures/{cand_id}/entretiens": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Schedule an interview (application moves to 'entretien', the student is notified) */
-        post: operations["schedule_interview_entreprise_candidatures__cand_id__entretiens_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/entreprise/entretiens": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** My Interviews */
-        get: operations["my_interviews_entreprise_entretiens_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/entreprise/entretiens/{ent_id}": {
+    "/organisme/membres/{membre_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -599,31 +685,51 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** CU18 Retirer un représentant */
+        delete: operations["remove_member_organisme_membres__membre_id__delete"];
         options?: never;
         head?: never;
-        /** Edit an interview (date, mode, place); the student is notified and asked to confirm again */
-        patch: operations["update_interview_entreprise_entretiens__ent_id__patch"];
+        patch?: never;
         trace?: never;
     };
-    "/entreprise/entretiens/{ent_id}/annuler": {
+    "/organisme/offres": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** CU20 Mes offres (tous statuts) */
+        get: operations["my_offers_organisme_offres_get"];
         put?: never;
-        /** Cancel Interview */
-        post: operations["cancel_interview_entreprise_entretiens__ent_id__annuler_post"];
+        /** CU19 Rédiger une offre (BROUILLON) */
+        post: operations["create_offer_organisme_offres_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/entreprise/entretiens/{ent_id}/terminer": {
+    "/organisme/offres/{offre_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU19 Une de mes offres */
+        get: operations["get_offer_organisme_offres__offre_id__get"];
+        put?: never;
+        post?: never;
+        /** CU19 Supprimer un brouillon */
+        delete: operations["delete_offer_organisme_offres__offre_id__delete"];
+        options?: never;
+        head?: never;
+        /** CU19 Modifier une offre (BROUILLON ou SUSPENDUE seulement) */
+        patch: operations["update_offer_organisme_offres__offre_id__patch"];
+        trace?: never;
+    };
+    "/organisme/offres/{offre_id}/publier": {
         parameters: {
             query?: never;
             header?: never;
@@ -632,8 +738,298 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Finish Interview */
-        post: operations["finish_interview_entreprise_entretiens__ent_id__terminer_post"];
+        /** CU20 Publier (organisme VERIFIE, champs obligatoires) puis CU34 en arrière-plan */
+        post: operations["publish_offer_organisme_offres__offre_id__publier_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/offres/{offre_id}/suspendre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU20 Suspendre (les candidats en cours sont notifiés) */
+        post: operations["suspend_offer_organisme_offres__offre_id__suspendre_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/offres/{offre_id}/cloturer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU20 Clôturer (candidatures EN_ATTENTE refusées si AUTO_REFUSE_ON_CLOSE, candidats notifiés) */
+        post: operations["close_offer_organisme_offres__offre_id__cloturer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/offres/{offre_id}/candidatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU23 consulterCandidatures(o) : triées par score de matching */
+        get: operations["offer_applications_organisme_offres__offre_id__candidatures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/candidatures/{cand_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU23 ouvrirCandidature : profil, CV, lettre, score et explication */
+        get: operations["application_detail_organisme_candidatures__cand_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/candidatures/{cand_id}/cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU23 Le CV PDF du candidat */
+        get: operations["application_cv_organisme_candidatures__cand_id__cv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/candidatures/{cand_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU23 decider(c, decision) : PRESELECTIONNEE, ACCEPTEE ou REFUSEE (étudiant notifié) */
+        post: operations["decide_organisme_candidatures__cand_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/candidatures/{cand_id}/recalculer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recalculer le score et l'explication (utile si le module IA était indisponible) */
+        post: operations["rescore_organisme_candidatures__cand_id__recalculer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/candidatures/{cand_id}/entretiens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU24 planifierEntretien(c, dateHeure) : candidature PRESELECTIONNEE, date future */
+        post: operations["schedule_organisme_candidatures__cand_id__entretiens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/entretiens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU24 Les entretiens de mon organisme */
+        get: operations["interviews_organisme_entretiens_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/entretiens/{ent_id}/annuler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU24 Annuler (étudiant notifié) */
+        post: operations["cancel_organisme_entretiens__ent_id__annuler_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/entretiens/{ent_id}/terminer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU24 Marquer comme terminé */
+        post: operations["finish_organisme_entretiens__ent_id__terminer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/candidatures/{cand_id}/proposition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU25 envoyerProposition(c) : candidature ACCEPTEE, réponse attendue sous 7 jours */
+        post: operations["send_proposition_organisme_candidatures__cand_id__proposition_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/profils": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU21 Rechercher des profils étudiants visibles (nom, filière, compétence, ville, niveau) */
+        get: operations["search_profiles_organisme_profils_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/offres/{offre_id}/candidats-recommandes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU22 Candidats recommandés pour une offre (CU34, politique de matching CU31) */
+        get: operations["recommended_candidates_organisme_offres__offre_id__candidats_recommandes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/offres/{offre_id}/candidats-recommandes/{etudiant_id}/explication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU36 Explication d'un candidat recommandé */
+        get: operations["recommended_explanation_organisme_offres__offre_id__candidats_recommandes__etudiant_id__explication_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/indicateurs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU32 Indicateurs de mon organisme */
+        get: operations["org_indicators_organisme_indicateurs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/candidatures/{cand_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU26 Messages d'une candidature */
+        get: operations["list_messages_candidatures__cand_id__messages_get"];
+        put?: never;
+        /** CU26 Envoyer un message (l'autre partie est notifiée) */
+        post: operations["send_message_candidatures__cand_id__messages_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -647,7 +1043,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Newest first */
+        /** CU27 Mes notifications, les plus récentes d'abord */
         get: operations["list_notifications_notifications_get"];
         put?: never;
         post?: never;
@@ -666,7 +1062,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark Read */
+        /** CU27 marquerCommeLue() */
         post: operations["mark_read_notifications__notif_id__lue_post"];
         delete?: never;
         options?: never;
@@ -683,7 +1079,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark every notification as read */
+        /** CU27 Tout marquer comme lu */
         post: operations["mark_all_read_notifications_tout_lu_post"];
         delete?: never;
         options?: never;
@@ -691,15 +1087,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/entreprises": {
+    "/signalements": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Companies, optionally by status (en_attente to validate) */
-        get: operations["list_companies_admin_entreprises_get"];
+        /** CU28 Mes signalements et leur suivi */
+        get: operations["my_reports_signalements_get"];
+        put?: never;
+        /** CU28 Signaler une offre, un organisme ou un compte */
+        post: operations["report_signalements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/organismes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU29 Organismes, par statut (EN_ATTENTE_VERIFICATION : à vérifier) */
+        get: operations["list_organismes_admin_organismes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -708,7 +1122,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/entreprises/{ent_id}/valider": {
+    "/admin/organismes/{org_id}/valider": {
         parameters: {
             query?: never;
             header?: never;
@@ -717,15 +1131,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Validate a company (it is notified) */
-        post: operations["validate_company_admin_entreprises__ent_id__valider_post"];
+        /** CU29 Valider (VERIFIE) : notification interne et email au représentant */
+        post: operations["validate_admin_organismes__org_id__valider_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/admin/entreprises/{ent_id}/rejeter": {
+    "/admin/organismes/{org_id}/refuser": {
         parameters: {
             query?: never;
             header?: never;
@@ -734,8 +1148,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reject a company (it is notified) */
-        post: operations["reject_company_admin_entreprises__ent_id__rejeter_post"];
+        /** CU29 Refuser avec un motif (REFUSE) */
+        post: operations["refuse_admin_organismes__org_id__refuser_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -749,7 +1163,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every account, optionally by role */
+        /** CU30 Comptes, par rôle */
         get: operations["list_users_admin_utilisateurs_get"];
         put?: never;
         post?: never;
@@ -768,8 +1182,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Suspend an account (it can no longer log in) */
-        post: operations["suspend_user_admin_utilisateurs__user_id__suspendre_post"];
+        /** CU30 Suspendre un compte */
+        post: operations["suspend_admin_utilisateurs__user_id__suspendre_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -785,8 +1199,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reactivate a suspended account */
-        post: operations["reactivate_user_admin_utilisateurs__user_id__reactiver_post"];
+        /** CU30 Réactiver un compte */
+        post: operations["reactivate_admin_utilisateurs__user_id__reactiver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/signalements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU30 Signalements, par statut */
+        get: operations["list_reports_admin_signalements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/signalements/{sig_id}/traiter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU30 modererSignalement(s) : fondé (TRAITE, sanction éventuelle) ou non (REJETE) */
+        post: operations["handle_report_admin_signalements__sig_id__traiter_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -800,8 +1248,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every offer of every company, optionally by status */
-        get: operations["list_all_offers_admin_offres_get"];
+        /** CU30 Toutes les offres (modération) */
+        get: operations["list_offers_admin_offres_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -810,7 +1258,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/offres/{offre_id}/signaler": {
+    "/admin/referentiels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU31 gererReferentiel() : les trois listes */
+        get: operations["list_refs_admin_referentiels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/referentiels/{kind}": {
         parameters: {
             query?: never;
             header?: never;
@@ -819,15 +1284,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Flag an offer: hidden from students, the company is notified with the reason */
-        post: operations["flag_offer_admin_offres__offre_id__signaler_post"];
+        /** CU31 Ajouter un élément */
+        post: operations["add_ref_admin_referentiels__kind__post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/admin/offres/{offre_id}/retablir": {
+    "/admin/referentiels/{kind}/{ref_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -836,23 +1301,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Unflag an offer: published again, the company is notified */
-        post: operations["unflag_offer_admin_offres__offre_id__retablir_post"];
-        delete?: never;
+        post?: never;
+        /** CU31 Supprimer un élément inutilisé */
+        delete: operations["delete_ref_admin_referentiels__kind___ref_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** CU31 Renommer un élément */
+        patch: operations["rename_ref_admin_referentiels__kind___ref_id__patch"];
         trace?: never;
     };
-    "/admin/statistiques": {
+    "/admin/politique-matching": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Statistics */
-        get: operations["statistics_admin_statistiques_get"];
+        /** CU31 Politique de matching */
+        get: operations["get_policy_admin_politique_matching_get"];
+        /** CU31 parametrerMatching() : poids et niveaux requis (somme des poids = 1), scores recalculés */
+        put: operations["set_policy_admin_politique_matching_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/indicateurs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU32 consulterIndicateurs() : indicateurs globaux */
+        get: operations["global_indicators_admin_indicateurs_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -868,7 +1352,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Database and AI module status */
+        /** État de la base et du module IA (sonde de disponibilité) */
         get: operations["health_health_get"];
         put?: never;
         post?: never;
@@ -888,36 +1372,27 @@ export interface components {
             score_ats: number | null;
             /** Label */
             label: string | null;
-            /**
-             * Blocs
-             * @description report.blocks: parsing/content/skills earned and max
-             */
-            blocs?: {
+            /** Blocs */
+            blocs: {
                 [key: string]: unknown;
             } | null;
-            /**
-             * Points Perdus
-             * @description checklist items with earned < max, with their fix
-             */
-            points_perdus?: {
+            /** Points Perdus */
+            points_perdus: {
                 [key: string]: unknown;
             }[];
-            /**
-             * Rapport
-             * @description full ATS report (items, issues, ats_view = what the ATS sees, ...)
-             */
-            rapport?: {
+            /** Rapport */
+            rapport: {
+                [key: string]: unknown;
+            } | null;
+            /** Plan */
+            plan: {
                 [key: string]: unknown;
             } | null;
             /**
-             * Plan
-             * @description improvement plan (steps, potential_label 'up to N', disclaimer)
+             * Date Analyse
+             * Format: date-time
              */
-            plan?: {
-                [key: string]: unknown;
-            } | null;
-            /** Date Analyse */
-            date_analyse: string | null;
+            date_analyse: string;
         };
         /** Body_token_auth_token_post */
         Body_token_auth_token_post: {
@@ -943,8 +1418,8 @@ export interface components {
              */
             client_secret?: string | null;
         };
-        /** Body_upload_cv_etudiant_cv_post */
-        Body_upload_cv_etudiant_cv_post: {
+        /** Body_upload_cv_etudiant_cvs_post */
+        Body_upload_cv_etudiant_cvs_post: {
             /**
              * File
              * Format: binary
@@ -957,6 +1432,10 @@ export interface components {
             id: number;
             /** Nom Fichier */
             nom_fichier: string;
+            /** Version */
+            version: number;
+            /** Est Actif */
+            est_actif: boolean;
             /**
              * Date Import
              * Format: date-time
@@ -968,53 +1447,34 @@ export interface components {
             competences: string[];
             /** Texte Extrait */
             texte_extrait: string | null;
-            ia: components["schemas"]["IAStatut"];
-            analyse: components["schemas"]["AnalyseOut"] | null;
-        };
-        /**
-         * CandidatureEntrepriseOut
-         * @description An application as the company sees it (ranked list and detail).
-         */
-        CandidatureEntrepriseOut: {
-            /** Id */
-            id: number;
-            /** Rang */
-            rang?: number | null;
-            /** Statut */
-            statut: string;
             /**
-             * Date Depot
-             * Format: date-time
+             * Nb Candidatures
+             * @default 0
              */
-            date_depot: string;
-            /** Message */
-            message: string | null;
+            nb_candidatures: number;
+            ia: components["schemas"]["IAStatut"];
+            analyse?: components["schemas"]["AnalyseOut"] | null;
+        };
+        /** CandidatRecommandeOut */
+        CandidatRecommandeOut: {
             etudiant: components["schemas"]["EtudiantMini"];
-            /** Cv Id */
-            cv_id: number;
-            /** Cv Pdf Url */
-            cv_pdf_url: string;
-            /** Score Matching */
-            score_matching: number | null;
-            /**
-             * Detail Matching
-             * @description {match: MatchResult, explication: company-facing text, ...}
-             */
-            detail_matching?: {
-                [key: string]: unknown;
-            } | null;
-            /** Score Ats */
-            score_ats?: number | null;
-            ia: components["schemas"]["IAStatut"];
-            /** Entretiens */
-            entretiens: components["schemas"]["EntretienOut"][];
-            /** Texte Cv */
-            texte_cv?: string | null;
+            /** Competences */
+            competences: string[];
+            /** Score */
+            score: number;
+            /** S Sem */
+            s_sem: number;
+            /** C Comp */
+            c_comp: number;
+            /** Competences Communes */
+            competences_communes: string[];
+            /** Competences Manquantes */
+            competences_manquantes: string[];
+            /** Candidature Id */
+            candidature_id: number | null;
+            disponibilite: components["schemas"]["PreferenceOut"] | null;
         };
-        /**
-         * CandidatureEtudiantOut
-         * @description An application as the student sees it.
-         */
+        /** CandidatureEtudiantOut */
         CandidatureEtudiantOut: {
             /** Id */
             id: number;
@@ -1031,65 +1491,116 @@ export interface components {
              */
             date_maj: string;
             offre: components["schemas"]["OffreOut"];
+            /** Cv Id */
+            cv_id: number;
+            /** Cv Nom */
+            cv_nom: string;
+            /** Cv Version */
+            cv_version: number;
+            /** Lettre Motivation */
+            lettre_motivation: string | null;
             /** Score Matching */
             score_matching: number | null;
-            /** Message */
-            message?: string | null;
             /** Entretiens */
             entretiens: components["schemas"]["EntretienOut"][];
+            /** Historique */
+            historique: components["schemas"]["HistoriqueOut"][];
+            proposition: components["schemas"]["PropositionOut"] | null;
+            /** Nb Messages */
+            nb_messages: number;
+            /** Actions Possibles */
+            actions_possibles: string[];
         };
         /** CandidatureIn */
         CandidatureIn: {
             /** Offre Id */
             offre_id: number;
-            /** Message */
-            message?: string | null;
+            /** Cv Id */
+            cv_id?: number | null;
+            /** Lettre Motivation */
+            lettre_motivation?: string | null;
         };
-        /** CandidatureUpdate */
-        CandidatureUpdate: {
-            /** Message */
-            message?: string | null;
-        };
-        /** EntrepriseMini */
-        EntrepriseMini: {
+        /** CandidatureOrganismeOut */
+        CandidatureOrganismeOut: {
             /** Id */
             id: number;
-            /** Nom */
-            nom: string;
-            /** Ville */
-            ville: string | null;
-        };
-        /** EntrepriseOut */
-        EntrepriseOut: {
-            /** Id */
-            id: number;
-            /** Nom */
-            nom: string;
-            /** Secteur */
-            secteur: string | null;
-            /** Ville */
-            ville: string | null;
-            /** Description */
-            description: string | null;
-            /** Site Web */
-            site_web: string | null;
+            /** Rang */
+            rang: number | null;
             /** Statut */
             statut: string;
-            /** Date Validation */
-            date_validation: string | null;
+            /**
+             * Date Depot
+             * Format: date-time
+             */
+            date_depot: string;
+            /** Lettre Motivation */
+            lettre_motivation: string | null;
+            /** Offre Id */
+            offre_id: number;
+            /** Offre Titre */
+            offre_titre: string;
+            etudiant: components["schemas"]["EtudiantMini"];
+            /** Cv Id */
+            cv_id: number;
+            /** Cv Pdf Url */
+            cv_pdf_url: string;
+            /** Score Matching */
+            score_matching: number | null;
+            /** Detail Matching */
+            detail_matching: {
+                [key: string]: unknown;
+            } | null;
+            /** Score Ats */
+            score_ats: number | null;
+            ia: components["schemas"]["IAStatut"];
+            /** Entretiens */
+            entretiens: components["schemas"]["EntretienOut"][];
+            /** Historique */
+            historique: components["schemas"]["HistoriqueOut"][];
+            proposition: components["schemas"]["PropositionOut"] | null;
+            /** Nb Messages */
+            nb_messages: number;
+            /** Texte Cv */
+            texte_cv?: string | null;
+            /** Actions Possibles */
+            actions_possibles: string[];
         };
-        /** EntrepriseUpdate */
-        EntrepriseUpdate: {
-            /** Nom */
-            nom?: string | null;
-            /** Secteur */
-            secteur?: string | null;
-            /** Ville */
-            ville?: string | null;
-            /** Description */
-            description?: string | null;
-            /** Site Web */
-            site_web?: string | null;
+        /** CritereOut */
+        CritereOut: {
+            /**
+             * Critere
+             * @enum {string}
+             */
+            critere: "SEMANTIQUE" | "COMPETENCES";
+            /** Poids */
+            poids: number;
+            /** Niveau Requis */
+            niveau_requis: number;
+        };
+        /** DecisionIn */
+        DecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "PRESELECTIONNEE" | "ACCEPTEE" | "REFUSEE";
+            /** Commentaire */
+            commentaire?: string | null;
+        };
+        /** DemandeReinitialisationOut */
+        DemandeReinitialisationOut: {
+            /** Message */
+            message: string;
+            /** Lien Reinitialisation */
+            lien_reinitialisation?: string | null;
+        };
+        /** EmailIn */
+        EmailIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
         };
         /** EntretienIn */
         EntretienIn: {
@@ -1098,14 +1609,10 @@ export interface components {
              * Format: date-time
              */
             date_heure: string;
-            /**
-             * Mode
-             * @default visio
-             * @enum {string}
-             */
-            mode: "presentiel" | "visio" | "telephone";
             /** Lieu */
             lieu?: string | null;
+            /** Lien */
+            lien?: string | null;
             /** Commentaire */
             commentaire?: string | null;
         };
@@ -1120,33 +1627,29 @@ export interface components {
              * Format: date-time
              */
             date_heure: string;
-            /** Mode */
-            mode: string;
             /** Lieu */
             lieu: string | null;
+            /** Lien */
+            lien: string | null;
             /** Statut */
             statut: string;
             /** Commentaire */
             commentaire: string | null;
+            /** Annule Par */
+            annule_par: string | null;
             /** Offre Id */
-            offre_id?: number | null;
+            offre_id: number;
             /** Offre Titre */
-            offre_titre?: string | null;
+            offre_titre: string;
             /** Etudiant Nom */
-            etudiant_nom?: string | null;
-            /** Entreprise Nom */
-            entreprise_nom?: string | null;
-        };
-        /** EntretienUpdate */
-        EntretienUpdate: {
-            /** Date Heure */
-            date_heure?: string | null;
-            /** Mode */
-            mode?: ("presentiel" | "visio" | "telephone") | null;
-            /** Lieu */
-            lieu?: string | null;
-            /** Commentaire */
-            commentaire?: string | null;
+            etudiant_nom: string;
+            /** Organisme Nom */
+            organisme_nom: string;
+            /**
+             * Actions Possibles
+             * @default []
+             */
+            actions_possibles: string[];
         };
         /** EtudiantMini */
         EtudiantMini: {
@@ -1158,10 +1661,14 @@ export interface components {
             nom: string;
             /** Email */
             email: string;
-            /** Universite */
-            universite: string | null;
-            /** Niveau Etude */
-            niveau_etude: string | null;
+            /** Filiere */
+            filiere: string | null;
+            /** Niveau */
+            niveau: string | null;
+            /** Etablissement */
+            etablissement: string | null;
+            /** Ville */
+            ville: string | null;
         };
         /** EtudiantOut */
         EtudiantOut: {
@@ -1173,12 +1680,16 @@ export interface components {
             nom: string;
             /** Telephone */
             telephone: string | null;
-            /** Universite */
-            universite: string | null;
-            /** Niveau Etude */
-            niveau_etude: string | null;
             /** Ville */
             ville: string | null;
+            /** Filiere */
+            filiere: string | null;
+            /** Niveau */
+            niveau: string | null;
+            /** Etablissement */
+            etablissement: string | null;
+            /** Profil Visible */
+            profil_visible: boolean;
         };
         /** EtudiantUpdate */
         EtudiantUpdate: {
@@ -1188,38 +1699,181 @@ export interface components {
             nom?: string | null;
             /** Telephone */
             telephone?: string | null;
-            /** Universite */
-            universite?: string | null;
-            /** Niveau Etude */
-            niveau_etude?: string | null;
             /** Ville */
             ville?: string | null;
+            /** Filiere */
+            filiere?: string | null;
+            /** Niveau */
+            niveau?: string | null;
+            /** Etablissement */
+            etablissement?: string | null;
+            /** Profil Visible */
+            profil_visible?: boolean | null;
+        };
+        /** ExplicationOut */
+        ExplicationOut: {
+            ia: components["schemas"]["IAStatut"];
+            /** Texte */
+            texte: string | null;
+        };
+        /** FavoriOut */
+        FavoriOut: {
+            offre: components["schemas"]["OffreOut"];
+            /**
+             * Date Ajout
+             * Format: date-time
+             */
+            date_ajout: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /**
-         * IAStatut
-         * @description Present on every response that carries AI results.
-         */
+        /** HistoriqueOut */
+        HistoriqueOut: {
+            /** Ancien Statut */
+            ancien_statut: string | null;
+            /** Nouveau Statut */
+            nouveau_statut: string;
+            /** Acteur */
+            acteur: string;
+            /**
+             * Date
+             * Format: date-time
+             */
+            date: string;
+        };
+        /** IAStatut */
         IAStatut: {
             /** Disponible */
             disponible: boolean;
             /** Message */
             message?: string | null;
         };
+        /** IndicateursOut */
+        IndicateursOut: {
+            /** Perimetre */
+            perimetre: string;
+            /** Utilisateurs */
+            utilisateurs?: {
+                [key: string]: number;
+            } | null;
+            /** Organismes */
+            organismes?: {
+                [key: string]: number;
+            } | null;
+            /** Offres */
+            offres: {
+                [key: string]: number;
+            };
+            /** Candidatures */
+            candidatures: {
+                [key: string]: number;
+            };
+            /** Entretiens */
+            entretiens: {
+                [key: string]: number;
+            };
+            /** Propositions */
+            propositions: {
+                [key: string]: number;
+            };
+            /** Etudiants Places */
+            etudiants_places: number;
+            /** Taux Acceptation */
+            taux_acceptation: number | null;
+            /** Score Matching Moyen */
+            score_matching_moyen: number | null;
+            /** Delai Moyen Decision Jours */
+            delai_moyen_decision_jours: number | null;
+            /** Top Competences Demandees */
+            top_competences_demandees: {
+                [key: string]: unknown;
+            }[];
+            /** Offres Les Plus Demandees */
+            offres_les_plus_demandees: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** InscriptionEtudiantIn */
+        InscriptionEtudiantIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Password */
+            password: string;
+            /** Prenom */
+            prenom: string;
+            /** Nom */
+            nom: string;
+            /** Telephone */
+            telephone?: string | null;
+            /** Ville */
+            ville?: string | null;
+            /** Filiere */
+            filiere?: string | null;
+            /** Niveau */
+            niveau?: string | null;
+            /** Etablissement */
+            etablissement?: string | null;
+            /**
+             * Consentement
+             * @description acceptation de la politique de confidentialité (obligatoire)
+             */
+            consentement: boolean;
+        };
+        /** InscriptionOut */
+        InscriptionOut: {
+            /** Message */
+            message: string;
+            /** Lien Verification */
+            lien_verification?: string | null;
+        };
+        /** InscriptionRepresentantIn */
+        InscriptionRepresentantIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Password */
+            password: string;
+            /** Prenom */
+            prenom: string;
+            /** Nom */
+            nom: string;
+            /** Fonction */
+            fonction?: string | null;
+            /** Raison Sociale */
+            raison_sociale: string;
+            /** Secteur */
+            secteur?: string | null;
+            /** Adresse */
+            adresse?: string | null;
+            /** Site Web */
+            site_web?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Justificatif */
+            justificatif?: string | null;
+            /** Consentement */
+            consentement: boolean;
+        };
+        /** JetonIn */
+        JetonIn: {
+            /** Jeton */
+            jeton: string;
+        };
         /** LacunesOut */
         LacunesOut: {
             /** Cv Id */
             cv_id: number | null;
             ia: components["schemas"]["IAStatut"];
-            /**
-             * Lacunes
-             * @description SkillGapReport: offers_considered, gaps[skill, priority, offers_affected, offer_ids, score_gain, how_to_learn], notes
-             */
-            lacunes?: {
+            /** Lacunes */
+            lacunes: {
                 [key: string]: unknown;
             } | null;
         };
@@ -1243,13 +1897,63 @@ export interface components {
             role: string;
             /** Statut */
             statut: string;
+            /** Recevoir Emails */
+            recevoir_emails: boolean;
+            /** Date Consentement */
+            date_consentement: string | null;
             etudiant?: components["schemas"]["EtudiantOut"] | null;
-            entreprise?: components["schemas"]["EntrepriseOut"] | null;
+            representant?: components["schemas"]["RepresentantOut"] | null;
+            organisme?: components["schemas"]["OrganismeOut"] | null;
+        };
+        /** MembreAjouteOut */
+        MembreAjouteOut: {
+            membre: components["schemas"]["RepresentantOut"];
+            /** Lien Activation */
+            lien_activation?: string | null;
+        };
+        /** MembreIn */
+        MembreIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Prenom */
+            prenom: string;
+            /** Nom */
+            nom: string;
+            /** Fonction */
+            fonction?: string | null;
+        };
+        /** MessageIn */
+        MessageIn: {
+            /** Contenu */
+            contenu: string;
+        };
+        /** MessageOut */
+        MessageOut: {
+            /** Id */
+            id: number;
+            /** Contenu */
+            contenu: string;
+            /**
+             * Date Envoi
+             * Format: date-time
+             */
+            date_envoi: string;
+            /** Lu */
+            lu: boolean;
+            /** Auteur Nom */
+            auteur_nom: string;
+            /** Auteur Role */
+            auteur_role: string | null;
+            /** Est Moi */
+            est_moi: boolean;
         };
         /** MotifIn */
         MotifIn: {
             /** Motif */
-            motif?: string | null;
+            motif: string;
         };
         /** NotificationOut */
         NotificationOut: {
@@ -1264,15 +1968,19 @@ export interface components {
             /** Lue */
             lue: boolean;
             /**
-             * Date Creation
+             * Date Envoi
              * Format: date-time
              */
-            date_creation: string;
+            date_envoi: string;
         };
-        /**
-         * OffreEtudiantOut
-         * @description Offer detail for a student: the offer, its match with the latest CV and the advice.
-         */
+        /** NouveauMotDePasseIn */
+        NouveauMotDePasseIn: {
+            /** Jeton */
+            jeton: string;
+            /** Password */
+            password: string;
+        };
+        /** OffreEtudiantOut */
         OffreEtudiantOut: {
             offre: components["schemas"]["OffreOut"];
             /** Score */
@@ -1281,14 +1989,17 @@ export interface components {
             s_sem?: number | null;
             /** C Comp */
             c_comp?: number | null;
-            /** Competences Communes */
-            competences_communes?: string[];
-            /** Competences Manquantes */
-            competences_manquantes?: string[];
             /**
-             * Conseil
-             * @description student-facing advice (/ai/explain audience=student)
+             * Competences Communes
+             * @default []
              */
+            competences_communes: string[];
+            /**
+             * Competences Manquantes
+             * @default []
+             */
+            competences_manquantes: string[];
+            /** Conseil */
             conseil?: string | null;
             /**
              * Deja Postule
@@ -1298,27 +2009,38 @@ export interface components {
             ia: components["schemas"]["IAStatut"];
             /** Candidature Id */
             candidature_id?: number | null;
+            /**
+             * Recevabilite
+             * @default []
+             */
+            recevabilite: {
+                [key: string]: unknown;
+            }[];
         };
         /** OffreIn */
         OffreIn: {
             /** Titre */
             titre: string;
-            /** Description */
-            description: string;
             /**
-             * Duree
-             * @description months
+             * Description
+             * @default
              */
-            duree: number;
-            /** Ville */
-            ville: string;
+            description: string;
+            /** Duree */
+            duree?: number | null;
+            /** Remuneration */
+            remuneration?: number | null;
             /** Date Limite */
             date_limite?: string | null;
+            /** Ville */
+            ville?: string | null;
+            /** Domaine */
+            domaine?: string | null;
             /**
              * Competences
-             * @description required skills, in order
+             * @default []
              */
-            competences?: string[];
+            competences: string[];
         };
         /** OffreOut */
         OffreOut: {
@@ -1329,22 +2051,33 @@ export interface components {
             /** Description */
             description: string;
             /** Duree */
-            duree: number;
+            duree: number | null;
+            /** Remuneration */
+            remuneration: number | null;
             /** Ville */
-            ville: string;
+            ville: string | null;
+            /** Domaine */
+            domaine: string | null;
             /** Statut */
             statut: string;
             /** Date Limite */
             date_limite: string | null;
             /** Date Publication */
             date_publication: string | null;
+            /** Est Ouverte */
+            est_ouverte: boolean;
             /** Competences */
             competences: string[];
-            entreprise: components["schemas"]["EntrepriseMini"];
+            organisme: components["schemas"]["OrganismeMini"];
             /** Nb Candidatures */
             nb_candidatures?: number | null;
-            /** Motif Signalement */
-            motif_signalement?: string | null;
+            /** Est Favori */
+            est_favori?: boolean | null;
+            /**
+             * Actions Possibles
+             * @default []
+             */
+            actions_possibles: string[];
         };
         /** OffreUpdate */
         OffreUpdate: {
@@ -1354,12 +2087,196 @@ export interface components {
             description?: string | null;
             /** Duree */
             duree?: number | null;
-            /** Ville */
-            ville?: string | null;
+            /** Remuneration */
+            remuneration?: number | null;
             /** Date Limite */
             date_limite?: string | null;
+            /** Ville */
+            ville?: string | null;
+            /** Domaine */
+            domaine?: string | null;
             /** Competences */
             competences?: string[] | null;
+        };
+        /** Ok */
+        Ok: {
+            /** Message */
+            message: string;
+        };
+        /** OrganismeMini */
+        OrganismeMini: {
+            /** Id */
+            id: number;
+            /** Raison Sociale */
+            raison_sociale: string;
+            /** Secteur */
+            secteur?: string | null;
+            /** Adresse */
+            adresse?: string | null;
+        };
+        /** OrganismeOut */
+        OrganismeOut: {
+            /** Id */
+            id: number;
+            /** Raison Sociale */
+            raison_sociale: string;
+            /** Secteur */
+            secteur: string | null;
+            /** Adresse */
+            adresse: string | null;
+            /** Site Web */
+            site_web: string | null;
+            /** Description */
+            description: string | null;
+            /** Justificatif */
+            justificatif: string | null;
+            /** Statut */
+            statut: string;
+            /** Motif Refus */
+            motif_refus: string | null;
+            /**
+             * Date Creation
+             * Format: date-time
+             */
+            date_creation: string;
+            /** Date Verification */
+            date_verification: string | null;
+        };
+        /** OrganismePublicOut */
+        OrganismePublicOut: {
+            /** Id */
+            id: number;
+            /** Raison Sociale */
+            raison_sociale: string;
+            /** Secteur */
+            secteur: string | null;
+            /** Adresse */
+            adresse: string | null;
+            /** Site Web */
+            site_web: string | null;
+            /** Description */
+            description: string | null;
+            /** Nb Offres */
+            nb_offres: number;
+        };
+        /** OrganismeUpdate */
+        OrganismeUpdate: {
+            /** Raison Sociale */
+            raison_sociale?: string | null;
+            /** Secteur */
+            secteur?: string | null;
+            /** Adresse */
+            adresse?: string | null;
+            /** Site Web */
+            site_web?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Justificatif */
+            justificatif?: string | null;
+        };
+        /** PolitiqueIn */
+        PolitiqueIn: {
+            /** Poids Semantique */
+            poids_semantique: number;
+            /** Poids Competences */
+            poids_competences: number;
+            /**
+             * Niveau Requis Semantique
+             * @default 0
+             */
+            niveau_requis_semantique: number;
+            /**
+             * Niveau Requis Competences
+             * @default 0
+             */
+            niveau_requis_competences: number;
+        };
+        /** PolitiqueOut */
+        PolitiqueOut: {
+            /** Criteres */
+            criteres: components["schemas"]["CritereOut"][];
+            /** Poids Module Ia */
+            poids_module_ia: {
+                [key: string]: number;
+            };
+            /** Formule */
+            formule: string;
+        };
+        /** PreferenceIn */
+        PreferenceIn: {
+            /** Mode Stage */
+            mode_stage?: ("PRESENTIEL" | "HYBRIDE" | "DISTANCIEL") | null;
+            /** Duree Souhaitee */
+            duree_souhaitee?: number | null;
+            /** Date Debut Dispo */
+            date_debut_dispo?: string | null;
+            /** Date Fin Dispo */
+            date_fin_dispo?: string | null;
+            /** Domaine */
+            domaine?: string | null;
+            /** Ville */
+            ville?: string | null;
+        };
+        /** PreferenceOut */
+        PreferenceOut: {
+            /** Mode Stage */
+            mode_stage?: string | null;
+            /** Duree Souhaitee */
+            duree_souhaitee?: number | null;
+            /** Date Debut Dispo */
+            date_debut_dispo?: string | null;
+            /** Date Fin Dispo */
+            date_fin_dispo?: string | null;
+            /** Domaine */
+            domaine?: string | null;
+            /** Ville */
+            ville?: string | null;
+        };
+        /** PreferencesNotificationIn */
+        PreferencesNotificationIn: {
+            /** Recevoir Emails */
+            recevoir_emails: boolean;
+        };
+        /** ProfilEtudiantOut */
+        ProfilEtudiantOut: {
+            etudiant: components["schemas"]["EtudiantMini"];
+            /** Competences */
+            competences: string[];
+            disponibilite: components["schemas"]["PreferenceOut"] | null;
+        };
+        /** PropositionIn */
+        PropositionIn: {
+            /** Sujet */
+            sujet: string;
+        };
+        /** PropositionOut */
+        PropositionOut: {
+            /** Id */
+            id: number;
+            /** Candidature Id */
+            candidature_id: number;
+            /** Sujet */
+            sujet: string;
+            /** Statut */
+            statut: string;
+            /**
+             * Date Envoi
+             * Format: date-time
+             */
+            date_envoi: string;
+            /**
+             * Date Expiration
+             * Format: date-time
+             */
+            date_expiration: string;
+            /** Date Reponse */
+            date_reponse: string | null;
+            /** Offre Titre */
+            offre_titre: string;
+            /** Organisme Nom */
+            organisme_nom: string;
+            /** Etudiant Nom */
+            etudiant_nom: string;
         };
         /** RecommandationOut */
         RecommandationOut: {
@@ -1370,14 +2287,17 @@ export interface components {
             s_sem?: number | null;
             /** C Comp */
             c_comp?: number | null;
-            /** Competences Communes */
-            competences_communes?: string[];
-            /** Competences Manquantes */
-            competences_manquantes?: string[];
             /**
-             * Conseil
-             * @description student-facing advice (/ai/explain audience=student)
+             * Competences Communes
+             * @default []
              */
+            competences_communes: string[];
+            /**
+             * Competences Manquantes
+             * @default []
+             */
+            competences_manquantes: string[];
+            /** Conseil */
             conseil?: string | null;
             /**
              * Deja Postule
@@ -1393,94 +2313,101 @@ export interface components {
             /** Recommandations */
             recommandations: components["schemas"]["RecommandationOut"][];
         };
-        /** RegisterEntrepriseIn */
-        RegisterEntrepriseIn: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            /** Password */
-            password: string;
-            /** Nom */
-            nom: string;
-            /** Secteur */
-            secteur?: string | null;
-            /** Ville */
-            ville?: string | null;
-            /** Description */
-            description?: string | null;
-            /** Site Web */
-            site_web?: string | null;
+        /** ReferentielIn */
+        ReferentielIn: {
+            /** Libelle */
+            libelle: string;
         };
-        /** RegisterEtudiantIn */
-        RegisterEtudiantIn: {
+        /** ReferentielOut */
+        ReferentielOut: {
+            /** Id */
+            id: number;
+            /** Libelle */
+            libelle: string;
             /**
-             * Email
-             * Format: email
+             * Nb Utilisations
+             * @default 0
              */
-            email: string;
-            /** Password */
-            password: string;
+            nb_utilisations: number;
+        };
+        /** ReferentielsOut */
+        ReferentielsOut: {
+            /** Competences */
+            competences: components["schemas"]["ReferentielOut"][];
+            /** Domaines */
+            domaines: components["schemas"]["ReferentielOut"][];
+            /** Villes */
+            villes: components["schemas"]["ReferentielOut"][];
+        };
+        /** ReponsePropositionIn */
+        ReponsePropositionIn: {
+            /** Accepte */
+            accepte: boolean;
+        };
+        /** RepresentantOut */
+        RepresentantOut: {
+            /** Id */
+            id: number;
+            /** Utilisateur Id */
+            utilisateur_id: number;
             /** Prenom */
             prenom: string;
             /** Nom */
             nom: string;
-            /** Telephone */
-            telephone?: string | null;
-            /** Universite */
-            universite?: string | null;
-            /** Niveau Etude */
-            niveau_etude?: string | null;
-            /** Ville */
-            ville?: string | null;
+            /** Fonction */
+            fonction: string | null;
+            /** Email */
+            email: string;
+            /** Statut Compte */
+            statut_compte: string;
         };
-        /** StatistiquesOut */
-        StatistiquesOut: {
-            /** Utilisateurs */
-            utilisateurs: {
-                [key: string]: number;
-            };
-            /** Entreprises */
-            entreprises: {
-                [key: string]: number;
-            };
-            /** Offres */
-            offres: {
-                [key: string]: number;
-            };
-            /** Candidatures */
-            candidatures: {
-                [key: string]: number;
-            };
-            /** Entretiens */
-            entretiens: {
-                [key: string]: number;
-            };
-            /** Cvs Analyses */
-            cvs_analyses: number;
-            /** Score Ats Moyen */
-            score_ats_moyen: number | null;
-            /** Score Matching Moyen */
-            score_matching_moyen: number | null;
-            /** Top Competences Demandees */
-            top_competences_demandees: {
-                [key: string]: unknown;
-            }[];
-            /** Offres Les Plus Demandees */
-            offres_les_plus_demandees: {
-                [key: string]: unknown;
-            }[];
-        };
-        /** StatutCandidatureIn */
-        StatutCandidatureIn: {
+        /** SignalementIn */
+        SignalementIn: {
             /**
-             * Statut
+             * Cible Type
              * @enum {string}
              */
-            statut: "preselectionnee" | "acceptee" | "refusee";
-            /** Commentaire */
-            commentaire?: string | null;
+            cible_type: "OFFRE" | "ORGANISME" | "UTILISATEUR";
+            /** Cible Id */
+            cible_id: number;
+            /** Motif */
+            motif: string;
+        };
+        /** SignalementOut */
+        SignalementOut: {
+            /** Id */
+            id: number;
+            /** Cible Type */
+            cible_type: string;
+            /** Cible Id */
+            cible_id: number;
+            /** Cible Libelle */
+            cible_libelle: string;
+            /** Motif */
+            motif: string;
+            /** Statut */
+            statut: string;
+            /** Decision */
+            decision: string | null;
+            /**
+             * Date Signalement
+             * Format: date-time
+             */
+            date_signalement: string;
+            /** Date Traitement */
+            date_traitement: string | null;
+            /** Auteur Nom */
+            auteur_nom: string | null;
+        };
+        /** SuppressionCompteIn */
+        SuppressionCompteIn: {
+            /** Password */
+            password: string;
+            /**
+             * Confirmation
+             * @description l'utilisateur confirme la suppression définitive
+             */
+            confirmation: boolean;
         };
         /** TokenOut */
         TokenOut: {
@@ -1496,6 +2423,19 @@ export interface components {
             /** Utilisateur Id */
             utilisateur_id: number;
         };
+        /** TraitementSignalementIn */
+        TraitementSignalementIn: {
+            /** Fonde */
+            fonde: boolean;
+            /** Decision */
+            decision: string;
+            /**
+             * Sanction
+             * @default AUCUNE
+             * @enum {string}
+             */
+            sanction: "AUCUNE" | "SUSPENDRE_OFFRE" | "SUSPENDRE_COMPTE";
+        };
         /** UtilisateurOut */
         UtilisateurOut: {
             /** Id */
@@ -1506,10 +2446,15 @@ export interface components {
             role: string;
             /** Statut */
             statut: string;
-            /** Date Inscription */
-            date_inscription?: string | null;
             /** Nom */
             nom: string;
+            /** Organisme */
+            organisme: string | null;
+            /**
+             * Date Inscription
+             * Format: date-time
+             */
+            date_inscription: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1599,7 +2544,27 @@ export interface operations {
             };
         };
     };
-    register_etudiant_auth_register_etudiant_post: {
+    logout_auth_deconnexion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+        };
+    };
+    register_etudiant_auth_inscription_etudiant_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -1608,7 +2573,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterEtudiantIn"];
+                "application/json": components["schemas"]["InscriptionEtudiantIn"];
             };
         };
         responses: {
@@ -1618,7 +2583,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TokenOut"];
+                    "application/json": components["schemas"]["InscriptionOut"];
                 };
             };
             /** @description Validation Error */
@@ -1632,7 +2597,7 @@ export interface operations {
             };
         };
     };
-    register_entreprise_auth_register_entreprise_post: {
+    register_representant_auth_inscription_representant_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -1641,7 +2606,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterEntrepriseIn"];
+                "application/json": components["schemas"]["InscriptionRepresentantIn"];
             };
         };
         responses: {
@@ -1651,7 +2616,106 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TokenOut"];
+                    "application/json": components["schemas"]["InscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_email_auth_verifier_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JetonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_reset_auth_mot_de_passe_demande_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandeReinitialisationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_auth_mot_de_passe_reinitialiser_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NouveauMotDePasseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             /** @description Validation Error */
@@ -1685,14 +2749,104 @@ export interface operations {
             };
         };
     };
+    export_compte_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    preferences_compte_preferences_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesNotificationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_account_compte_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuppressionCompteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_offres_offres_get: {
         parameters: {
             query?: {
-                /** @description text in the title or description */
+                /** @description mot dans le titre, la description ou l'organisme */
                 q?: string | null;
                 ville?: string | null;
-                /** @description a required skill, e.g. Python */
+                domaine?: string | null;
+                /** @description une compétence requise, ex. Python */
                 competence?: string | null;
+                /** @description durée maximale en mois */
+                duree_max?: number | null;
+                organisme_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -1716,26 +2870,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_competences_offres_competences_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string[];
                 };
             };
         };
@@ -1767,6 +2901,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_organismes_organismes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganismePublicOut"][];
+                };
+            };
+        };
+    };
+    get_organisme_organismes__org_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganismePublicOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    referentiels_referentiels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferentielsOut"];
                 };
             };
         };
@@ -1824,7 +3029,7 @@ export interface operations {
             };
         };
     };
-    get_cv_etudiant_cv_get: {
+    get_preferences_etudiant_preferences_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1839,12 +3044,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CVOut"];
+                    "application/json": components["schemas"]["PreferenceOut"];
                 };
             };
         };
     };
-    upload_cv_etudiant_cv_post: {
+    set_preferences_etudiant_preferences_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -1853,17 +3058,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["Body_upload_cv_etudiant_cv_post"];
+                "application/json": components["schemas"]["PreferenceIn"];
             };
         };
         responses: {
             /** @description Successful Response */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CVOut"];
+                    "application/json": components["schemas"]["PreferenceOut"];
                 };
             };
             /** @description Validation Error */
@@ -1897,7 +3102,133 @@ export interface operations {
             };
         };
     };
-    get_cv_pdf_etudiant_cv__cv_id__pdf_get: {
+    upload_cv_etudiant_cvs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_cv_etudiant_cvs_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CVOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cv_etudiant_cvs__cv_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cv_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CVOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cv_etudiant_cvs__cv_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cv_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_cv_etudiant_cvs__cv_id__activer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cv_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CVOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cv_pdf_etudiant_cvs__cv_id__pdf_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1926,7 +3257,7 @@ export interface operations {
             };
         };
     };
-    reanalyse_cv_etudiant_cv__cv_id__analyser_post: {
+    reanalyse_cv_etudiant_cvs__cv_id__analyser_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2028,6 +3359,88 @@ export interface operations {
             };
         };
     };
+    list_favoris_etudiant_favoris_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriOut"][];
+                };
+            };
+        };
+    };
+    add_favori_etudiant_favoris__offre_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offre_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_favori_etudiant_favoris__offre_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offre_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_applications_etudiant_candidatures_get: {
         parameters: {
             query?: never;
@@ -2081,7 +3494,7 @@ export interface operations {
             };
         };
     };
-    update_application_etudiant_candidatures__cand_id__patch: {
+    application_detail_etudiant_candidatures__cand_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2090,11 +3503,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CandidatureUpdate"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -2229,7 +3638,7 @@ export interface operations {
             };
         };
     };
-    get_profil_entreprise_profil_get: {
+    my_propositions_etudiant_propositions_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2244,21 +3653,23 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EntrepriseOut"];
+                    "application/json": components["schemas"]["PropositionOut"][];
                 };
             };
         };
     };
-    update_profil_entreprise_profil_patch: {
+    answer_proposition_etudiant_propositions__prop_id__repondre_post: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                prop_id: number;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EntrepriseUpdate"];
+                "application/json": components["schemas"]["ReponsePropositionIn"];
             };
         };
         responses: {
@@ -2268,7 +3679,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EntrepriseOut"];
+                    "application/json": components["schemas"]["PropositionOut"];
                 };
             };
             /** @description Validation Error */
@@ -2282,7 +3693,144 @@ export interface operations {
             };
         };
     };
-    my_offers_entreprise_offres_get: {
+    get_profil_organisme_profil_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganismeOut"];
+                };
+            };
+        };
+    };
+    update_profil_organisme_profil_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganismeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganismeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_members_organisme_membres_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepresentantOut"][];
+                };
+            };
+        };
+    };
+    add_member_organisme_membres_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembreIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembreAjouteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_member_organisme_membres__membre_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membre_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_offers_organisme_offres_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2302,7 +3850,7 @@ export interface operations {
             };
         };
     };
-    create_offer_entreprise_offres_post: {
+    create_offer_organisme_offres_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2335,7 +3883,7 @@ export interface operations {
             };
         };
     };
-    get_offer_entreprise_offres__offre_id__get: {
+    get_offer_organisme_offres__offre_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2366,7 +3914,7 @@ export interface operations {
             };
         };
     };
-    delete_offer_entreprise_offres__offre_id__delete: {
+    delete_offer_organisme_offres__offre_id__delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -2378,11 +3926,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -2395,7 +3945,7 @@ export interface operations {
             };
         };
     };
-    update_offer_entreprise_offres__offre_id__patch: {
+    update_offer_organisme_offres__offre_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -2430,7 +3980,7 @@ export interface operations {
             };
         };
     };
-    publish_offer_entreprise_offres__offre_id__publier_post: {
+    publish_offer_organisme_offres__offre_id__publier_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2461,7 +4011,7 @@ export interface operations {
             };
         };
     };
-    close_offer_entreprise_offres__offre_id__fermer_post: {
+    suspend_offer_organisme_offres__offre_id__suspendre_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2492,7 +4042,7 @@ export interface operations {
             };
         };
     };
-    offer_applications_entreprise_offres__offre_id__candidatures_get: {
+    close_offer_organisme_offres__offre_id__cloturer_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2509,7 +4059,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CandidatureEntrepriseOut"][];
+                    "application/json": components["schemas"]["OffreOut"];
                 };
             };
             /** @description Validation Error */
@@ -2523,7 +4073,38 @@ export interface operations {
             };
         };
     };
-    application_detail_entreprise_candidatures__cand_id__get: {
+    offer_applications_organisme_offres__offre_id__candidatures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offre_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidatureOrganismeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    application_detail_organisme_candidatures__cand_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2540,7 +4121,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CandidatureEntrepriseOut"];
+                    "application/json": components["schemas"]["CandidatureOrganismeOut"];
                 };
             };
             /** @description Validation Error */
@@ -2554,7 +4135,7 @@ export interface operations {
             };
         };
     };
-    application_cv_entreprise_candidatures__cand_id__cv_get: {
+    application_cv_organisme_candidatures__cand_id__cv_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2583,7 +4164,7 @@ export interface operations {
             };
         };
     };
-    set_application_status_entreprise_candidatures__cand_id__statut_post: {
+    decide_organisme_candidatures__cand_id__decision_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2594,7 +4175,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StatutCandidatureIn"];
+                "application/json": components["schemas"]["DecisionIn"];
             };
         };
         responses: {
@@ -2604,7 +4185,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CandidatureEntrepriseOut"];
+                    "application/json": components["schemas"]["CandidatureOrganismeOut"];
                 };
             };
             /** @description Validation Error */
@@ -2618,7 +4199,7 @@ export interface operations {
             };
         };
     };
-    rescore_application_entreprise_candidatures__cand_id__recalculer_post: {
+    rescore_organisme_candidatures__cand_id__recalculer_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2635,7 +4216,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CandidatureEntrepriseOut"];
+                    "application/json": components["schemas"]["CandidatureOrganismeOut"];
                 };
             };
             /** @description Validation Error */
@@ -2649,7 +4230,7 @@ export interface operations {
             };
         };
     };
-    schedule_interview_entreprise_candidatures__cand_id__entretiens_post: {
+    schedule_organisme_candidatures__cand_id__entretiens_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2684,7 +4265,7 @@ export interface operations {
             };
         };
     };
-    my_interviews_entreprise_entretiens_get: {
+    interviews_organisme_entretiens_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2704,28 +4285,90 @@ export interface operations {
             };
         };
     };
-    update_interview_entreprise_entretiens__ent_id__patch: {
+    cancel_organisme_entretiens__ent_id__annuler_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 ent_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntretienOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_organisme_entretiens__ent_id__terminer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ent_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntretienOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_proposition_organisme_candidatures__cand_id__proposition_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cand_id: number;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EntretienUpdate"];
+                "application/json": components["schemas"]["PropositionIn"];
             };
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EntretienOut"];
+                    "application/json": components["schemas"]["PropositionOut"];
                 };
             };
             /** @description Validation Error */
@@ -2739,13 +4382,16 @@ export interface operations {
             };
         };
     };
-    cancel_interview_entreprise_entretiens__ent_id__annuler_post: {
+    search_profiles_organisme_profils_get: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                ent_id: number;
+            query?: {
+                q?: string | null;
+                competence?: string | null;
+                ville?: string | null;
+                niveau?: string | null;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -2756,7 +4402,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EntretienOut"];
+                    "application/json": components["schemas"]["ProfilEtudiantOut"][];
                 };
             };
             /** @description Validation Error */
@@ -2770,12 +4416,12 @@ export interface operations {
             };
         };
     };
-    finish_interview_entreprise_entretiens__ent_id__terminer_post: {
+    recommended_candidates_organisme_offres__offre_id__candidats_recommandes_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                ent_id: number;
+                offre_id: number;
             };
             cookie?: never;
         };
@@ -2787,7 +4433,125 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EntretienOut"];
+                    "application/json": components["schemas"]["CandidatRecommandeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recommended_explanation_organisme_offres__offre_id__candidats_recommandes__etudiant_id__explication_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offre_id: number;
+                etudiant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    org_indicators_organisme_indicateurs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndicateursOut"];
+                };
+            };
+        };
+    };
+    list_messages_candidatures__cand_id__messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_message_candidatures__cand_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
                 };
             };
             /** @description Validation Error */
@@ -2883,7 +4647,60 @@ export interface operations {
             };
         };
     };
-    list_companies_admin_entreprises_get: {
+    my_reports_signalements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalementOut"][];
+                };
+            };
+        };
+    };
+    report_signalements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignalementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_organismes_admin_organismes_get: {
         parameters: {
             query?: {
                 statut?: string | null;
@@ -2900,7 +4717,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EntrepriseOut"][];
+                    "application/json": components["schemas"]["OrganismeOut"][];
                 };
             };
             /** @description Validation Error */
@@ -2914,12 +4731,12 @@ export interface operations {
             };
         };
     };
-    validate_company_admin_entreprises__ent_id__valider_post: {
+    validate_admin_organismes__org_id__valider_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                ent_id: number;
+                org_id: number;
             };
             cookie?: never;
         };
@@ -2931,7 +4748,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EntrepriseOut"];
+                    "application/json": components["schemas"]["OrganismeOut"];
                 };
             };
             /** @description Validation Error */
@@ -2945,18 +4762,18 @@ export interface operations {
             };
         };
     };
-    reject_company_admin_entreprises__ent_id__rejeter_post: {
+    refuse_admin_organismes__org_id__refuser_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                ent_id: number;
+                org_id: number;
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": components["schemas"]["MotifIn"] | null;
+                "application/json": components["schemas"]["MotifIn"];
             };
         };
         responses: {
@@ -2966,7 +4783,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EntrepriseOut"];
+                    "application/json": components["schemas"]["OrganismeOut"];
                 };
             };
             /** @description Validation Error */
@@ -3011,7 +4828,7 @@ export interface operations {
             };
         };
     };
-    suspend_user_admin_utilisateurs__user_id__suspendre_post: {
+    suspend_admin_utilisateurs__user_id__suspendre_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3042,7 +4859,7 @@ export interface operations {
             };
         };
     };
-    reactivate_user_admin_utilisateurs__user_id__reactiver_post: {
+    reactivate_admin_utilisateurs__user_id__reactiver_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3073,7 +4890,73 @@ export interface operations {
             };
         };
     };
-    list_all_offers_admin_offres_get: {
+    list_reports_admin_signalements_get: {
+        parameters: {
+            query?: {
+                statut?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalementOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handle_report_admin_signalements__sig_id__traiter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sig_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TraitementSignalementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_offers_admin_offres_get: {
         parameters: {
             query?: {
                 statut?: string | null;
@@ -3104,73 +4987,7 @@ export interface operations {
             };
         };
     };
-    flag_offer_admin_offres__offre_id__signaler_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                offre_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["MotifIn"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OffreOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    unflag_offer_admin_offres__offre_id__retablir_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                offre_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OffreOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    statistics_admin_statistiques_get: {
+    list_refs_admin_referentiels_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3185,7 +5002,183 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StatistiquesOut"];
+                    "application/json": components["schemas"]["ReferentielsOut"];
+                };
+            };
+        };
+    };
+    add_ref_admin_referentiels__kind__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferentielIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferentielOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_ref_admin_referentiels__kind___ref_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                ref_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_ref_admin_referentiels__kind___ref_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                ref_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferentielIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferentielOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_policy_admin_politique_matching_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolitiqueOut"];
+                };
+            };
+        };
+    };
+    set_policy_admin_politique_matching_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolitiqueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolitiqueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    global_indicators_admin_indicateurs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndicateursOut"];
                 };
             };
         };

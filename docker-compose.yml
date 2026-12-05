@@ -1,22 +1,24 @@
-# STAGI: PostgreSQL + AI module (replay mode by default) + backend API.
-#   docker compose up --build        -> app on http://localhost:3000, API on http://localhost:8000/docs,
+﻿# STAGI: PostgreSQL + AI module (replay mode by default) + backend API + front end.
+#   docker compose up --build -d     -> app on http://localhost:3000, API on http://localhost:8000/docs,
 #                                       AI on http://localhost:8001/docs
-# The backend applies the migrations and seeds the demo data at start-up (seed skips if users exist).
-name: stagi
+# The backend applies the migrations and seeds the demo data at start-up (the seed skips if users exist).
+# Replay mode needs no key: leave MISTRAL_API_KEY and GROQ_API_KEY empty for the demo.
+name: pfe-connect
 
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: stagi
-      POSTGRES_PASSWORD: stagi
-      POSTGRES_DB: stagi
+      POSTGRES_USER: pfe
+      POSTGRES_PASSWORD: pfe
+      POSTGRES_DB: pfe_connect
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U stagi -d stagi"]
+      test: ["CMD-SHELL", "pg_isready -U pfe -d pfe_connect"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -25,6 +27,7 @@ services:
     build:
       context: ./ai_module
       dockerfile: ../docker/ai.Dockerfile
+    restart: unless-stopped
     environment:
       AI_DOTENV: "0"                       # keys only come from here, never from ai_module/.env
       AI_MODE: ${AI_MODE:-replay}          # replay = committed cache only, no network, no key
@@ -40,11 +43,14 @@ services:
 
   backend:
     build: ./backend
+    restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+psycopg://stagi:stagi@db:5432/stagi
+      DATABASE_URL: postgresql+psycopg://pfe:pfe@db:5432/pfe_connect
       AI_BASE_URL: http://ai:8001
-      AI_LANG: ${AI_LANG:-en}
+      AI_LANG: ${AI_LANG:-fr}
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production-use-32-bytes-or-more}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      DEMO_LIENS_EMAIL: ${DEMO_LIENS_EMAIL:-true}   # demo only: the API returns the verification links
       UPLOAD_DIR: /uploads
       SEED_DATA_DIR: /seed
     volumes:
@@ -52,6 +58,11 @@ services:
       - uploads:/uploads
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
     depends_on:
       db:
         condition: service_healthy
@@ -63,12 +74,15 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}          # the browser calls the API directly
-        VITE_DEMO_QUICK_LOGIN: ${VITE_DEMO_QUICK_LOGIN:-true}         # demo accounts panel; set false outside demos
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}                       # the browser calls the API
+        NEXT_PUBLIC_DEMO_QUICK_LOGIN: ${NEXT_PUBLIC_DEMO_QUICK_LOGIN:-true}        # demo accounts; false outside demos
+        FEATURE_AI_EXTRAS: ${FEATURE_AI_EXTRAS:-true}                              # ATS checklist, skill gaps, plan
+    restart: unless-stopped
     ports:
       - "3000:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   pgdata:

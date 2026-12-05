@@ -1,0 +1,37 @@
+﻿cu,titre,acteur,endpoints,ecrans,test_smoke,parcours_golden,statut
+CU01,Créer un compte et vérifier son email,Visiteur,POST /auth/inscription/etudiant; POST /auth/inscription/representant; POST /auth/verifier-email; GET /auth/me,/inscription; /verifier-email,passed,,Done
+CU02,S'authentifier et terminer sa session,Visiteur,POST /auth/login; POST /auth/token; POST /auth/deconnexion; GET /auth/me,/connexion; menu Se déconnecter,passed,passed,Done
+CU03,Réinitialiser son mot de passe,Visiteur,POST /auth/mot-de-passe/demande; POST /auth/mot-de-passe/reinitialiser; GET /auth/me,/mot-de-passe-oublie; /reinitialiser-mot-de-passe,passed,,Done
+CU04,Gérer son compte et sa confidentialité,Utilisateur,GET /compte/export; DELETE /compte,/compte,passed,,Done
+CU05,Consulter les offres et organismes publics,Visiteur,GET /offres; GET /offres/{offre_id}; GET /organismes; GET /organismes/{org_id}; GET /referentiels,/offres; /offres/:id; /organismes; /organismes/:id,passed,,Done
+CU06,Gérer son profil étudiant,Étudiant,GET /etudiant/profil; PATCH /etudiant/profil,/etudiant/profil,passed,,Done
+CU07,Gérer ses CV versionnés,Étudiant,GET /etudiant/cvs; POST /etudiant/cvs; GET /etudiant/cvs/{cv_id}; DELETE /etudiant/cvs/{cv_id}; POST /etudiant/cvs/{cv_id}/activer; GET /etudiant/cvs/{cv_id}/pdf; POST /etudiant/cvs/{cv_id}/analyser,/etudiant/cv,passed,passed,Done
+CU08,Définir sa recherche et ses disponibilités,Étudiant,GET /etudiant/preferences; PUT /etudiant/preferences,/etudiant/recherche,passed,,Done
+CU09,Rechercher et filtrer les offres,Étudiant,GET /offres; GET /referentiels,/etudiant/offres,passed,,Done
+CU10,Gérer ses offres favorites,Étudiant,GET /etudiant/favoris; POST /etudiant/favoris/{offre_id}; DELETE /etudiant/favoris/{offre_id},/etudiant/favoris; bouton favori des offres,passed,,Done
+CU11,Consulter les offres recommandées,Étudiant,GET /etudiant/recommandations,/etudiant/recommandations (prototype 1),passed,passed,Done
+CU12,Consulter l'explication d'un matching,Étudiant,GET /etudiant/offres/{offre_id},/etudiant/recommandations « Pourquoi ? »; /etudiant/offres/:id,passed,passed,Done
+CU13,Déposer une candidature,Étudiant,GET /etudiant/offres/{offre_id}; POST /etudiant/candidatures,/etudiant/offres/:id (prototype 2),passed,passed,Done
+CU14,Suivre ses candidatures et leur historique,Étudiant,GET /etudiant/candidatures; GET /etudiant/candidatures/{cand_id},/etudiant/candidatures; /etudiant/candidatures/:id,passed,,Done
+CU15,Retirer une candidature,Étudiant,POST /etudiant/candidatures/{cand_id}/retirer,/etudiant/candidatures/:id,passed,,Done
+CU16,Répondre à une proposition de PFE,Étudiant,GET /etudiant/propositions; POST /etudiant/propositions/{prop_id}/repondre,/etudiant/propositions,passed,,Done
+CU17,Créer et mettre à jour un organisme,Représentant,POST /auth/inscription/representant; GET /organisme/profil; PATCH /organisme/profil,/inscription?type=representant; /organisme/profil,passed,,Done
+CU18,Gérer les membres d'un organisme,Représentant,GET /organisme/membres; POST /organisme/membres; DELETE /organisme/membres/{membre_id},/organisme/membres,passed,,Done
+CU19,Rédiger et modifier une offre PFE,Représentant,POST /organisme/offres; GET /organisme/offres/{offre_id}; PATCH /organisme/offres/{offre_id}; DELETE /organisme/offres/{offre_id},/organisme/offres (formulaire),passed,,Done
+CU20,"Publier, suspendre ou clôturer une offre",Représentant,GET /organisme/offres; POST /organisme/offres/{offre_id}/publier; POST /organisme/offres/{offre_id}/suspendre; POST /organisme/offres/{offre_id}/cloturer,/organisme/offres,passed,passed,Done
+CU21,Rechercher des profils étudiants visibles,Représentant,GET /organisme/profils,/organisme/profils,passed,,Done
+CU22,Consulter les candidats recommandés,Représentant,GET /organisme/offres/{offre_id}/candidats-recommandes,/organisme/offres/:id/recommandes,passed,,Done
+CU23,Examiner et décider sur une candidature,Représentant,GET /organisme/offres/{offre_id}/candidatures; GET /organisme/candidatures/{cand_id}; GET /organisme/candidatures/{cand_id}/cv; POST /organisme/candidatures/{cand_id}/decision,/organisme/offres/:id/candidatures (prototype 3); /organisme/candidatures/:id,passed,passed,Done
+CU24,Planifier et gérer un entretien,"Représentant, Étudiant",GET /etudiant/entretiens; POST /etudiant/entretiens/{ent_id}/confirmer; POST /etudiant/entretiens/{ent_id}/annuler; POST /organisme/candidatures/{cand_id}/entretiens; GET /organisme/entretiens; POST /organisme/entretiens/{ent_id}/annuler; POST /organisme/entretiens/{ent_id}/terminer,/organisme/candidatures/:id; /organisme/entretiens; /etudiant/entretiens,passed,passed,Done
+CU25,Envoyer une proposition de PFE,Représentant,POST /organisme/candidatures/{cand_id}/proposition,/organisme/candidatures/:id,passed,,Done
+CU26,Échanger des messages sur une candidature,"Étudiant, Représentant",GET /candidatures/{cand_id}/messages; POST /candidatures/{cand_id}/messages,/etudiant/candidatures/:id; /organisme/candidatures/:id,passed,,Done
+CU27,Consulter ses notifications et préférences,Utilisateur,PATCH /compte/preferences; GET /notifications; POST /notifications/{notif_id}/lue; POST /notifications/tout-lu,/notifications; cloche; /compte,passed,passed,Done
+CU28,Signaler un contenu ou un compte,Utilisateur,GET /signalements; POST /signalements,bouton Signaler; /signalements,passed,,Done
+CU29,Vérifier les organismes,Administrateur,GET /admin/organismes; POST /admin/organismes/{org_id}/valider; POST /admin/organismes/{org_id}/refuser,/admin/organismes,passed,passed,Done
+CU30,Modérer les signalements et comptes,Administrateur,GET /admin/utilisateurs; POST /admin/utilisateurs/{user_id}/suspendre; POST /admin/utilisateurs/{user_id}/reactiver; GET /admin/signalements; POST /admin/signalements/{sig_id}/traiter; GET /admin/offres,/admin/signalements; /admin/utilisateurs,passed,,Done
+CU31,Gérer les référentiels et la politique de matching,Administrateur,GET /organisme/offres/{offre_id}/candidats-recommandes; GET /admin/referentiels; POST /admin/referentiels/{kind}; PATCH /admin/referentiels/{kind}/{ref_id}; DELETE /admin/referentiels/{kind}/{ref_id}; GET /admin/politique-matching; PUT /admin/politique-matching,/admin/referentiels; /admin/politique,passed,,Done
+CU32,Consulter les indicateurs de suivi,"Administrateur, Représentant",GET /organisme/indicateurs; GET /admin/indicateurs,/admin/indicateurs; /organisme/indicateurs,passed,passed,Done
+CU33,Contrôler la recevabilité,(inclus dans CU13),GET /etudiant/offres/{offre_id}; POST /etudiant/candidatures,/etudiant/offres/:id (contrôles avant Postuler),passed,passed,Done
+CU34,Calculer ou actualiser les recommandations,"(inclus dans CU11, CU22)",GET /etudiant/recommandations; POST /organisme/offres/{offre_id}/publier; GET /organisme/offres/{offre_id}/candidats-recommandes,calcul à la publication (CU20) et à la lecture,passed,passed,Done
+CU35,Notifier un événement métier,(inclus),POST /etudiant/candidatures,/notifications; email console,passed,passed,Done
+CU36,Consulter l'explication d'un candidat recommandé,Représentant,GET /organisme/offres/{offre_id}/candidats-recommandes/{etudiant_id}/explication,/organisme/offres/:id/recommandes « Pourquoi ? »,passed,,Done

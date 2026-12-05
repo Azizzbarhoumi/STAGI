@@ -40,7 +40,7 @@ export function Breakdown({match}: {match: MatchData}) {
   const comp = pct(match.c_comp);
   if (sem == null && comp == null) return null;
   return (
-    <Grid columns={2} gap={6}>
+    <Grid columns={{minWidth: 200, max: 2}} gap={6}>
       {sem != null && <BreakdownBar label={t.score.meaning} value={sem} />}
       {comp != null && <BreakdownBar label={t.score.skills} value={comp} />}
     </Grid>
@@ -56,7 +56,7 @@ export function SkillLists({match}: {match: MatchData}) {
     <HStack gap={2} wrap="wrap" vAlign="center">
       {matched.length > 0 && (
         <Text size="sm" weight="semibold">
-          {t.skills.matchedTitle}
+          {t.score.matched}
         </Text>
       )}
       {matched.map(s => (
@@ -64,7 +64,7 @@ export function SkillLists({match}: {match: MatchData}) {
       ))}
       {missing.length > 0 && (
         <Text size="sm" weight="semibold">
-          {t.skills.missingTitle}
+          {t.score.missing}
         </Text>
       )}
       {missing.map(s => (
@@ -74,8 +74,8 @@ export function SkillLists({match}: {match: MatchData}) {
   );
 }
 
-/** The AI advice in a light gray box. Clamped to `lines` with "Show more"; 0 shows it all (detail pages). */
-export function Advice({text, lines = 2}: {text: string | null | undefined; lines?: number}) {
+/** The AI explanation in a light gray box, clamped to 3 lines with "Voir plus"; 0 shows it all. */
+export function Advice({text, lines = 3}: {text: string | null | undefined; lines?: number}) {
   if (!text) return null;
   return (
     <Card variant="muted">

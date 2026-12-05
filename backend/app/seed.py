@@ -5,7 +5,7 @@ descriptions, durations, cities and required skills in the same order (the AI re
 answers inputs it has recorded), and 3 student accounts matching the 3 CV PDFs of
 ``ai_module/data/cvs/``.
 extended-v1: the 12 offers of ``data/sets/extended-v1/offers.json`` (ids 101-112) owned by six
-fictional companies, and one student account per candidate of ``candidates.yaml``.
+fictional organisations, and one student account per candidate of ``candidates.yaml``.
 The PDFs are uploaded during the demo, they are not stored by the seed.
 
 Run: ``python -m app.seed`` (does nothing if users exist), ``python -m app.seed --reset``,
@@ -24,70 +24,104 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import Base, SessionLocal, engine
+from app.etats import StatutCompte, StatutOrganisme
 from app.models import (
-    Competence, Entreprise, Etudiant, OffreCompetence, OffreStage, Utilisateur,
+    Administrateur, Competence, CritereMatching, Domaine, Etudiant, OffreCompetence, OffreStage, Organisme,
+    PreferenceEtudiant, RepresentantOrganisme, Utilisateur, Ville,
 )
+from app.regles import POIDS_MODULE_IA
 from app.security import hash_password
 
 ADMIN = {"email": "admin@stagi.example.com", "password": "Admin123!"}
+ORG_PASSWORD = "Organisme123!"
 
-# (company, offers it owns). Atlas AI Labs is pending: the admin validates it during the demo,
-# then it publishes offer 1, "Commercial AI agent (RAG)", which is seeded as a draft.
-COMPANIES = [
-    {"email": "rh@atlas-ai.example.com", "password": "Entreprise123!", "nom": "Atlas AI Labs",
-     "secteur": "Artificial intelligence", "ville": "Tunis", "statut": "en_attente",
-     "description": "Start-up building conversational assistants for retail and customer support.",
-     "site_web": "https://atlas-ai.example.com", "offres": {1: "brouillon", 6: "publiee"}},
-    {"email": "rh@carthage-data.example.com", "password": "Entreprise123!", "nom": "Carthage Data",
-     "secteur": "Data and analytics", "ville": "Tunis", "statut": "validee",
-     "description": "Data engineering and business intelligence for industry and retail.",
-     "site_web": "https://carthage-data.example.com", "offres": {3: "publiee", 7: "publiee", 8: "publiee"}},
-    {"email": "rh@medina-tech.example.com", "password": "Entreprise123!", "nom": "Medina Tech",
-     "secteur": "Software and embedded systems", "ville": "Sfax", "statut": "validee",
-     "description": "Software, computer vision and connected devices.",
-     "site_web": "https://medina-tech.example.com", "offres": {2: "publiee", 4: "publiee", 5: "publiee"}},
+DOMAINES = ["Intelligence artificielle", "Données et BI", "Développement web", "Systèmes embarqués et IoT",
+            "Vision par ordinateur", "Sécurité et cloud"]
+VILLES = ["Tunis", "Ariana", "Ben Arous", "Bizerte", "Nabeul", "Sousse", "Monastir", "Sfax", "Gabès"]
+# offer id -> (domaine, monthly pay in TND); the AI module's offer files have neither
+OFFRES_EXTRA = {
+    1: ("Intelligence artificielle", 900), 2: ("Vision par ordinateur", 700), 3: ("Données et BI", 800),
+    4: ("Développement web", 600), 5: ("Systèmes embarqués et IoT", 600), 6: ("Intelligence artificielle", 800),
+    7: ("Intelligence artificielle", 700), 8: ("Données et BI", 700),
+    101: ("Intelligence artificielle", 900), 102: ("Intelligence artificielle", 900), 103: ("Vision par ordinateur", 700),
+    104: ("Vision par ordinateur", 800), 105: ("Données et BI", 800), 106: ("Données et BI", 700),
+    107: ("Développement web", 600), 108: ("Développement web", 600), 109: ("Systèmes embarqués et IoT", 500),
+    110: ("Données et BI", 700), 111: ("Sécurité et cloud", 800), 112: ("Sécurité et cloud", 900),
+}
+
+# (organisme, its representative, offers it owns). Atlas AI Labs waits for verification: the administrator
+# verifies it during the demo (CU29), then its representative publishes offer 1 (seeded as a draft, CU20).
+ORGANISMES = [
+    {"raison_sociale": "Atlas AI Labs", "secteur": "Intelligence artificielle", "adresse": "Les Berges du Lac, Tunis",
+     "statut": "EN_ATTENTE_VERIFICATION", "site_web": "https://atlas-ai.example.com", "justificatif": "RNE 1789456A",
+     "description": "Start-up qui conçoit des assistants conversationnels pour le commerce et le service client.",
+     "representant": {"email": "rh@atlas-ai.example.com", "prenom": "Leila", "nom": "Haddad",
+                      "fonction": "Responsable recrutement"},
+     "offres": {1: "BROUILLON", 6: "PUBLIEE"}},
+    {"raison_sociale": "Carthage Data", "secteur": "Données et analytique", "adresse": "Centre Urbain Nord, Tunis",
+     "statut": "VERIFIE", "site_web": "https://carthage-data.example.com", "justificatif": "RNE 1654321B",
+     "description": "Ingénierie des données et informatique décisionnelle pour l'industrie et la distribution.",
+     "representant": {"email": "rh@carthage-data.example.com", "prenom": "Mehdi", "nom": "Gharbi",
+                      "fonction": "Directeur technique"},
+     "offres": {3: "PUBLIEE", 7: "PUBLIEE", 8: "PUBLIEE"}},
+    {"raison_sociale": "Medina Tech", "secteur": "Logiciel et systèmes embarqués", "adresse": "Route de Tunis, Sfax",
+     "statut": "VERIFIE", "site_web": "https://medina-tech.example.com", "justificatif": "RNE 1598765C",
+     "description": "Logiciel, vision par ordinateur et objets connectés.",
+     "representant": {"email": "rh@medina-tech.example.com", "prenom": "Amira", "nom": "Ben Ali",
+                      "fonction": "Chargée des stages"},
+     "offres": {2: "PUBLIEE", 4: "PUBLIEE", 5: "PUBLIEE"}},
 ]
 
 STUDENTS = [
     {"email": "sami.bensalah@example.com", "password": "Etudiant123!", "prenom": "Sami", "nom": "Ben Salah",
-     "universite": "ENSIT", "niveau_etude": "bac+5", "ville": "Tunis", "cv": "sami_ben_salah.pdf"},
+     "etablissement": "ENSIT", "filiere": "Génie informatique", "niveau": "Bac+5", "ville": "Tunis",
+     "cv": "sami_ben_salah.pdf",
+     "preference": {"mode_stage": "PRESENTIEL", "duree_souhaitee": 6, "date_debut_dispo": date(2027, 2, 1),
+                    "date_fin_dispo": date(2027, 7, 31), "domaine": "Intelligence artificielle", "ville": "Tunis"}},
     {"email": "yasmine.trabelsi@example.com", "password": "Etudiant123!", "prenom": "Yasmine", "nom": "Trabelsi",
-     "universite": "ENIS", "niveau_etude": "bac+5", "ville": "Sfax", "cv": "yasmine_trabelsi.pdf"},
+     "etablissement": "ENIS", "filiere": "Génie électrique", "niveau": "Bac+5", "ville": "Sfax",
+     "cv": "yasmine_trabelsi.pdf"},
     {"email": "karim.mansour@example.com", "password": "Etudiant123!", "prenom": "Karim", "nom": "Mansour",
-     "universite": "ISET Rades", "niveau_etude": "bac+3", "ville": "Tunis", "cv": "karim_mansour.pdf"},
+     "etablissement": "ISET Radès", "filiere": "Technologies de l'informatique", "niveau": "Bac+3", "ville": "Tunis",
+     "cv": "karim_mansour.pdf"},
 ]
 
 DATE_LIMITE = date(2027, 3, 31)
 DEFAULT_DATASET = "demo-v1"
 
-# extended-v1: six fictional companies own the 12 offers. Lexia Legal AI is pending, like Atlas
-# AI Labs in demo-v1: the admin validates it, then it publishes offer 101 (seeded as a draft),
-# the offer of the `demo:` block of candidates.yaml.
-EXTENDED_COMPANIES = [
-    {"email": "rh@lexia-legal.example.com", "password": "Entreprise123!", "nom": "Lexia Legal AI",
-     "secteur": "Legal technology", "ville": "Tunis", "statut": "en_attente",
-     "description": "Generative AI assistants for law firms and compliance teams.",
-     "site_web": "https://lexia-legal.example.com", "offres": {101: "brouillon", 102: "publiee"}},
-    {"email": "rh@vision-industrie.example.com", "password": "Entreprise123!", "nom": "Vision Industrie",
-     "secteur": "Computer vision", "ville": "Sousse", "statut": "validee",
-     "description": "Visual inspection for factories and imaging tools for clinics.",
-     "site_web": "https://vision-industrie.example.com", "offres": {103: "publiee", 104: "publiee"}},
-    {"email": "rh@nord-data.example.com", "password": "Entreprise123!", "nom": "Nord Data",
-     "secteur": "Data and analytics", "ville": "Tunis", "statut": "validee",
-     "description": "Data platforms, warehouses and reporting for retail, payments and telecom.",
-     "site_web": "https://nord-data.example.com", "offres": {105: "publiee", 106: "publiee", 110: "publiee"}},
-    {"email": "rh@webcraft.example.com", "password": "Entreprise123!", "nom": "WebCraft Studio",
-     "secteur": "Web development", "ville": "Tunis", "statut": "validee",
-     "description": "E-commerce sites and business web applications.",
-     "site_web": "https://webcraft.example.com", "offres": {107: "publiee", 108: "publiee"}},
-    {"email": "rh@agrisense.example.com", "password": "Entreprise123!", "nom": "AgriSense",
-     "secteur": "Embedded systems and IoT", "ville": "Sfax", "statut": "validee",
-     "description": "Connected sensors for irrigation and farm monitoring.",
-     "site_web": "https://agrisense.example.com", "offres": {109: "publiee"}},
-    {"email": "rh@secureops.example.com", "password": "Entreprise123!", "nom": "SecureOps Cloud",
-     "secteur": "Security and cloud", "ville": "Tunis", "statut": "validee",
-     "description": "DevSecOps, cloud platforms and machine learning operations.",
-     "site_web": "https://secureops.example.com", "offres": {111: "publiee", 112: "publiee"}},
+# extended-v1: six fictional organisations own the 12 offers. Lexia Legal AI waits for verification, like Atlas
+# AI Labs in demo-v1: the administrator verifies it, then it publishes offer 101 (seeded as a draft).
+EXTENDED_ORGANISMES = [
+    {"raison_sociale": "Lexia Legal AI", "secteur": "Legaltech", "adresse": "Tunis", "statut": "EN_ATTENTE_VERIFICATION",
+     "site_web": "https://lexia-legal.example.com", "justificatif": "RNE 1700001D",
+     "description": "Assistants d'IA générative pour les cabinets d'avocats et les équipes conformité.",
+     "representant": {"email": "rh@lexia-legal.example.com", "prenom": "Nour", "nom": "Jaziri", "fonction": "RH"},
+     "offres": {101: "BROUILLON", 102: "PUBLIEE"}},
+    {"raison_sociale": "Vision Industrie", "secteur": "Vision par ordinateur", "adresse": "Sousse", "statut": "VERIFIE",
+     "site_web": "https://vision-industrie.example.com", "justificatif": "RNE 1700002E",
+     "description": "Inspection visuelle pour l'industrie et outils d'imagerie pour les cliniques.",
+     "representant": {"email": "rh@vision-industrie.example.com", "prenom": "Hatem", "nom": "Sassi", "fonction": "RH"},
+     "offres": {103: "PUBLIEE", 104: "PUBLIEE"}},
+    {"raison_sociale": "Nord Data", "secteur": "Données et analytique", "adresse": "Tunis", "statut": "VERIFIE",
+     "site_web": "https://nord-data.example.com", "justificatif": "RNE 1700003F",
+     "description": "Plateformes de données, entrepôts et reporting pour la distribution, le paiement et les télécoms.",
+     "representant": {"email": "rh@nord-data.example.com", "prenom": "Ines", "nom": "Khelifi", "fonction": "RH"},
+     "offres": {105: "PUBLIEE", 106: "PUBLIEE", 110: "PUBLIEE"}},
+    {"raison_sociale": "WebCraft Studio", "secteur": "Développement web", "adresse": "Tunis", "statut": "VERIFIE",
+     "site_web": "https://webcraft.example.com", "justificatif": "RNE 1700004G",
+     "description": "Sites de commerce en ligne et applications web métier.",
+     "representant": {"email": "rh@webcraft.example.com", "prenom": "Youssef", "nom": "Mabrouk", "fonction": "RH"},
+     "offres": {107: "PUBLIEE", 108: "PUBLIEE"}},
+    {"raison_sociale": "AgriSense", "secteur": "Systèmes embarqués et IoT", "adresse": "Sfax", "statut": "VERIFIE",
+     "site_web": "https://agrisense.example.com", "justificatif": "RNE 1700005H",
+     "description": "Capteurs connectés pour l'irrigation et le suivi des exploitations.",
+     "representant": {"email": "rh@agrisense.example.com", "prenom": "Salma", "nom": "Trabelsi", "fonction": "RH"},
+     "offres": {109: "PUBLIEE"}},
+    {"raison_sociale": "SecureOps Cloud", "secteur": "Sécurité et cloud", "adresse": "Tunis", "statut": "VERIFIE",
+     "site_web": "https://secureops.example.com", "justificatif": "RNE 1700006I",
+     "description": "DevSecOps, plateformes cloud et mise en production de modèles d'apprentissage automatique.",
+     "representant": {"email": "rh@secureops.example.com", "prenom": "Karim", "nom": "Zouari", "fonction": "RH"},
+     "offres": {111: "PUBLIEE", 112: "PUBLIEE"}},
 ]
 EXTENDED_STUDENT_PASSWORD = "Etudiant123!"
 
@@ -122,13 +156,13 @@ def demo_cv_path(filename: str, dataset: str = DEFAULT_DATASET) -> Path:
 
 def _level(degree: str) -> str:
     d = degree.lower()
-    return "bac+5" if any(w in d for w in ("engineer", "ingénieur", "master")) else "bac+3"
+    return "Bac+5" if any(w in d for w in ("engineer", "ingénieur", "master")) else "Bac+3"
 
 
 def profile(dataset: str = DEFAULT_DATASET, data_dir: Path | None = None) -> tuple[list[dict], list[dict]]:
-    """(companies, students) seeded for a dataset."""
+    """(organisations, students) seeded for a dataset."""
     if dataset == DEFAULT_DATASET:
-        return COMPANIES, STUDENTS
+        return ORGANISMES, STUDENTS
     if dataset != "extended-v1":
         raise ValueError(f"no seed profile for dataset {dataset!r}")
     path = dataset_paths(dataset, data_dir)["candidates"]
@@ -137,18 +171,27 @@ def profile(dataset: str = DEFAULT_DATASET, data_dir: Path | None = None) -> tup
         first, _, last = c["name"].partition(" ")
         edu = c["education"][0]
         students.append({"email": c["contact"]["email"], "password": EXTENDED_STUDENT_PASSWORD, "prenom": first,
-                         "nom": last, "universite": edu["institution"], "niveau_etude": _level(edu.get("degree", "")),
-                         "ville": c["contact"]["city"], "cv": c["file"]})
-    return EXTENDED_COMPANIES, students
+                         "nom": last, "etablissement": edu["institution"], "niveau": _level(edu.get("degree", "")),
+                         "filiere": edu.get("degree"), "ville": c["contact"]["city"], "cv": c["file"]})
+    return EXTENDED_ORGANISMES, students
+
+
+def _get_or_create(db: Session, model, attr: str, value: str):
+    row = db.scalar(select(model).where(getattr(model, attr) == value))
+    if row is None:
+        row = model(**{attr: value})
+        db.add(row)
+        db.flush()
+    return row
 
 
 def get_or_create_competence(db: Session, libelle: str) -> Competence:
-    comp = db.scalar(select(Competence).where(Competence.libelle == libelle))
-    if comp is None:
-        comp = Competence(libelle=libelle)
-        db.add(comp)
-        db.flush()
-    return comp
+    return _get_or_create(db, Competence, "libelle", libelle)
+
+
+def _user(email: str, password: str, role: str) -> Utilisateur:
+    return Utilisateur(email=email, mot_de_passe_hash=hash_password(password), role=role, statut=StatutCompte.ACTIF,
+                       date_consentement=datetime.now(timezone.utc))
 
 
 def seed(db: Session, dataset: str = DEFAULT_DATASET) -> bool:
@@ -157,38 +200,63 @@ def seed(db: Session, dataset: str = DEFAULT_DATASET) -> bool:
         return False
     data_dir = get_settings().seed_data_dir
     offers = {o["id"]: o for o in load_offers(data_dir, dataset)}
-    companies, students = profile(dataset, data_dir)
+    organismes, students = profile(dataset, data_dir)
 
-    # skills catalogue: the AI module's 60 skills (for the future offer form)
+    # referentials (CU31): the AI module's 60 skills, domains, cities; global matching policy
     skills_file = data_dir / "skills.json"
     if skills_file.exists():
-        for s in json.loads(skills_file.read_text(encoding="utf-8")):
-            get_or_create_competence(db, s["label"])
+        for sk in json.loads(skills_file.read_text(encoding="utf-8")):
+            get_or_create_competence(db, sk["label"])
+    for d in DOMAINES:
+        _get_or_create(db, Domaine, "libelle", d)
+    for v in VILLES:
+        _get_or_create(db, Ville, "nom", v)
+    for critere, poids in POIDS_MODULE_IA.items():
+        db.add(CritereMatching(critere=critere, poids=poids, niveau_requis=0.0))
 
-    db.add(Utilisateur(email=ADMIN["email"], mot_de_passe_hash=hash_password(ADMIN["password"]), role="admin"))
+    admin = _user(ADMIN["email"], ADMIN["password"], "administrateur")
+    admin.administrateur = Administrateur(niveau_acces=1)
+    db.add(admin)
+    db.flush()
 
     now = datetime.now(timezone.utc)
-    for c in companies:
-        user = Utilisateur(email=c["email"], mot_de_passe_hash=hash_password(c["password"]), role="entreprise")
-        ent = Entreprise(utilisateur=user, nom=c["nom"], secteur=c["secteur"], ville=c["ville"],
-                         description=c["description"], site_web=c["site_web"], statut=c["statut"],
-                         date_validation=now if c["statut"] == "validee" else None)
-        db.add(ent)
+    for o_def in organismes:
+        org = Organisme(raison_sociale=o_def["raison_sociale"], secteur=o_def["secteur"], adresse=o_def["adresse"],
+                        description=o_def["description"], site_web=o_def["site_web"], justificatif=o_def["justificatif"],
+                        statut=o_def["statut"])
+        if o_def["statut"] == StatutOrganisme.VERIFIE:
+            org.date_verification, org.verifie_par = now, admin.administrateur
+        r = o_def["representant"]
+        user = _user(r["email"], ORG_PASSWORD, "representant")
+        user.representant = RepresentantOrganisme(organisme=org, prenom=r["prenom"], nom=r["nom"], fonction=r["fonction"])
+        db.add(user)
         db.flush()
-        for offer_id, statut in c["offres"].items():
+        for offer_id, statut in o_def["offres"].items():
             o = offers[offer_id]
-            offre = OffreStage(id=o["id"], entreprise_id=ent.id, titre=o["title"], description=o["description"],
-                               duree=o["duration_months"], ville=o["city"], statut=statut,
-                               date_limite=DATE_LIMITE, date_publication=now if statut == "publiee" else None)
+            domaine, paie = OFFRES_EXTRA.get(offer_id, (None, None))
+            offre = OffreStage(id=o["id"], organisme=org, titre=o["title"], description=o["description"],
+                               duree=o["duration_months"], ville=_get_or_create(db, Ville, "nom", o["city"]),
+                               domaine=_get_or_create(db, Domaine, "libelle", domaine) if domaine else None,
+                               remuneration=paie, statut=statut, date_limite=DATE_LIMITE,
+                               date_publication=now if statut == "PUBLIEE" else None)
             db.add(offre)
             db.flush()
             for i, label in enumerate(o["required_skills"]):
                 db.add(OffreCompetence(offre_id=offre.id, competence_id=get_or_create_competence(db, label).id, ordre=i))
 
-    for s in students:
-        user = Utilisateur(email=s["email"], mot_de_passe_hash=hash_password(s["password"]), role="etudiant")
-        db.add(Etudiant(utilisateur=user, prenom=s["prenom"], nom=s["nom"], universite=s["universite"],
-                        niveau_etude=s["niveau_etude"], ville=s["ville"]))
+    for st in students:
+        user = _user(st["email"], st["password"], "etudiant")
+        et = Etudiant(prenom=st["prenom"], nom=st["nom"], etablissement=st.get("etablissement"),
+                      filiere=st.get("filiere"), niveau=st.get("niveau"), ville=st.get("ville"))
+        user.etudiant = et
+        pref = st.get("preference")
+        if pref:
+            et.preference = PreferenceEtudiant(
+                mode_stage=pref["mode_stage"], duree_souhaitee=pref["duree_souhaitee"],
+                date_debut_dispo=pref["date_debut_dispo"], date_fin_dispo=pref["date_fin_dispo"],
+                domaine=_get_or_create(db, Domaine, "libelle", pref["domaine"]),
+                ville=_get_or_create(db, Ville, "nom", pref["ville"]))
+        db.add(user)
     db.flush()
 
     # offers were inserted with explicit ids: move the PostgreSQL sequence past them

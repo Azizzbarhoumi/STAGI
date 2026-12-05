@@ -1,270 +1,360 @@
-"""Student space: profile, CV + ATS analysis, recommendations, skill gaps, applications, interviews."""
+"""Student space: CU06 profil, CU07 CV versionnés, CU08 recherche et disponibilités, CU10 favoris,
+CU11/CU12 recommandations et « Pourquoi ? », CU13 à CU15 candidatures, CU16 propositions, CU24 entretiens."""
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import ai_service
+from app import ai_service, services
 from app.config import get_settings
 from app.db import get_db
 from app.deps import current_etudiant
-from app.models import CV, Candidature, Entretien, Etudiant
-from app.notify import notify
-from app.queries import get_visible_offer, latest_cv, visible_offers
-from app.schemas import (
-    CandidatureEtudiantOut, CandidatureIn, CandidatureUpdate, CVOut, EntretienOut, EtudiantOut, EtudiantUpdate, LacunesOut,
-    OffreEtudiantOut, RecommandationOut, RecommandationsOut,
+from app.etats import StatutCandidature, TransitionInterdite
+from app.models import (
+    CV, Candidature, Domaine, Entretien, Etudiant, Favori, PreferenceEtudiant, PropositionPFE, Ville,
 )
-from app.views import candidature_etudiant_out, cv_out, entretien_out, ia_statut, offre_out
+from app.queries import get_visible_offer, visible_offers
+from app.regles import politique, recevabilite
+from app.schemas import (
+    CandidatureEtudiantOut, CandidatureIn, CVOut, EntretienOut, EtudiantOut, EtudiantUpdate, FavoriOut, LacunesOut,
+    Ok, OffreEtudiantOut, PreferenceIn, PreferenceOut, PropositionOut, RecommandationOut, RecommandationsOut,
+    ReponsePropositionIn,
+)
+from app.views import (
+    candidature_etudiant_out, cv_out, entretien_out, ia_statut, offre_out, preference_out, proposition_out,
+)
 
-router = APIRouter(prefix="/etudiant", tags=["etudiant"])
+router = APIRouter(prefix="/etudiant", tags=["étudiant"])
 
 
-# --- profile -----------------------------------------------------------------
-@router.get("/profil", response_model=EtudiantOut)
+def _conflit(e: Exception) -> HTTPException:
+    return HTTPException(status.HTTP_409_CONFLICT, str(e))
+
+
+# --- CU06 profil -----------------------------------------------------------------------------------------
+@router.get("/profil", response_model=EtudiantOut, summary="CU06 Mon profil")
 def get_profil(et: Etudiant = Depends(current_etudiant)):
     return et
 
 
-@router.patch("/profil", response_model=EtudiantOut)
+@router.patch("/profil", response_model=EtudiantOut, summary="CU06 Modifier mon profil (gererProfil)")
 def update_profil(body: EtudiantUpdate, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
-    for k, v in body.model_dump(exclude_unset=True).items():
-        setattr(et, k, v)
+    et.gererProfil(**body.model_dump(exclude_unset=True))
     db.commit()
     return et
 
 
-# --- CV ------------------------------------------------------------------------
+# --- CU08 recherche et disponibilités --------------------------------------------------------------------
+@router.get("/preferences", response_model=PreferenceOut, summary="CU08 Ma recherche et mes disponibilités")
+def get_preferences(et: Etudiant = Depends(current_etudiant)):
+    return preference_out(et.preference) or PreferenceOut()
+
+
+@router.put("/preferences", response_model=PreferenceOut, summary="CU08 Définir ma recherche et mes disponibilités")
+def set_preferences(body: PreferenceIn, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    p = et.preference or PreferenceEtudiant()
+    et.preference = p
+    data = body.model_dump()
+    dom, ville = data.pop("domaine"), data.pop("ville")
+    data["domaine"] = db.scalar(select(Domaine).where(Domaine.libelle == dom)) if dom else None
+    data["ville"] = db.scalar(select(Ville).where(Ville.nom == ville)) if ville else None
+    p.definir(**data)
+    db.commit()
+    return preference_out(p)
+
+
+# --- CU07 CV versionnés ---------------------------------------------------------------------------------------
 def _own_cv(db: Session, et: Etudiant, cv_id: int) -> CV:
     cv = db.get(CV, cv_id)
     if cv is None or cv.etudiant_id != et.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "CV not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "CV introuvable")
     return cv
 
 
-@router.post("/cv", response_model=CVOut, status_code=201,
-             summary="Upload a PDF CV: stored, then analysed by the AI module (ATS report + improvement plan)")
+def _nb_candidatures(db: Session, cv_id: int) -> int:
+    return db.scalar(select(func.count()).select_from(Candidature).where(Candidature.cv_id == cv_id)) or 0
+
+
+@router.post("/cvs", response_model=CVOut, status_code=201,
+             summary="CU07 Importer un CV PDF (nouvelle version, devient le CV actif ; texte lu par le module IA)")
 async def upload_cv(file: UploadFile = File(...), et: Etudiant = Depends(current_etudiant),
                     db: Session = Depends(get_db)):
     s = get_settings()
     pdf = await file.read()
-    if not pdf.startswith(b"%PDF"):
-        raise HTTPException(422, "The file is not a PDF")
-    if len(pdf) > s.max_upload_mb * 1024 * 1024:
-        raise HTTPException(422, f"PDF larger than {s.max_upload_mb} MB")
+    if not CV.verifierFormat(pdf, s.max_upload_mb):
+        raise HTTPException(422, f"Le fichier doit être un PDF de {s.max_upload_mb} Mo au plus")
     rel = f"cv/{et.id}/{uuid.uuid4().hex}.pdf"
     path = s.upload_dir / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(pdf)
-    cv = CV(etudiant_id=et.id, fichier_pdf=rel, nom_fichier=file.filename or "cv.pdf")
-    db.add(cv)
+    cv = et.importerCV(rel, file.filename or "cv.pdf")
     db.flush()
     try:
         ai_service.analyse_cv(db, cv, pdf)
     except ai_service.AIInvalidFile as e:
         db.rollback()
         path.unlink(missing_ok=True)
-        raise HTTPException(422, f"The PDF cannot be read: {e.detail}")
+        raise HTTPException(422, f"Le PDF est illisible : {e.detail}")
     db.commit()
     db.refresh(cv)
     return cv_out(cv)
 
 
-@router.get("/cv", response_model=CVOut, summary="Latest CV with its stored ATS analysis and plan")
-def get_cv(et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
-    cv = latest_cv(db, et)
-    if cv is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No CV uploaded yet")
-    return cv_out(cv)
-
-
-@router.get("/cvs", response_model=list[CVOut], summary="Every CV uploaded, newest first")
+@router.get("/cvs", response_model=list[CVOut], summary="CU07 Mes CV, version la plus récente d'abord")
 def list_cvs(et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
-    cvs = db.scalars(select(CV).where(CV.etudiant_id == et.id).order_by(CV.date_import.desc(), CV.id.desc()))
-    return [cv_out(cv) for cv in cvs]
+    return [cv_out(cv, _nb_candidatures(db, cv.id)) for cv in et.cvs]
 
 
-@router.get("/cv/{cv_id}/pdf", response_class=FileResponse)
+@router.get("/cvs/{cv_id}", response_model=CVOut, summary="CU07 Un CV et son analyse")
+def get_cv(cv_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    cv = _own_cv(db, et, cv_id)
+    return cv_out(cv, _nb_candidatures(db, cv.id))
+
+
+@router.post("/cvs/{cv_id}/activer", response_model=CVOut, summary="CU07 Choisir le CV actif (utilisé par les recommandations)")
+def activate_cv(cv_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    cv = _own_cv(db, et, cv_id)
+    for other in et.cvs:
+        other.est_actif = other.id == cv.id
+    db.commit()
+    return cv_out(cv, _nb_candidatures(db, cv.id))
+
+
+@router.delete("/cvs/{cv_id}", response_model=Ok, summary="CU07 Supprimer un CV (pas s'il sert à une candidature)")
+def delete_cv(cv_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    cv = _own_cv(db, et, cv_id)
+    if _nb_candidatures(db, cv.id):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ce CV accompagne une candidature : il est conservé")
+    etait_actif = cv.est_actif
+    rel = cv.fichier_pdf
+    et.cvs.remove(cv)
+    db.flush()
+    if etait_actif and et.cvs:
+        et.cvs[0].est_actif = True  # the latest remaining version
+    db.commit()
+    (get_settings().upload_dir / rel).unlink(missing_ok=True)
+    return Ok(message="CV supprimé")
+
+
+@router.get("/cvs/{cv_id}/pdf", response_class=FileResponse, summary="CU07 Le fichier PDF")
 def get_cv_pdf(cv_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
     cv = _own_cv(db, et, cv_id)
     return FileResponse(get_settings().upload_dir / cv.fichier_pdf, media_type="application/pdf", filename=cv.nom_fichier)
 
 
-@router.post("/cv/{cv_id}/analyser", response_model=CVOut,
-             summary="Run the AI analysis again (only useful when it was unavailable at upload time)")
+@router.post("/cvs/{cv_id}/analyser", response_model=CVOut,
+             summary="CU07 Relancer la lecture du CV (utile si le module IA était indisponible à l'import)")
 def reanalyse_cv(cv_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
     cv = _own_cv(db, et, cv_id)
-    if cv.analyse is not None and cv.analyse.statut_ia == "ok":
-        return cv_out(cv)
-    pdf = (get_settings().upload_dir / cv.fichier_pdf).read_bytes()
-    try:
-        ai_service.analyse_cv(db, cv, pdf)
-    except ai_service.AIInvalidFile as e:
-        raise HTTPException(422, f"The PDF cannot be read: {e.detail}")
-    db.commit()
-    db.refresh(cv)
-    return cv_out(cv)
+    if cv.analyse is None or cv.analyse.statut_ia != "OK":
+        pdf = (get_settings().upload_dir / cv.fichier_pdf).read_bytes()
+        try:
+            ai_service.analyse_cv(db, cv, pdf)
+        except ai_service.AIInvalidFile as e:
+            raise HTTPException(422, f"Le PDF est illisible : {e.detail}")
+        db.commit()
+        db.refresh(cv)
+    return cv_out(cv, _nb_candidatures(db, cv.id))
 
 
-# --- recommendations and skill gaps ---------------------------------------------
-def _applied_offer_ids(db: Session, et: Etudiant) -> set[int]:
-    return set(db.scalars(select(Candidature.offre_id).where(Candidature.etudiant_id == et.id)))
+# --- CU11 / CU12 recommandations ------------------------------------------------------------------------------
+def _applied(db: Session, et: Etudiant) -> dict[int, int]:
+    return dict(db.execute(select(Candidature.offre_id, Candidature.id).where(Candidature.etudiant_id == et.id)).all())
+
+
+def _favoris(db: Session, et: Etudiant) -> set[int]:
+    return set(db.scalars(select(Favori.offre_id).where(Favori.etudiant_id == et.id)))
 
 
 @router.get("/recommandations", response_model=RecommandationsOut,
-            summary="Published offers sorted by match score with the latest CV (stored per CV and offer set)")
+            summary="CU11 Offres recommandées (CU34 : calculées ou relues), meilleur score d'abord")
 def get_recommandations(et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
-    cv = latest_cv(db, et)
-    applied = _applied_offer_ids(db, et)
+    cv = et.cv_actif
+    applied, fav = _applied(db, et), _favoris(db, et)
     offers = {o.id: o for o in visible_offers(db)}
-    results, error = ai_service.recommandations(db, et, cv)
+    results, error = ai_service.recommandations(db, et)
     if results is None:
-        # AI unavailable (or no CV): the offers are still listed, without scores
-        recs = [RecommandationOut(offre=offre_out(o), score=None, deja_postule=o.id in applied) for o in offers.values()]
+        recs = [RecommandationOut(offre=offre_out(o, est_favori=o.id in fav), score=None, deja_postule=o.id in applied)
+                for o in offers.values()]
         return RecommandationsOut(cv_id=cv.id if cv else None, ia=ia_statut(False, error), recommandations=recs)
     recs = []
     for r in results:
         o = offers.get(r["offer_id"])
         if o is None:
             continue
+        pol = politique(db, o)
+        if not pol.recommandable(r):
+            continue
         recs.append(RecommandationOut(
-            offre=offre_out(o), score=r["score"], s_sem=r["s_sem"], c_comp=r["c_comp"],
+            offre=offre_out(o, est_favori=o.id in fav), score=pol.score(r), s_sem=r["s_sem"], c_comp=r["c_comp"],
             competences_communes=r["matching_skills"], competences_manquantes=r["missing_skills"],
             conseil=r.get("conseil"), deja_postule=o.id in applied,
         ))
+    recs.sort(key=lambda r: -(r.score or 0))
     return RecommandationsOut(cv_id=cv.id, ia=ia_statut(True), recommandations=recs)
 
 
 @router.get("/offres/{offre_id}", response_model=OffreEtudiantOut,
-            summary="Offer detail with my match score, matching/missing skills and the advice (Apply button)")
+            summary="CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33)")
 def offer_detail(offre_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
     offre = get_visible_offer(db, offre_id)
-    cand_id = db.scalar(select(Candidature.id).where(Candidature.etudiant_id == et.id, Candidature.offre_id == offre_id))
-    r, error = ai_service.conseil(db, et, latest_cv(db, et), offre)
+    cand_id = _applied(db, et).get(offre_id)
+    echecs = [{"code": e.code, "message": e.message} for e in recevabilite(et, offre, et.cv_actif)]
+    base = dict(offre=offre_out(offre, est_favori=offre_id in _favoris(db, et)), deja_postule=cand_id is not None,
+                candidature_id=cand_id, recevabilite=echecs)
+    r, error = ai_service.conseil(db, et, offre)
     if r is None:
-        return OffreEtudiantOut(offre=offre_out(offre), score=None, ia=ia_statut(False, error),
-                                deja_postule=cand_id is not None, candidature_id=cand_id)
+        return OffreEtudiantOut(**base, score=None, ia=ia_statut(False, error))
     return OffreEtudiantOut(
-        offre=offre_out(offre), score=r["score"], s_sem=r["s_sem"], c_comp=r["c_comp"],
+        **base, score=politique(db, offre).score(r), s_sem=r["s_sem"], c_comp=r["c_comp"],
         competences_communes=r["matching_skills"], competences_manquantes=r["missing_skills"],
-        conseil=r.get("conseil"), ia=ia_statut(error is None, error), deja_postule=cand_id is not None,
-        candidature_id=cand_id,
+        conseil=r.get("conseil"), ia=ia_statut(error is None, error),
     )
 
 
 @router.get("/competences-a-travailler", response_model=LacunesOut,
-            summary="Skills to learn to match more offers (/ai/skill-gaps, stored per CV and offer set)")
+            summary="Extra IA (FEATURE_AI_EXTRAS) : compétences à apprendre pour plus d'offres")
 def get_lacunes(et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
-    cv = latest_cv(db, et)
-    report, error = ai_service.lacunes(db, et, cv)
+    report, error = ai_service.lacunes(db, et)
+    cv = et.cv_actif
     return LacunesOut(cv_id=cv.id if cv else None, ia=ia_statut(report is not None, error), lacunes=report)
 
 
-# --- applications ----------------------------------------------------------------
+# --- CU10 favoris -------------------------------------------------------------------------------------------
+@router.get("/favoris", response_model=list[FavoriOut], summary="CU10 Mes offres favorites")
+def list_favoris(et: Etudiant = Depends(current_etudiant)):
+    favs = sorted(et.favoris, key=lambda f: f.date_ajout, reverse=True)
+    return [FavoriOut(offre=offre_out(f.offre, est_favori=True), date_ajout=f.date_ajout) for f in favs]
+
+
+@router.post("/favoris/{offre_id}", response_model=FavoriOut, status_code=201, summary="CU10 ajouterFavori(offre)")
+def add_favori(offre_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    f = et.ajouterFavori(get_visible_offer(db, offre_id))
+    db.commit()
+    return FavoriOut(offre=offre_out(f.offre, est_favori=True), date_ajout=f.date_ajout)
+
+
+@router.delete("/favoris/{offre_id}", response_model=Ok, summary="CU10 Retirer une offre des favoris")
+def delete_favori(offre_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    f = next((f for f in et.favoris if f.offre_id == offre_id), None)
+    if f is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cette offre n'est pas dans vos favoris")
+    et.favoris.remove(f)
+    db.commit()
+    return Ok(message="Offre retirée des favoris")
+
+
+# --- CU13 à CU15 candidatures -------------------------------------------------------------------------------------
 @router.post("/candidatures", response_model=CandidatureEtudiantOut, status_code=201,
-             summary="Apply to a published offer with the latest CV (match + company explanation stored)")
+             summary="CU13 Déposer une candidature (CU33 recevabilité, score de matching, CU35 notification)")
 def apply(body: CandidatureIn, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
     offre = get_visible_offer(db, body.offre_id)
-    cv = latest_cv(db, et)
-    if cv is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Upload a CV before applying")
-    if db.scalar(select(Candidature.id).where(Candidature.etudiant_id == et.id, Candidature.offre_id == offre.id)):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Already applied to this offer")
-    cand = Candidature(etudiant_id=et.id, offre_id=offre.id, cv_id=cv.id, message=body.message)
-    db.add(cand)
+    cv = _own_cv(db, et, body.cv_id) if body.cv_id else et.cv_actif
     try:
-        db.flush()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "Already applied to this offer")
-    db.refresh(cand)
-    ai_service.score_candidature(db, cand)
-    notify(db, offre.entreprise.utilisateur_id, "nouvelle_candidature",
-           f"New application from {et.prenom} {et.nom} for '{offre.titre}'",
-           f"/entreprise/candidatures/{cand.id}")
+        c = services.deposer_candidature(db, et, offre, cv, body.lettre_motivation)
+    except services.NonRecevable as e:
+        raise HTTPException(status.HTTP_409_CONFLICT, {"message": str(e), "echecs": [
+            {"code": x.code, "message": x.message} for x in e.echecs]})
     db.commit()
-    db.refresh(cand)
-    return candidature_etudiant_out(cand)
+    db.refresh(c)
+    return candidature_etudiant_out(c)
 
 
-@router.get("/candidatures", response_model=list[CandidatureEtudiantOut])
+def _own_application(db: Session, et: Etudiant, cand_id: int) -> Candidature:
+    c = db.get(Candidature, cand_id)
+    if c is None or c.etudiant_id != et.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Candidature introuvable")
+    return c
+
+
+@router.get("/candidatures", response_model=list[CandidatureEtudiantOut], summary="CU14 Mes candidatures")
 def my_applications(et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
-    cands = db.scalars(select(Candidature).where(Candidature.etudiant_id == et.id)
-                       .order_by(Candidature.date_depot.desc(), Candidature.id.desc()))
+    cands = sorted(et.candidatures, key=lambda c: (c.date_depot, c.id), reverse=True)
+    services.expirer_propositions(db, [c.proposition for c in cands if c.proposition])
+    db.commit()
     return [candidature_etudiant_out(c) for c in cands]
 
 
-@router.patch("/candidatures/{cand_id}", response_model=CandidatureEtudiantOut,
-              summary="Edit the motivation message while the application is still pending")
-def update_application(cand_id: int, body: CandidatureUpdate, et: Etudiant = Depends(current_etudiant),
-                       db: Session = Depends(get_db)):
-    cand = db.get(Candidature, cand_id)
-    if cand is None or cand.etudiant_id != et.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Application not found")
-    if cand.statut != "soumise":
-        raise HTTPException(status.HTTP_409_CONFLICT, f"Application already {cand.statut}: it can no longer be edited")
-    cand.message = body.message
-    cand.date_maj = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(cand)
-    return candidature_etudiant_out(cand)
+@router.get("/candidatures/{cand_id}", response_model=CandidatureEtudiantOut,
+            summary="CU14 Une candidature et son historique")
+def application_detail(cand_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    return candidature_etudiant_out(_own_application(db, et, cand_id))
 
 
-@router.post("/candidatures/{cand_id}/retirer", response_model=CandidatureEtudiantOut)
+@router.post("/candidatures/{cand_id}/retirer", response_model=CandidatureEtudiantOut,
+             summary="CU15 Retirer une candidature (EN_ATTENTE ou PRESELECTIONNEE)")
 def withdraw(cand_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
-    cand = db.get(Candidature, cand_id)
-    if cand is None or cand.etudiant_id != et.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Application not found")
-    if cand.statut in ("acceptee", "refusee", "retiree"):
-        raise HTTPException(status.HTTP_409_CONFLICT, f"Application already {cand.statut}")
-    cand.statut = "retiree"
-    cand.date_maj = datetime.now(timezone.utc)
-    notify(db, cand.offre.entreprise.utilisateur_id, "candidature_retiree",
-           f"{et.prenom} {et.nom} withdrew the application for '{cand.offre.titre}'",
-           f"/entreprise/candidatures/{cand.id}")
+    c = _own_application(db, et, cand_id)
+    try:
+        services.retirer_candidature(db, et, c)
+    except TransitionInterdite as e:
+        raise _conflit(e)
     db.commit()
-    return candidature_etudiant_out(cand)
+    return candidature_etudiant_out(c)
 
 
-# --- interviews ----------------------------------------------------------------------
+# --- CU24 entretiens (côté étudiant) ------------------------------------------------------------------------------
 def _own_interview(db: Session, et: Etudiant, ent_id: int) -> Entretien:
     e = db.get(Entretien, ent_id)
     if e is None or e.candidature.etudiant_id != et.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Interview not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Entretien introuvable")
     return e
 
 
-@router.get("/entretiens", response_model=list[EntretienOut])
+@router.get("/entretiens", response_model=list[EntretienOut], summary="CU24 Mes entretiens")
 def my_interviews(et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
     rows = db.scalars(select(Entretien).join(Candidature).where(Candidature.etudiant_id == et.id)
                       .order_by(Entretien.date_heure))
     return [entretien_out(e) for e in rows]
 
 
-def _answer_interview(db: Session, et: Etudiant, ent_id: int, new: str) -> Entretien:
-    e = _own_interview(db, et, ent_id)
-    if e.statut != "propose" and not (new == "annule" and e.statut == "confirme"):
-        raise HTTPException(status.HTTP_409_CONFLICT, f"Interview already {e.statut}")
-    e.statut = new
-    word = "confirmed" if new == "confirme" else "cancelled"
-    notify(db, e.candidature.offre.entreprise.utilisateur_id, f"entretien_{new}",
-           f"{et.prenom} {et.nom} {word} the interview of {e.date_heure:%Y-%m-%d %H:%M} "
-           f"for '{e.candidature.offre.titre}'", f"/entreprise/candidatures/{e.candidature_id}")
-    db.commit()
-    return e
-
-
-@router.post("/entretiens/{ent_id}/confirmer", response_model=EntretienOut)
+@router.post("/entretiens/{ent_id}/confirmer", response_model=EntretienOut, summary="CU24 confirmerEntretien(e)")
 def confirm_interview(ent_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
-    return entretien_out(_answer_interview(db, et, ent_id, "confirme"))
+    e = _own_interview(db, et, ent_id)
+    try:
+        services.confirmer_entretien(db, et, e)
+    except TransitionInterdite as err:
+        raise _conflit(err)
+    db.commit()
+    return entretien_out(e)
 
 
-@router.post("/entretiens/{ent_id}/annuler", response_model=EntretienOut)
+@router.post("/entretiens/{ent_id}/annuler", response_model=EntretienOut, summary="CU24 Annuler un entretien")
 def cancel_interview(ent_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
-    return entretien_out(_answer_interview(db, et, ent_id, "annule"))
+    e = _own_interview(db, et, ent_id)
+    try:
+        services.annuler_entretien(db, e, "etudiant")
+    except TransitionInterdite as err:
+        raise _conflit(err)
+    db.commit()
+    return entretien_out(e)
+
+
+# --- CU16 propositions de PFE --------------------------------------------------------------------------------------
+@router.get("/propositions", response_model=list[PropositionOut], summary="CU16 Mes propositions de PFE")
+def my_propositions(et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    props = list(db.scalars(select(PropositionPFE).join(Candidature).where(Candidature.etudiant_id == et.id)
+                            .order_by(PropositionPFE.date_envoi.desc())))
+    services.expirer_propositions(db, props)
+    db.commit()
+    return [proposition_out(p) for p in props]
+
+
+@router.post("/propositions/{prop_id}/repondre", response_model=PropositionOut,
+             summary="CU16 Répondre à une proposition (accepter ou refuser)")
+def answer_proposition(prop_id: int, body: ReponsePropositionIn, et: Etudiant = Depends(current_etudiant),
+                       db: Session = Depends(get_db)):
+    p = db.get(PropositionPFE, prop_id)
+    if p is None or p.candidature.etudiant_id != et.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Proposition introuvable")
+    try:
+        services.repondre_proposition(db, et, p, body.accepte)
+    except TransitionInterdite as err:
+        db.commit()  # an expired proposition is saved as EXPIREE
+        raise _conflit(err)
+    db.commit()
+    return proposition_out(p)
