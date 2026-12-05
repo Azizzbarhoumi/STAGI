@@ -46,10 +46,13 @@ export interface Echec {
 export class ApiError extends Error {
   readonly status: number;
   readonly echecs: Echec[];
-  constructor(status: number, message: string, echecs: Echec[] = []) {
+  /** stable error code of the backend when it sends one (e.g. COMPTE_SUSPENDU), for a translated message */
+  readonly code: string | null;
+  constructor(status: number, message: string, echecs: Echec[] = [], code: string | null = null) {
     super(message);
     this.status = status;
     this.echecs = echecs;
+    this.code = code;
   }
 }
 
@@ -81,9 +84,11 @@ export async function call<T>(
     throw new ApiError(0, detailMessage(undefined, 0));
   }
   if (!result.response.ok) {
-    const detail = (result.error as {detail?: {echecs?: Echec[]}} | undefined)?.detail;
-    const echecs = detail && typeof detail === 'object' && !Array.isArray(detail) ? (detail.echecs ?? []) : [];
-    throw new ApiError(result.response.status, detailMessage(result.error, result.response.status), echecs);
+    const detail = (result.error as {detail?: {echecs?: Echec[]; code?: string}} | undefined)?.detail;
+    const isObject = !!detail && typeof detail === 'object' && !Array.isArray(detail);
+    const echecs = isObject ? (detail.echecs ?? []) : [];
+    const code = isObject && typeof detail.code === 'string' ? detail.code : null;
+    throw new ApiError(result.response.status, detailMessage(result.error, result.response.status), echecs, code);
   }
   return result.data as T;
 }

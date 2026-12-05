@@ -1,5 +1,6 @@
 /** CU01 Créer un compte et vérifier son email: Étudiant, or Représentant d'organisme with its organisme. */
 import {useState} from 'react';
+import {useSearchParams} from 'react-router';
 import {VStack} from '@astryxdesign/core/VStack';
 import {Grid} from '@astryxdesign/core/Grid';
 import {Text} from '@astryxdesign/core/Text';
@@ -21,7 +22,8 @@ const EMPTY = {
 };
 
 export default function InscriptionPage() {
-  const [kind, setKind] = useState<Kind>('etudiant');
+  const [params] = useSearchParams();
+  const [kind, setKind] = useState<Kind>(params.get('type') === 'representant' ? 'representant' : 'etudiant');
   const [f, setF] = useState(EMPTY);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState('');
