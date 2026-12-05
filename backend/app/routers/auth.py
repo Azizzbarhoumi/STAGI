@@ -27,12 +27,15 @@ router = APIRouter(prefix="/auth", tags=["CU01-CU03 compte et session"])
 
 def _login(db: Session, email: str, password: str) -> TokenOut:
     user = db.scalar(select(Utilisateur).where(Utilisateur.email == email.lower()))
+    # each refusal carries a stable code: the front end shows its own translated message for it
     if user is None or not user.sAuthentifier(password):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email ou mot de passe incorrect")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED,
+                            {"code": "IDENTIFIANTS_INVALIDES", "message": "Email ou mot de passe incorrect"})
     if user.statut == StatutCompte.SUSPENDU:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Compte suspendu")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, {"code": "COMPTE_SUSPENDU", "message": "Compte suspendu"})
     if user.statut == StatutCompte.EN_ATTENTE:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Compte non activé : cliquez sur le lien reçu par email")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, {"code": "COMPTE_EN_ATTENTE",
+                            "message": "Compte non activé : cliquez sur le lien reçu par email"})
     return TokenOut(access_token=create_token(user.id, user.role, user.version_jeton), role=user.role,
                     utilisateur_id=user.id)
 
