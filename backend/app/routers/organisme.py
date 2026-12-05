@@ -258,6 +258,7 @@ def application_detail(cand_id: int, rep: RepresentantOrganisme = Depends(repres
     c = _own_application(db, rep, cand_id)
     services.expirer_propositions(db, [c.proposition] if c.proposition else [])
     db.commit()
+    ai_service.traduire_explication(db, c)
     ranked = _ranked(list(c.offre.candidatures))
     return candidature_organisme_out(c, rang=ranked.index(c) + 1, detail=True)
 

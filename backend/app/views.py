@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from app.etats import evenements_possibles
+from app.langue import langue, langue_defaut
 from app.models import (
     CV, AnalyseCV, Candidature, Entretien, Etudiant, Message, OffreStage, Organisme, PreferenceEtudiant,
     PropositionPFE, RepresentantOrganisme, Utilisateur,
@@ -66,14 +67,18 @@ def message_out(m: Message, moi: Utilisateur) -> MessageOut:
 def analyse_out(a: AnalyseCV | None) -> AnalyseOut | None:
     if a is None or a.statut_ia != "OK" or a.rapport is None:
         return None
-    r = a.rapport
+    r, plan, score, label = a.rapport, a.plan, a.score_ats, a.label
+    tr = (a.traductions or {}).get(langue()) or {}
+    if langue() != langue_defaut() and tr.get("rapport"):  # the same analysis written in the request's language
+        r, plan = tr["rapport"], tr.get("plan")
+        score, label = r.get("score_ats", score), r.get("label", label)
     lost = [
         {k: it.get(k) for k in ("block", "id", "label", "earned", "max", "evidence", "fix")}
         for it in r.get("items", []) if it.get("earned", 0) < it.get("max", 0)
     ]
     lost.sort(key=lambda it: it["earned"] - it["max"])  # biggest loss first
-    return AnalyseOut(score_ats=a.score_ats, label=a.label, blocs=r.get("blocks"), points_perdus=lost,
-                      rapport=r, plan=a.plan, date_analyse=a.date_analyse)
+    return AnalyseOut(score_ats=score, label=label, blocs=r.get("blocks"), points_perdus=lost,
+                      rapport=r, plan=plan, date_analyse=a.date_analyse)
 
 
 def cv_out(cv: CV, nb_candidatures: int = 0) -> CVOut:
@@ -121,6 +126,9 @@ def candidature_etudiant_out(c: Candidature) -> CandidatureEtudiantOut:
 def candidature_organisme_out(c: Candidature, rang: int | None = None, detail: bool = False) -> CandidatureOrganismeOut:
     sm = c.score
     dm = (sm.detail if sm else None) or {}
+    if langue() != langue_defaut() and (dm.get("explications") or {}).get(langue()):
+        dm = {**dm, "explication": dm["explications"][langue()]}
+    dm = {k: v for k, v in dm.items() if k != "explications"}
     ok = sm is not None and sm.valeur is not None and dm.get("disponible", True)
     analyse = c.cv.analyse
     actions = [a for a in evenements_possibles("Candidature", c.statut) if a in ACTIONS_ORGANISME]

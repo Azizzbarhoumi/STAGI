@@ -101,17 +101,21 @@ async def upload_cv(file: UploadFile = File(...), et: Etudiant = Depends(current
         raise HTTPException(422, f"Le PDF est illisible : {e.detail}")
     db.commit()
     db.refresh(cv)
+    ai_service.traduire_analyse(db, cv)
     return cv_out(cv)
 
 
 @router.get("/cvs", response_model=list[CVOut], summary="CU07 Mes CV, version la plus récente d'abord")
 def list_cvs(et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    for cv in et.cvs:
+        ai_service.traduire_analyse(db, cv)
     return [cv_out(cv, _nb_candidatures(db, cv.id)) for cv in et.cvs]
 
 
 @router.get("/cvs/{cv_id}", response_model=CVOut, summary="CU07 Un CV et son analyse")
 def get_cv(cv_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
     cv = _own_cv(db, et, cv_id)
+    ai_service.traduire_analyse(db, cv)
     return cv_out(cv, _nb_candidatures(db, cv.id))
 
 
@@ -121,6 +125,7 @@ def activate_cv(cv_id: int, et: Etudiant = Depends(current_etudiant), db: Sessio
     for other in et.cvs:
         other.est_actif = other.id == cv.id
     db.commit()
+    ai_service.traduire_analyse(db, cv)
     return cv_out(cv, _nb_candidatures(db, cv.id))
 
 
@@ -158,6 +163,7 @@ def reanalyse_cv(cv_id: int, et: Etudiant = Depends(current_etudiant), db: Sessi
             raise HTTPException(422, f"Le PDF est illisible : {e.detail}")
         db.commit()
         db.refresh(cv)
+    ai_service.traduire_analyse(db, cv)
     return cv_out(cv, _nb_candidatures(db, cv.id))
 
 

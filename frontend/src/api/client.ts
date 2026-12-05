@@ -5,7 +5,7 @@
 import createClient, {type Middleware} from 'openapi-fetch';
 import type {components, paths} from './schema';
 import {API_URL} from '../lib/env';
-import {t} from '../lib/i18n';
+import {getLang, t} from '../lib/i18n';
 
 export type Schemas = components['schemas'];
 
@@ -26,6 +26,7 @@ const auth: Middleware = {
   onRequest({request}) {
     const token = tokenStore.get();
     if (token) request.headers.set('Authorization', `Bearer ${token}`);
+    request.headers.set('X-Lang', getLang()); // the AI texts come back in the interface language
     return request;
   },
   onResponse({response, request}) {

@@ -10,6 +10,7 @@ from app import ai_client
 from app.config import get_settings
 from app.db import SessionLocal
 from app.etats import ErreurMetier, TransitionInterdite
+from app.langue import definir_langue, reinitialiser_langue
 from app.routers import admin, auth, candidatures, compte, etudiant, notifications, organisme, public, signalements
 
 app = FastAPI(
@@ -19,6 +20,16 @@ app = FastAPI(
                 "Connectez-vous avec le bouton Authorize (email et mot de passe d'un compte de démonstration). "
                 "Chaque route indique le cas d'utilisation (CU) qu'elle réalise.",
 )
+
+@app.middleware("http")
+async def _langue_requete(request: Request, call_next):
+    """X-Lang (FR | EN choice of the interface) selects the language of the AI texts for this request."""
+    token = definir_langue(request.headers.get("x-lang"))
+    try:
+        return await call_next(request)
+    finally:
+        reinitialiser_langue(token)
+
 
 app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_credentials=False,
                    allow_methods=["*"], allow_headers=["*"])

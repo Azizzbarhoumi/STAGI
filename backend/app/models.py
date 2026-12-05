@@ -457,6 +457,8 @@ class AnalyseCV(Base):
     explications_organisme: Mapped[dict | None] = mapped_column(JSONType)  # CU36, by offer id
     lacunes: Mapped[dict | None] = mapped_column(JSONType)
     lacunes_cle: Mapped[str | None] = mapped_column(String(64))
+    # The same AI texts in another language than AI_LANG: {"en": {"rapport", "plan", "lacunes", "lacunes_cle"}}
+    traductions: Mapped[dict | None] = mapped_column(JSONType)
     date_analyse: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
     cv: Mapped[CV] = relationship(back_populates="analyse")

@@ -4,6 +4,10 @@ Failures never break a page: the result is stored as unavailable (CV analysis, a
 stored (recommendations, skill gaps, advice), and the route answers ``ia.disponible = false`` with
 the message "Analyse IA indisponible : <raison>". No AI call here is new: same endpoints and inputs as
 before, so the replay cache keeps answering the demo data.
+
+Languages: the stored results are written in AI_LANG (French). When a request asks for the other language
+(X-Lang: en), the texts the AI module writes (ATS report and plan, advice, explanations, skill gaps) are
+fetched once in that language and stored next to them; scores and skills do not depend on the language.
 """
 from __future__ import annotations
 
@@ -19,12 +23,13 @@ from app import ai_client
 from app.ai_client import AUDIENCE_ETUDIANT, AUDIENCE_ORGANISME, AIInvalidFile, AIUnavailable
 from app.ai_payload import offer_payload, offers_key
 from app.config import get_settings
+from app.langue import definir_langue, langue, langue_defaut
 from app.models import CV, AnalyseCV, Candidature, Competence, Etudiant, OffreStage, ScoreMatching
 from app.queries import visible_offers
 from app.regles import politique
 
 __all__ = ["AIInvalidFile", "analyse_cv", "score_candidature", "recommandations", "lacunes", "conseil",
-           "recalculer_recommandations", "explication_organisme"]
+           "recalculer_recommandations", "explication_organisme", "traduire_analyse", "traduire_explication"]
 
 
 def _now() -> datetime:
@@ -32,7 +37,18 @@ def _now() -> datetime:
 
 
 def _lang() -> str:
-    return get_settings().ai_lang
+    """The language of the request (X-Lang), French by default."""
+    return langue()
+
+
+def _traduction(a: AnalyseCV, lang: str) -> dict:
+    return dict((a.traductions or {}).get(lang) or {})
+
+
+def _garder_traduction(a: AnalyseCV, lang: str, valeurs: dict) -> None:
+    tr = dict(a.traductions or {})
+    tr[lang] = {**(tr.get(lang) or {}), **valeurs}
+    a.traductions = tr
 
 
 def _competences(db: Session, labels: list[str]) -> list[Competence]:
@@ -57,7 +73,7 @@ def analyse_cv(db: Session, cv: CV, pdf: bytes) -> None:
     a = cv.analyse or AnalyseCV()
     cv.analyse = a
     try:
-        res = ai_client.analyse_cv(pdf, cv.nom_fichier, _lang(), with_plan=True)
+        res = ai_client.analyse_cv(pdf, cv.nom_fichier, langue_defaut(), with_plan=True)
     except AIUnavailable as e:
         a.statut_ia, a.erreur_ia, a.date_analyse = "INDISPONIBLE", e.reason, _now()
         return
@@ -67,8 +83,23 @@ def analyse_cv(db: Session, cv: CV, pdf: bytes) -> None:
     a.score_ats, a.label = report["score_ats"], report["label"]
     a.rapport, a.plan = report, res.get("plan")
     a.recommandations = a.recommandations_cle = a.lacunes = a.lacunes_cle = None
-    a.explications_organisme = None
+    a.explications_organisme = a.traductions = None
     a.date_analyse = _now()
+
+
+def traduire_analyse(db: Session, cv: CV) -> None:
+    """The ATS report and plan in the request's language, if it is not AI_LANG (asked once, then stored).
+    Without the AI module the report stays in AI_LANG."""
+    lang, a = _lang(), cv.analyse
+    if lang == langue_defaut() or a is None or a.statut_ia != "OK" or _traduction(a, lang).get("rapport"):
+        return
+    try:
+        pdf = (get_settings().upload_dir / cv.fichier_pdf).read_bytes()
+        res = ai_client.analyse_cv(pdf, cv.nom_fichier, lang, with_plan=True)
+    except (OSError, AIUnavailable, AIInvalidFile):
+        return
+    _garder_traduction(a, lang, {"rapport": res["analysis"], "plan": res.get("plan")})
+    db.commit()
 
 
 def cv_utilisable(db: Session, cv: CV | None) -> tuple[CV | None, str | None]:
@@ -106,35 +137,60 @@ def recommandations(db: Session, etudiant: Etudiant, cv: CV | None = None,
     offers = [offer_payload(o) for o in visible_offers(db)]
     key = offers_key(offers)
     a = cv.analyse
-    if a.recommandations is not None and a.recommandations_cle == key:
-        return a.recommandations, None
-    try:
-        results = ai_client.recommendations(cv.texte_extrait, cv.libelles_competences, offers)
-    except AIUnavailable as e:
-        return None, e.reason
-    if avec_conseils:
-        by_id = {o["id"]: o for o in offers}
-        texte, lang = cv.texte_extrait, _lang()
+    lang = _lang()
+    by_id = {o["id"]: o for o in offers}
+    texte = cv.texte_extrait
 
-        def conseil(r: dict) -> str | None:
+    def conseils(rs: list[dict], en: str) -> list[str | None]:
+        def un(r: dict) -> str | None:
             try:
-                return ai_client.explain(_match_only(r), texte, by_id[r["offer_id"]], AUDIENCE_ETUDIANT, lang)
+                return ai_client.explain(_match_only(r), texte, by_id[r["offer_id"]], AUDIENCE_ETUDIANT, en)
             except AIUnavailable:
                 return None  # the score is still shown; the advice is fetched later per offer
-
-        top = results[: get_settings().ai_advice_top_n]
         with ThreadPoolExecutor(max_workers=4) as pool:  # the explanations are independent: ask in parallel
-            for r, text in zip(top, pool.map(conseil, top)):
+            return list(pool.map(un, rs))
+
+    if a.recommandations is not None and a.recommandations_cle == key:
+        results = a.recommandations
+    else:
+        try:
+            results = ai_client.recommendations(cv.texte_extrait, cv.libelles_competences, offers)
+        except AIUnavailable as e:
+            return None, e.reason
+        if avec_conseils:
+            top = results[: get_settings().ai_advice_top_n]
+            for r, text in zip(top, conseils(top, langue_defaut())):
                 r["conseil"] = text
-    a.recommandations, a.recommandations_cle = results, key
-    db.commit()
-    return results, None
+        a.recommandations, a.recommandations_cle = results, key
+        db.commit()
+    if avec_conseils and lang != langue_defaut():
+        manquants = [r for r in results[: get_settings().ai_advice_top_n]
+                     if _conseil(r, lang) is None and r["offer_id"] in by_id]
+        if manquants:
+            for r, text in zip(manquants, conseils(manquants, lang)):
+                if text is not None:
+                    r["conseils"] = {**(r.get("conseils") or {}), lang: text}
+            flag_modified(a, "recommandations")
+            db.commit()
+    return [_dans_la_langue(r, lang) for r in results], None
+
+
+def _conseil(r: dict, lang: str) -> str | None:
+    """The student advice of a stored recommendation in this language (None if not asked yet)."""
+    return r.get("conseil") if lang == langue_defaut() else (r.get("conseils") or {}).get(lang)
+
+
+def _dans_la_langue(r: dict, lang: str) -> dict:
+    out = {k: v for k, v in r.items() if k != "conseils"}
+    out["conseil"] = _conseil(r, lang)
+    return out
 
 
 def recalculer_recommandations(session_factory) -> int:
     """Background job after a publication (CU20 → CU34): refresh every student's recommendations.
     Returns the number of students refreshed. Uses its own session (the request's one is closed)."""
     n = 0
+    definir_langue(langue_defaut())  # stored texts in AI_LANG; the other language is asked when read
     with session_factory() as db:
         for et in db.scalars(select(Etudiant)):
             if et.cv_actif is None:
@@ -149,19 +205,23 @@ def conseil(db: Session, etudiant: Etudiant, offre: OffreStage) -> tuple[dict | 
     results, err = recommandations(db, etudiant)
     if results is None:
         return None, err
-    r = next((r for r in results if r["offer_id"] == offre.id), None)
+    cv = etudiant.cv_actif
+    r = next((r for r in cv.analyse.recommandations or [] if r["offer_id"] == offre.id), None)
     if r is None:
         return None, "offre absente des recommandations"
-    if r.get("conseil") is None:
-        cv = etudiant.cv_actif
+    lang = _lang()
+    if _conseil(r, lang) is None:
         try:
-            r["conseil"] = ai_client.explain(_match_only(r), cv.texte_extrait, offer_payload(offre),
-                                             AUDIENCE_ETUDIANT, _lang())
+            text = ai_client.explain(_match_only(r), cv.texte_extrait, offer_payload(offre), AUDIENCE_ETUDIANT, lang)
         except AIUnavailable as e:
-            return {**r, "conseil": None}, e.reason
+            return {**_dans_la_langue(r, lang), "conseil": None}, e.reason
+        if lang == langue_defaut():
+            r["conseil"] = text
+        else:
+            r["conseils"] = {**(r.get("conseils") or {}), lang: text}
         flag_modified(cv.analyse, "recommandations")
         db.commit()
-    return r, None
+    return _dans_la_langue(r, lang), None
 
 
 # --- CU22 / CU36: recommended candidates and their explanation --------------------------------------
@@ -187,14 +247,16 @@ def explication_organisme(db: Session, etudiant: Etudiant, offre: OffreStage) ->
     r = next((r for r in (a.recommandations or []) if r["offer_id"] == offre.id), None) if a else None
     if r is None:
         return None, "ce candidat n'a pas de recommandation pour cette offre"
+    lang = _lang()
+    cle = str(offre.id) if lang == langue_defaut() else f"{offre.id}:{lang}"
     cache = dict(a.explications_organisme or {})
-    if str(offre.id) in cache:
-        return cache[str(offre.id)], None
+    if cle in cache:
+        return cache[cle], None
     try:
-        texte = ai_client.explain(_match_only(r), cv.texte_extrait, offer_payload(offre), AUDIENCE_ORGANISME, _lang())
+        texte = ai_client.explain(_match_only(r), cv.texte_extrait, offer_payload(offre), AUDIENCE_ORGANISME, lang)
     except AIUnavailable as e:
         return None, e.reason
-    cache[str(offre.id)] = texte
+    cache[cle] = texte
     a.explications_organisme = cache
     db.commit()
     return texte, None
@@ -207,15 +269,22 @@ def lacunes(db: Session, etudiant: Etudiant) -> tuple[dict | None, str | None]:
         return None, err
     s = get_settings()
     offers = [offer_payload(o) for o in visible_offers(db)]
-    key = offers_key(offers + [{"id": -1, "top_n": s.ai_skill_gaps_top_n, "lang": _lang()}])
+    lang = _lang()
+    key = offers_key(offers + [{"id": -1, "top_n": s.ai_skill_gaps_top_n, "lang": lang}])
     a = cv.analyse
-    if a.lacunes is not None and a.lacunes_cle == key:
-        return a.lacunes, None
+    defaut = lang == langue_defaut()
+    stored, stored_key = (a.lacunes, a.lacunes_cle) if defaut else \
+        (_traduction(a, lang).get("lacunes"), _traduction(a, lang).get("lacunes_cle"))
+    if stored is not None and stored_key == key:
+        return stored, None
     try:
-        report = ai_client.skill_gaps(cv.texte_extrait, cv.libelles_competences, offers, s.ai_skill_gaps_top_n, _lang())
+        report = ai_client.skill_gaps(cv.texte_extrait, cv.libelles_competences, offers, s.ai_skill_gaps_top_n, lang)
     except AIUnavailable as e:
         return None, e.reason
-    a.lacunes, a.lacunes_cle = report, key
+    if defaut:
+        a.lacunes, a.lacunes_cle = report, key
+    else:
+        _garder_traduction(a, lang, {"lacunes": report, "lacunes_cle": key})
     db.commit()
     return report, None
 
@@ -237,11 +306,26 @@ def score_candidature(db: Session, cand: Candidature) -> ScoreMatching:
     except AIUnavailable as e:
         sm.valeur, sm.detail = None, {"disponible": False, "erreur": e.reason}
         return sm
-    detail = {"disponible": True, "match": m, "explication": None, "lang": _lang()}
+    detail = {"disponible": True, "match": m, "explication": None, "lang": langue_defaut()}
     try:
-        detail["explication"] = ai_client.explain(m, cv.texte_extrait, offer, AUDIENCE_ORGANISME, _lang())
+        detail["explication"] = ai_client.explain(m, cv.texte_extrait, offer, AUDIENCE_ORGANISME, langue_defaut())
     except AIUnavailable as e:
         detail["erreur_explication"] = e.reason
     sm.detail = detail
     sm.calculer(politique(db, cand.offre))
     return sm
+
+
+def traduire_explication(db: Session, cand: Candidature) -> None:
+    """CU23: the organisation-facing explanation of an application in the request's language, if it is
+    not AI_LANG (asked once, stored in the ScoreMatching detail under "explications")."""
+    lang, sm = _lang(), cand.score
+    dm = (sm.detail if sm else None) or {}
+    if lang == langue_defaut() or not dm.get("match") or (dm.get("explications") or {}).get(lang):
+        return
+    try:
+        texte = ai_client.explain(dm["match"], cand.cv.texte_extrait, offer_payload(cand.offre), AUDIENCE_ORGANISME, lang)
+    except AIUnavailable:
+        return
+    sm.detail = {**dm, "explications": {**(dm.get("explications") or {}), lang: texte}}
+    db.commit()

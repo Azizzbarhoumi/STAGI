@@ -1,6 +1,7 @@
 import {useToast} from '@astryxdesign/core/Toast';
 import {useNotifications} from '../auth/NotificationsContext';
 import {useCallback, useEffect, useRef, useState} from 'react';
+import {subscribeLang} from './i18n';
 
 export interface ApiState<T> {
   data: T | undefined;
@@ -39,6 +40,14 @@ export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[] = []): ApiS
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
+
+  // FR | EN switch: fetch again, so the texts written by the AI module follow the language
+  useEffect(() => {
+    const stop = subscribeLang(() => void load());
+    return () => {
+      stop();
+    };
+  }, [load]);
 
   return {data, error, isLoading, reload: load};
 }
