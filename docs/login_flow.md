@@ -1,6 +1,6 @@
 # Login flow and languages
 
-How a visitor signs in to PFE Connect (CU02 S'authentifier), and how the FR/EN switch works.
+How a visitor signs in to STAGI (CU02 S'authentifier), and how the FR/EN switch works.
 
 ## The flow
 
@@ -66,7 +66,7 @@ The organisme status is not a refusal, because the représentant may sign in. Th
 - The dictionaries are `frontend/src/lib/i18n/fr.ts` (the reference, and the default language) and `frontend/src/lib/i18n/en.ts`. They have the same keys. `en.ts` is typed `Dict = typeof fr`, so the compiler rejects a missing key, and `frontend/e2e/i18n-keys.spec.ts` checks parity at run time.
 - `frontend/src/lib/i18n.ts` holds the active language:
   - `t` always reads the active dictionary.
-  - `setLang` saves the choice in `localStorage` (`pfe-connect.lang`) and sets `<html lang>`.
+  - `setLang` saves the choice in `localStorage` (`stagi.lang`) and sets `<html lang>`.
   - `LanguageProvider` re-renders the screens and gives the Astryx components the same locale.
 
   No cookie is needed: the app is a Vite single-page app with no server rendering.

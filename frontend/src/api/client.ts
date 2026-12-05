@@ -1,5 +1,5 @@
 /**
- * Typed API client of PFE Connect, generated from the backend's OpenAPI schema (src/api/schema.d.ts,
+ * Typed API client of STAGI, generated from the backend's OpenAPI schema (src/api/schema.d.ts,
  * regenerate with `npm run gen:api`). The token is added to every request.
  */
 import createClient, {type Middleware} from 'openapi-fetch';
@@ -9,7 +9,7 @@ import {t} from '../lib/i18n';
 
 export type Schemas = components['schemas'];
 
-const TOKEN_KEY = 'pfe-connect.token';
+const TOKEN_KEY = 'stagi.token';
 
 export const tokenStore = {
   get: (): string | null => localStorage.getItem(TOKEN_KEY),

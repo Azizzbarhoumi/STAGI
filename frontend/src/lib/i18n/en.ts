@@ -9,7 +9,7 @@ const number = (n: number, options?: Intl.NumberFormatOptions) => n.toLocaleStri
 
 export const en: Dict = {
   locale: 'en-GB',
-  app: {name: 'PFE Connect', tagline: 'Internships and final-year projects'},
+  app: {name: 'STAGI', tagline: 'Internships and final-year projects'},
   common: {
     loading: 'Loading…',
     retry: 'Try again',
@@ -73,7 +73,7 @@ export const en: Dict = {
   },
   auth: {
     title: 'Sign in',
-    subtitle: 'Sign in to your PFE Connect account.',
+    subtitle: 'Sign in to your STAGI account.',
     email: 'Email',
     password: 'Password',
     submit: 'Sign in',

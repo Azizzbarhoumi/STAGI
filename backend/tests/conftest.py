@@ -5,7 +5,7 @@ import os
 import tempfile
 from pathlib import Path
 
-_TMP = Path(tempfile.mkdtemp(prefix="pfe-connect-tests-"))
+_TMP = Path(tempfile.mkdtemp(prefix="stagi-tests-"))
 os.environ["DATABASE_URL"] = f"sqlite:///{(_TMP / 'test.db').as_posix()}"
 os.environ["UPLOAD_DIR"] = str(_TMP / "uploads")
 os.environ["JWT_SECRET"] = "test-secret-key-for-the-offline-test-suite"

@@ -1,4 +1,4 @@
-"""Every state machine of PFE Connect in one place (document sections 5.1 and 5.3).
+"""Every state machine of STAGI in one place (document sections 5.1 and 5.3).
 
 Each table maps (current status, event) to the next status. An event is the name of the entity method
 of the class diagram (``preselectionner``, ``publier``, ...). Anything not listed is refused with

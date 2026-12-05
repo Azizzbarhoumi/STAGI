@@ -8,7 +8,7 @@ const nombre = (n: number, options?: Intl.NumberFormatOptions) => n.toLocaleStri
 
 export const fr = {
   locale: 'fr-FR',
-  app: {name: 'PFE Connect', tagline: 'Stages et projets de fin d’études'},
+  app: {name: 'STAGI', tagline: 'Stages et projets de fin d’études'},
   common: {
     loading: 'Chargement…',
     retry: 'Réessayer',
@@ -72,7 +72,7 @@ export const fr = {
   },
   auth: {
     title: 'Connexion',
-    subtitle: 'Connectez-vous à votre compte PFE Connect.',
+    subtitle: 'Connectez-vous à votre compte STAGI.',
     email: 'Email',
     password: 'Mot de passe',
     submit: 'Se connecter',

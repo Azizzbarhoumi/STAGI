@@ -1,10 +1,10 @@
 # Login redesign and FR/EN switch: report
 
-Branch `feat/pfe-connect`, 6 commits (brand, backend codes, i18n layer, login page, tests and screenshots, docs).
+Branch `feat/pfe-connect`: backend codes, i18n layer, login page, tests and screenshots, docs, then the STAGI brand.
 
 ## What changed
 
-- **Brand:** "PFE Connect" again in the UI, page title, emails, API title and demo admin account (`admin@pfe-connect.example.com`). The internal theme slug `stagi` and the repository folder name are unchanged; neither is visible to users.
+- **Brand:** "STAGI" in the UI, page title, emails, API title and demo admin account (`admin@stagi.example.com`). The brief asked for "PFE Connect", but Aziz confirmed afterwards that the product name is STAGI. The vocabulary of the doc is kept (Organisme / Organisation, never Entreprise / Company).
 - **Login page (`/connexion`):**
   - three role tabs with icons: Étudiant (the default), Organisme, Administrateur;
   - the title, helper line, icon and sign-up link change with the tab, and the Administrateur tab has no sign-up link;
@@ -74,5 +74,5 @@ The test run saves these screenshots again each time.
 
 - **Demo flag:** the brief names `NEXT_PUBLIC_DEMO_MODE`. The existing flag `NEXT_PUBLIC_DEMO_QUICK_LOGIN` was kept, to avoid renaming it in compose, the Dockerfile and the README.
 - **Organisme waiting for verification or refused:** this does not block sign in. The document lets the représentant draft offers before verification, and only publication needs `VERIFIE`. So the page shows a notice and lets them continue, instead of refusing the login.
-- **Brand:** an earlier request in this thread asked for "STAGI". This brief asks for "PFE Connect", which matches the group document. The brief was followed.
+- **Brand:** the brief and the group document say "PFE Connect"; the product name used is **STAGI**, at Aziz's request after the brief. The Docker Compose project and the database keep their internal `pfe-connect` / `pfe_connect` names (not visible in the app).
 - Nothing in the brief conflicts with `AGENTS.md`. No screen, role or status was added: the tabs, sign-up links and notices are parts of CU01 and CU02, and the language switch is a UI setting.

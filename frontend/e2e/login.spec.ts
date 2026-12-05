@@ -14,7 +14,7 @@ async function fresh(page: Page, lang: 'fr' | 'en' = 'fr') {
   await page.goto('/connexion');
   await page.evaluate(l => {
     localStorage.clear();
-    localStorage.setItem('pfe-connect.lang', l);
+    localStorage.setItem('stagi.lang', l);
   }, lang);
   await page.reload();
 }
@@ -55,7 +55,7 @@ for (const lang of ['fr', 'en'] as const) {
     const alert = page.getByRole('alert').filter({hasText: lang === 'fr' ? 'Ce compte est un compte organisme' : 'This is an organisation account'});
     await expect(alert).toBeVisible();
     await expect(page).toHaveURL(/\/connexion/);
-    expect(await page.evaluate(() => localStorage.getItem('pfe-connect.token'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('stagi.token'))).toBeNull();
     await shot(page, `${lang}-4-mismatch`);
     await alert.getByRole('button', {name: lang === 'fr' ? 'Passer à l’onglet Organisme' : 'Switch to the Organisation tab'}).click();
     await expect(page.getByRole('tab', {name: lang === 'fr' ? 'Organisme' : 'Organisation'})).toHaveAttribute('aria-selected', 'true');

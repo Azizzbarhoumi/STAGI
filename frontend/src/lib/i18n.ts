@@ -9,7 +9,7 @@ import {en} from './i18n/en';
 export type Lang = 'fr' | 'en';
 export const LANGS: Lang[] = ['fr', 'en'];
 export const DICTIONARIES: Record<Lang, Dict> = {fr, en};
-const STORAGE_KEY = 'pfe-connect.lang';
+const STORAGE_KEY = 'stagi.lang';
 
 function initialLang(): Lang {
   try {

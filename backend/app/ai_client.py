@@ -97,7 +97,7 @@ def match(cv_text: str, cv_skills: list[str], offer: dict) -> dict:
 
 
 # audience values of the AI module's public interface (/ai/explain): the organisation side and the student side
-AUDIENCE_ORGANISME = "company"  # value fixed by ai_module, not a PFE Connect name
+AUDIENCE_ORGANISME = "company"  # value fixed by ai_module, not a STAGI name
 AUDIENCE_ETUDIANT = "student"
 
 

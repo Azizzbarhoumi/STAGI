@@ -1,4 +1,4 @@
-"""PFE Connect entities: the classes of the class diagram (document section 5.1).
+"""STAGI entities: the classes of the class diagram (document section 5.1).
 
 Classes are PascalCase and keep the document's names; tables and columns are snake_case (mapping in
 ``deliverables/class_mapping.md``). The business methods of the diagram are camelCase methods of the
