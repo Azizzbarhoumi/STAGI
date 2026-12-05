@@ -1,4 +1,4 @@
-# PFE Connect: PostgreSQL + AI module (replay mode by default) + backend API + front end.
+# STAGI: PostgreSQL + AI module (replay mode by default) + backend API + front end.
 #   docker compose up --build -d     -> app on http://localhost:3000, API on http://localhost:8000/docs,
 #                                       AI on http://localhost:8001/docs
 # The backend applies the migrations and seeds the demo data at start-up (the seed skips if users exist).

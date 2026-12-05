@@ -9,7 +9,7 @@ import {t} from '../lib/i18n';
 
 export type Schemas = components['schemas'];
 
-const TOKEN_KEY = 'pfe-connect.token';
+const TOKEN_KEY = 'stagi.token';
 
 export const tokenStore = {
   get: (): string | null => localStorage.getItem(TOKEN_KEY),

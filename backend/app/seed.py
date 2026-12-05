@@ -32,7 +32,7 @@ from app.models import (
 from app.regles import POIDS_MODULE_IA
 from app.security import hash_password
 
-ADMIN = {"email": "admin@pfe-connect.example.com", "password": "Admin123!"}
+ADMIN = {"email": "admin@stagi.example.com", "password": "Admin123!"}
 ORG_PASSWORD = "Organisme123!"
 
 DOMAINES = ["Intelligence artificielle", "Données et BI", "Développement web", "Systèmes embarqués et IoT",

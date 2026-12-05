@@ -5,7 +5,7 @@
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
 export const t = {
-  app: {name: 'PFE Connect', tagline: 'Stages et projets de fin d’études'},
+  app: {name: 'STAGI', tagline: 'Stages et projets de fin d’études'},
   common: {
     loading: 'Chargement…',
     retry: 'Réessayer',
@@ -69,7 +69,7 @@ export const t = {
   },
   auth: {
     title: 'Connexion',
-    subtitle: 'Connectez-vous à votre compte PFE Connect.',
+    subtitle: 'Connectez-vous à votre compte STAGI.',
     email: 'Email',
     password: 'Mot de passe',
     submit: 'Se connecter',

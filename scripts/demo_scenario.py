@@ -1,4 +1,4 @@
-"""Play the PFE Connect golden path end to end through the HTTP API (no UI).
+"""Play the STAGI golden path end to end through the HTTP API (no UI).
 
     python scripts/demo_scenario.py                 # API at http://localhost:8000
     python scripts/demo_scenario.py --api http://localhost:8000 --quiet
@@ -21,7 +21,7 @@ import httpx
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "ai_module" / "data"
 
-ADMIN = ("admin@pfe-connect.example.com", "Admin123!")
+ADMIN = ("admin@stagi.example.com", "Admin123!")
 ORG_PASSWORD = "Organisme123!"
 # Per dataset: the organisation waiting for verification (it publishes the demo offer), the demo offer,
 # the students (the first one is the main student, all of them apply) and the offers visible at the end.
@@ -211,7 +211,7 @@ def main() -> int:
     c = api.post(f"/organisme/candidatures/{best['id']}/decision", rep, json={"decision": "PRESELECTIONNEE"}).json()
     check(c["statut"] == "PRESELECTIONNEE", f"{main_name} shortlisted")
     interview = api.post(f"/organisme/candidatures/{best['id']}/entretiens", rep, json={
-        "date_heure": "2026-12-10T10:00:00+01:00", "lien": "https://meet.example.com/pfe-connect-demo",
+        "date_heure": "2026-12-10T10:00:00+01:00", "lien": "https://meet.example.com/stagi-demo",
         "commentaire": "30 minutes avec le responsable de l'équipe IA"}).json()
     check(interview["statut"] == "PLANIFIE", f"interview #{interview['id']} planned for {interview['date_heure']}")
 
