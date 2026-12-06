@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from app.etats import evenements_possibles
 from app.langue import langue, langue_defaut
+from app.traduction import traduire
 from app.models import (
     CV, AnalyseCV, Candidature, Entretien, Etudiant, Message, OffreStage, Organisme, PreferenceEtudiant,
     PropositionPFE, RepresentantOrganisme, Utilisateur,
@@ -18,6 +19,9 @@ AI_UNAVAILABLE = "Analyse IA indisponible"
 def ia_statut(ok: bool, reason: str | None = None) -> IAStatut:
     if ok:
         return IAStatut(disponible=True)
+    if langue() == "en":
+        return IAStatut(disponible=False, message=f"AI analysis unavailable: {traduire(reason)}" if reason
+                        else "AI analysis unavailable")
     return IAStatut(disponible=False, message=f"{AI_UNAVAILABLE} : {reason}" if reason else AI_UNAVAILABLE)
 
 

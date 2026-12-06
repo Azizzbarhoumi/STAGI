@@ -39,3 +39,36 @@ def test_conseils_lacunes_et_explication_dans_la_langue(client, auth):
         .endswith("[fr]")
     assert client.get(f"/organisme/candidatures/{c['id']}", headers={**org, **EN}).json()["detail_matching"][
         "explication"].endswith("[en]")
+
+
+def test_notifications_dans_la_langue(client, auth):
+    h = auth(SAMI)
+    upload_cv(client, h)
+    apply(client, h)
+    org = auth(CARTHAGE)
+    fr = client.get("/notifications", headers=org).json()[0]["message"]
+    en = client.get("/notifications", headers={**org, **EN}).json()[0]["message"]
+    assert fr.startswith("Nouvelle candidature de Sami") and en.startswith("New application from Sami")
+
+
+def test_messages_de_l_api_dans_la_langue(client, auth):
+    h = auth(SAMI)
+    assert client.get("/etudiant/cvs/999", headers=h).json()["detail"] == "CV introuvable"
+    assert client.get("/etudiant/cvs/999", headers={**h, **EN}).json()["detail"] == "CV not found"
+    r = client.post("/etudiant/candidatures", headers={**h, **EN}, json={"offre_id": OFFRE_CARTHAGE}).json()
+    assert r["detail"]["message"] == "Upload a CV before applying."
+    upload_cv(client, h)
+    c = apply(client, h).json()
+    assert client.post(f"/etudiant/candidatures/{c['id']}/retirer", headers={**h, **EN}).status_code == 200
+    again = client.post(f"/etudiant/candidatures/{c['id']}/retirer", headers={**h, **EN}).json()["detail"]
+    assert again.startswith("The application is withdrawn"), again
+
+
+def test_anciennes_notifications_traduites():
+    from app.traduction import notification_en
+    assert notification_en("Message de Ahmed Aziz Barhoumi sur « Medical Chatbot » : hey yossri") == \
+        "Message from Ahmed Aziz Barhoumi about “Medical Chatbot”: hey yossri"
+    assert notification_en("Votre organisme kesah est vérifié : vous pouvez publier vos offres") == \
+        "Your organisation kesah is verified: you can publish your offers"
+    assert notification_en("Votre candidature pour « X » chez Y a été acceptée : bravo") == \
+        "Your application for “X” at Y was accepted: bravo"

@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class ORM(BaseModel):
@@ -17,6 +17,12 @@ class ORM(BaseModel):
 
 class Ok(BaseModel):
     message: str
+
+    @field_validator("message")
+    @classmethod
+    def _langue(cls, v: str) -> str:
+        from app.traduction import traduire
+        return traduire(v)  # in English when the request asks for it (X-Lang: en)
 
 
 # --- auth and account (CU01 to CU04) -----------------------------------------------------------------
@@ -504,7 +510,7 @@ class ProfilEtudiantOut(BaseModel):
 class NotificationOut(ORM):
     id: int
     type: str
-    message: str
+    message: str = Field(validation_alias=AliasChoices("texte", "message"))  # in the request's language
     lien: str | None
     lue: bool
     date_envoi: datetime

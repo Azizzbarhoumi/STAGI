@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
@@ -11,6 +13,7 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.etats import ErreurMetier, TransitionInterdite
 from app.langue import definir_langue, reinitialiser_langue
+from app.traduction import traduire, traduire_detail
 from app.routers import admin, auth, candidatures, compte, etudiant, notifications, organisme, public, signalements
 
 app = FastAPI(
@@ -37,12 +40,19 @@ app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, al
 
 @app.exception_handler(TransitionInterdite)
 def _transition(_: Request, e: TransitionInterdite):
-    return JSONResponse(status_code=409, content={"detail": str(e)})
+    return JSONResponse(status_code=409, content={"detail": traduire(str(e))})
 
 
 @app.exception_handler(ErreurMetier)
 def _metier(_: Request, e: ErreurMetier):
-    return JSONResponse(status_code=422, content={"detail": str(e)})
+    return JSONResponse(status_code=422, content={"detail": traduire(str(e))})
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http(request: Request, e: StarletteHTTPException):
+    """The French messages of the routes, in English when the request asks for it (X-Lang: en)."""
+    e.detail = traduire_detail(e.detail)
+    return await http_exception_handler(request, e)
 
 
 for r in (auth, compte, public, etudiant, organisme, candidatures, notifications, signalements, admin):

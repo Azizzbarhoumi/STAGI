@@ -51,16 +51,20 @@ def envoyer_email(db: Session, destinataire: str, sujet: str, corps: str) -> Non
     db.info.setdefault(_FILE, []).append(Email(destinataire, sujet, corps))
 
 
-def notifier(db: Session, utilisateur: Utilisateur, type_: TypeNotification, message: str,
+Texte = str | tuple[str, str]  # French text, or (French, English)
+
+
+def notifier(db: Session, utilisateur: Utilisateur, type_: TypeNotification, texte: Texte,
              lien: str | None = None, email: bool = True) -> Notification:
-    n = Notification(utilisateur=utilisateur, type=str(type_), message=message, lien=lien)
+    message, message_en = texte if isinstance(texte, tuple) else (texte, None)
+    n = Notification(utilisateur=utilisateur, type=str(type_), message=message, message_en=message_en, lien=lien)
     db.add(n)
     if email and utilisateur.recevoir_emails:
         envoyer_email(db, utilisateur.email, f"STAGI : {message[:80]}", message)
     return n
 
 
-def notifier_admins(db: Session, type_: TypeNotification, message: str, lien: str | None = None) -> None:
+def notifier_admins(db: Session, type_: TypeNotification, message: Texte, lien: str | None = None) -> None:
     for admin in db.scalars(select(Utilisateur).where(Utilisateur.role == "administrateur")):
         notifier(db, admin, type_, message, lien)
 

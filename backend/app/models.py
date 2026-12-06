@@ -733,6 +733,7 @@ class Notification(Base):
     utilisateur_id: Mapped[int] = mapped_column(ForeignKey("utilisateur.id", ondelete="CASCADE"), index=True)
     type: Mapped[str] = mapped_column(String(30))
     message: Mapped[str] = mapped_column(Text)
+    message_en: Mapped[str | None] = mapped_column(Text)  # the same text in English (FR | EN switch)
     lien: Mapped[str | None] = mapped_column(String(255))  # screen of the object concerned
     date_envoi: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     lue: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -741,6 +742,15 @@ class Notification(Base):
 
     def marquerCommeLue(self) -> None:
         self.lue = True
+
+    @property
+    def texte(self) -> str:
+        """The message in the language of the request (French when there is no English text)."""
+        from app.langue import langue
+        if langue() != "en":
+            return self.message
+        from app.traduction import notification_en
+        return self.message_en or notification_en(self.message) or self.message
 
 
 class Signalement(Base):
