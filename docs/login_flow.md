@@ -29,7 +29,7 @@ How a visitor signs in to STAGI (CU02 S'authentifier), and how the FR/EN switch 
    | Role | Home |
    |---|---|
    | Étudiant | `/etudiant/recommandations` (CU11) |
-   | Représentant d'organisme | `/organisme/offres`: offers and the applications received per offer (CU20, CU23) |
+   | Représentant d'organisme | `/organisme/offres`: offers and the applications received per offer (CU42, CU44, CU47, CU23) |
    | Administrateur | `/admin/organismes`: verification queue (CU29) |
 
 5. **Demo builds only** (`NEXT_PUBLIC_DEMO_QUICK_LOGIN=true`): under the form, the demo accounts of the selected role appear. Each shows the name, the school or the organisme, and a role badge, and one click signs in. No password is shown. In other builds the panel is not rendered.

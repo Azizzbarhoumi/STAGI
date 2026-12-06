@@ -25,49 +25,68 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "deliverables"
 
-# The use cases of docs/PFE_Connect_base_de_travail_UML.md (section 3), with their actor and the screens
-# that carry them in the front end.
-USE_CASES = [
-    ("CU01", "Créer un compte et vérifier son email", "Visiteur", "/inscription; /verifier-email"),
-    ("CU02", "S'authentifier et terminer sa session", "Visiteur", "/connexion; menu Se déconnecter"),
-    ("CU03", "Réinitialiser son mot de passe", "Visiteur", "/mot-de-passe-oublie; /reinitialiser-mot-de-passe"),
-    ("CU04", "Gérer son compte et sa confidentialité", "Utilisateur", "/compte"),
-    ("CU05", "Consulter les offres et organismes publics", "Visiteur", "/offres; /offres/:id; /organismes; /organismes/:id"),
-    ("CU06", "Gérer son profil étudiant", "Étudiant", "/etudiant/profil"),
-    ("CU07", "Gérer ses CV versionnés", "Étudiant", "/etudiant/cv"),
-    ("CU08", "Définir sa recherche et ses disponibilités", "Étudiant", "/etudiant/recherche"),
-    ("CU09", "Rechercher et filtrer les offres", "Étudiant", "/etudiant/offres"),
-    ("CU10", "Gérer ses offres favorites", "Étudiant", "/etudiant/favoris; bouton favori des offres"),
-    ("CU11", "Consulter les offres recommandées", "Étudiant", "/etudiant/recommandations (prototype 1)"),
-    ("CU12", "Consulter l'explication d'un matching", "Étudiant", "/etudiant/recommandations « Pourquoi ? »; /etudiant/offres/:id"),
-    ("CU13", "Déposer une candidature", "Étudiant", "/etudiant/offres/:id (prototype 2)"),
-    ("CU14", "Suivre ses candidatures et leur historique", "Étudiant", "/etudiant/candidatures; /etudiant/candidatures/:id"),
-    ("CU15", "Retirer une candidature", "Étudiant", "/etudiant/candidatures/:id"),
-    ("CU16", "Répondre à une proposition de PFE", "Étudiant", "/etudiant/propositions"),
-    ("CU17", "Créer et mettre à jour un organisme", "Représentant", "/inscription?type=representant; /organisme/profil"),
-    ("CU18", "Gérer les membres d'un organisme", "Représentant", "/organisme/membres"),
-    ("CU19", "Rédiger et modifier une offre PFE", "Représentant", "/organisme/offres (formulaire)"),
-    ("CU20", "Publier, suspendre ou clôturer une offre", "Représentant", "/organisme/offres"),
-    ("CU21", "Rechercher des profils étudiants visibles", "Représentant", "/organisme/profils"),
-    ("CU22", "Consulter les candidats recommandés", "Représentant", "/organisme/offres/:id/recommandes"),
-    ("CU23", "Examiner et décider sur une candidature", "Représentant", "/organisme/offres/:id/candidatures (prototype 3); /organisme/candidatures/:id"),
-    ("CU24", "Planifier et gérer un entretien", "Représentant, Étudiant", "/organisme/candidatures/:id; /organisme/entretiens; /etudiant/entretiens"),
-    ("CU25", "Envoyer une proposition de PFE", "Représentant", "/organisme/candidatures/:id"),
-    ("CU26", "Échanger des messages sur une candidature", "Étudiant, Représentant", "/etudiant/candidatures/:id; /organisme/candidatures/:id"),
-    ("CU27", "Consulter ses notifications et préférences", "Utilisateur", "/notifications; cloche; /compte"),
-    ("CU28", "Signaler un contenu ou un compte", "Utilisateur", "bouton Signaler; /signalements"),
-    ("CU29", "Vérifier les organismes", "Administrateur", "/admin/organismes"),
-    ("CU30", "Modérer les signalements et comptes", "Administrateur", "/admin/signalements; /admin/utilisateurs"),
-    ("CU31", "Gérer les référentiels et la politique de matching", "Administrateur", "/admin/referentiels; /admin/politique"),
-    ("CU32", "Consulter les indicateurs de suivi", "Administrateur, Représentant", "/admin/indicateurs; /organisme/indicateurs"),
-    ("CU33", "Contrôler la recevabilité", "(inclus dans CU13)", "/etudiant/offres/:id (contrôles avant Postuler)"),
-    ("CU34", "Calculer ou actualiser les recommandations", "(inclus dans CU11, CU22)", "calcul à la publication (CU20) et à la lecture"),
-    ("CU35", "Notifier un événement métier", "(inclus)", "/notifications; email console"),
-    ("CU36", "Consulter l'explication d'un candidat recommandé", "Représentant", "/organisme/offres/:id/recommandes « Pourquoi ? »"),
-]
+# The use cases of the final diagram (docs/diagrams/final, list in backend/app/cas_utilisation.py, mapping from the
+# first list in docs/use_case_renumbering.md), with their actor and the screens that carry them in the front end.
+sys.path.insert(0, str(ROOT / "backend"))
+from app.cas_utilisation import CAS  # noqa: E402
+
+ACTEURS_ECRANS = {
+    "CU01": ("Visiteur", "/inscription; /verifier-email"),
+    "CU02": ("Visiteur", "/connexion; menu Se déconnecter"),
+    "CU03": ("Visiteur", "/mot-de-passe-oublie; /reinitialiser-mot-de-passe"),
+    "CU04": ("Utilisateur", "/compte"),
+    "CU05": ("Visiteur", "/offres; /offres/:id; /organismes; /organismes/:id"),
+    "CU06": ("Étudiant", "/etudiant/profil"),
+    "CU07": ("Étudiant", "/etudiant/cv"),
+    "CU08": ("Étudiant", "/etudiant/recherche"),
+    "CU09": ("Étudiant", "/etudiant/offres"),
+    "CU10": ("Étudiant", "/etudiant/favoris; bouton favori des offres"),
+    "CU11": ("Étudiant", "/etudiant/recommandations (prototype 1)"),
+    "CU12": ("Étudiant", "/etudiant/recommandations « Pourquoi ? »; /etudiant/offres/:id"),
+    "CU13": ("Étudiant", "/etudiant/offres/:id (prototype 2)"),
+    "CU14": ("Étudiant", "/etudiant/candidatures; /etudiant/candidatures/:id"),
+    "CU15": ("Étudiant", "/etudiant/candidatures/:id"),
+    "CU16": ("Étudiant", "/etudiant/propositions (invitation ou sujet de PFE)"),
+    "CU17": ("Représentant", "/inscription?type=representant; /organisme/profil; /organisme/membres"),
+    "CU21": ("Représentant", "/organisme/profils"),
+    "CU22": ("Représentant", "/organisme/offres/:id/recommandes"),
+    "CU23": ("Représentant", "/organisme/offres/:id/candidatures (prototype 3); /organisme/candidatures/:id"),
+    "CU24": ("Représentant", "/organisme/candidatures/:id (créneaux); /organisme/entretiens"),
+    "CU25": ("Représentant", "/organisme/entretiens?onglet=entretenus"),
+    "CU26": ("Étudiant, Représentant", "/etudiant/candidatures/:id; /organisme/candidatures/:id"),
+    "CU27": ("Utilisateur", "/notifications; cloche; /compte"),
+    "CU28": ("Utilisateur", "bouton Signaler; /signalements"),
+    "CU29": ("Administrateur", "/admin/organismes"),
+    "CU30": ("Administrateur", "/admin/signalements; /admin/utilisateurs"),
+    "CU31": ("Administrateur", "/admin/referentiels; /admin/politique"),
+    "CU32": ("Administrateur, Représentant", "/admin/indicateurs; /organisme/indicateurs"),
+    "CU33": ("(inclus dans CU13)", "/etudiant/offres/:id (contrôles avant Postuler)"),
+    "CU34": ("(inclus dans CU11, CU22)", "calcul à la publication (CU44) et à la lecture"),
+    "CU35": ("(inclus)", "/notifications; email console"),
+    "CU36": ("Représentant", "/organisme/offres/:id/recommandes « Pourquoi ? »"),
+    "CU37": ("Étudiant", "/etudiant/offres/:id"),
+    "CU38": ("Étudiant", "/etudiant/offres (filtres); /offres"),
+    "CU39": ("Étudiant", "/etudiant/entretiens; /etudiant/candidatures/:id"),
+    "CU40": ("Étudiant", "/etudiant/entretiens (choix du créneau)"),
+    "CU41": ("Étudiant", "/etudiant/propositions (onglets Invitations, Propositions de PFE)"),
+    "CU42": ("Représentant", "/organisme/offres"),
+    "CU43": ("Représentant", "/organisme/offres (Rédiger une offre)"),
+    "CU44": ("Représentant", "/organisme/offres (Publier, Suspendre)"),
+    "CU45": ("Représentant", "/organisme/offres (Modifier)"),
+    "CU46": ("Représentant", "/organisme/offres (Supprimer un brouillon)"),
+    "CU47": ("Représentant", "/organisme/offres (Clôturer)"),
+    "CU48": ("Représentant", "/organisme/offres/:id/candidatures (filtres dans l'URL)"),
+    "CU49": ("Représentant", "/organisme/offres/:id/candidatures; /organisme/candidatures/:id"),
+    "CU50": ("Représentant", "/organisme/offres/:id/candidatures; /organisme/candidatures/:id"),
+    "CU51": ("Représentant", "/organisme/offres/:id/recommandes (Inviter à postuler)"),
+    "CU52": ("Représentant", "/organisme/candidatures/:id (Accepter, puis sujet de PFE)"),
+}
+assert set(ACTEURS_ECRANS) == set(CAS), "ACTEURS_ECRANS must list exactly the use cases of cas_utilisation.py"
+USE_CASES = [(cu, CAS[cu][0], *ACTEURS_ECRANS[cu]) for cu in sorted(CAS)]
 
 # Golden path steps (frontend/e2e/golden.spec.ts)
-GOLDEN = {"CU02", "CU07", "CU11", "CU12", "CU13", "CU20", "CU23", "CU24", "CU27", "CU29", "CU32", "CU33", "CU34", "CU35"}
+GOLDEN = {"CU02", "CU07", "CU11", "CU12", "CU13", "CU23", "CU24", "CU25", "CU27", "CU29", "CU32", "CU33", "CU34",
+          "CU35", "CU37", "CU39", "CU40", "CU44", "CU49", "CU52"}
 
 
 def cu_refs(text: str) -> list[str]:
@@ -143,7 +162,6 @@ def write_coverage(by_cu, e2e):
 
 
 def write_transitions(py):
-    sys.path.insert(0, str(ROOT / "backend"))
     from app.etats import FINAUX, TRANSITIONS  # noqa: E402
 
     results = {name: r for cls, name, r in py if "test_etats" in cls}
@@ -189,8 +207,8 @@ def write_report(by_cu, e2e, py):
     py_ok = sum(r == "passed" for *_, r in py)
     states = [n for c, n, r in py if "test_etats" in c]
     states_ok = sum(1 for c, n, r in py if "test_etats" in c and r == "passed")
-    log = OUT / "tests" / "golden_time.txt"
-    golden_s = log.read_text(encoding="utf-8").strip() if log.exists() else "under 60"
+    times = [OUT / "tests" / f for f in ("golden_time.txt", "golden_time_en.txt")]
+    golden_s = " / ".join(f.read_text(encoding="utf-8").strip() for f in times if f.exists()) or "under 60"
     n_routes = sum(len(v) for k, v in by_cu.items() if k != "(aucun)")
     table = "".join(
         f"<tr><td class=cu>{esc(r['cu'])}</td><td>{esc(r['titre'])}</td><td>{esc(r['acteur'])}</td>"

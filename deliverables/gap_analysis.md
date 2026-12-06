@@ -1,5 +1,9 @@
 # STAGI: gap analysis against the UML document
 
+> Written before the work with the first numbering of the use cases (CU01–CU36 of the group document) and the
+> vocabulary of the code of that time. The final numbering (CU01–CU52) and its mapping are in
+> `docs/use_case_renumbering.md`.
+
 Reference: `docs/PFE_Connect_base_de_travail_UML.md` (5 Dec 2026). Compared with the STAGI code on `main` at 9d60117
 (backend FastAPI + SQLAlchemy, front end React 19 + Astryx, AI module in replay mode).
 The corrected use case PDF (`DCU_PFE_CONNECT_corrige.pdf`) is not in the repository; `docs/diagrams/` holds three

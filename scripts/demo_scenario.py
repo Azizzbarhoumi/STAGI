@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -147,7 +148,7 @@ def main() -> int:
     check(any(n["type"] == "VALIDATION_ORGANISME" for n in notes), "representative notified: " + (notes[0]["message"] if notes else "-"))
 
     # 2 ---------------------------------------------------------------------------------
-    step(2, f"CU20 The representative publishes the offer '{OFFER_TITLE}'")
+    step(2, f"CU44 The representative publishes the offer '{OFFER_TITLE}'")
     offer = next(o for o in api.get("/organisme/offres", rep) if o["titre"] == OFFER_TITLE)
     say(f"  offer #{offer['id']} status before: {offer['statut']}")
     if offer["statut"] != "PUBLIEE":
@@ -182,7 +183,7 @@ def main() -> int:
     say(f"  Pourquoi ? {top['conseil']}")
 
     # 4 ---------------------------------------------------------------------------------
-    step(4, f"CU13 + CU33 {main_name} opens the offer and applies with a CV and a cover letter; the others apply too")
+    step(4, f"CU37 + CU13 + CU33 {main_name} opens the offer and applies with a CV and a cover letter; the others apply too")
     detail = api.get(f"/etudiant/offres/{offer_id}", tokens[main_key])
     check(detail["recevabilite"] == [] or detail["candidature_id"] is not None, "CU33 checks pass before applying")
     for key in STUDENTS:
@@ -194,7 +195,8 @@ def main() -> int:
     check(any(c["offre"]["id"] == offer_id for c in mine), f"{main_name}'s application listed with status " + mine[0]["statut"])
 
     # 5 ---------------------------------------------------------------------------------
-    step(5, f"CU23 + CU24 The representative opens the applications sorted by score, shortlists {main_name}, plans an interview")
+    step(5, f"CU23 + CU49 + CU24 The representative opens the applications sorted by score, shortlists {main_name}, "
+            "proposes two slots")
     ranked = api.get(f"/organisme/offres/{offer_id}/candidatures", rep)
     for c in ranked:
         say(f"  {c['rang']}. {c['etudiant']['prenom']} {c['etudiant']['nom']}: match {c['score_matching']}, "
@@ -210,25 +212,50 @@ def main() -> int:
     check(pdf.status_code == 200 and pdf.content.startswith(b"%PDF"), f"candidate CV PDF downloadable ({len(pdf.content)} bytes)")
     c = api.post(f"/organisme/candidatures/{best['id']}/decision", rep, json={"decision": "PRESELECTIONNEE"}).json()
     check(c["statut"] == "PRESELECTIONNEE", f"{main_name} shortlisted")
+    demain = (datetime.now(timezone.utc) + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
+    slots = [demain.isoformat(), (demain + timedelta(days=1, hours=4)).isoformat()]  # 10:00 and 14:00 in Tunis
     interview = api.post(f"/organisme/candidatures/{best['id']}/entretiens", rep, json={
-        "date_heure": "2026-12-10T10:00:00+01:00", "lien": "https://meet.example.com/stagi-demo",
+        "creneaux": slots, "lien": "https://meet.example.com/stagi-demo",
         "commentaire": "30 minutes avec le responsable de l'équipe IA"}).json()
-    check(interview["statut"] == "PLANIFIE", f"interview #{interview['id']} planned for {interview['date_heure']}")
+    check(interview["statut"] == "PLANIFIE" and len(interview["creneaux"]) == 2,
+          f"interview #{interview['id']} proposed with 2 slots: {', '.join(interview['creneaux'])}")
+    r = api.post(f"/organisme/candidatures/{best['id']}/decision", rep, expect=(409,), json={"decision": "ACCEPTEE"})
+    check(r.json()["detail"]["code"] == "ENTRETIEN_NON_TERMINE", "CU52 guard: accepting before a finished interview "
+          "is refused (ENTRETIEN_NON_TERMINE)")
 
     # 6 ---------------------------------------------------------------------------------
-    step(6, f"CU27 + CU24 {main_name} reads the notifications and confirms the interview")
+    step(6, f"CU27 + CU39 + CU40 {main_name} reads the notifications and chooses the first slot")
     notes = api.get("/notifications", tokens[main_key], params={"non_lues": True})
     for n in notes:
         say(f"  - [{n['type']}] {n['message']}")
     got = {n["type"] for n in notes}
     check({"PRESELECTION", "ENTRETIEN"} <= got, "shortlist and interview notifications received")
-    conf = api.post(f"/etudiant/entretiens/{interview['id']}/confirmer", tokens[main_key]).json()
-    check(conf["statut"] == "CONFIRME", "interview confirmed")
+    conf = api.post(f"/etudiant/entretiens/{interview['id']}/choisir", tokens[main_key],
+                    json={"creneau": interview["creneaux"][0]}).json()
+    check(conf["statut"] == "CONFIRME" and conf["date_heure"] == interview["creneaux"][0],
+          f"slot chosen, interview confirmed for {conf['date_heure']}")
     api.post("/notifications/tout-lu", tokens[main_key])
     check(api.get("/notifications", rep)[0]["type"] == "ENTRETIEN", "representative notified of the confirmation")
 
     # 7 ---------------------------------------------------------------------------------
-    step(7, "CU32 The administrator opens the indicators")
+    step(7, "CU24 + CU25 + CU52 The interview seeded for yesterday is marked as finished; the candidate appears in "
+            "« Candidats entretenus » and is accepted")
+    passe = [e for e in api.get("/organisme/entretiens", rep) if "terminer" in e["actions_possibles"]]
+    if not passe:
+        say("  (no past confirmed interview in this dataset: the seed adds one only to demo-v1)")
+    else:
+        e = passe[0]
+        done = api.post(f"/organisme/entretiens/{e['id']}/terminer", rep).json()
+        check(done["statut"] == "TERMINE", f"interview of {e['etudiant_nom']} ({e['date_heure']}) marked as finished")
+        rows = api.get("/organisme/candidats-entretenus", rep)
+        row = next((r for r in rows if r["candidature_id"] == e["candidature_id"]), None)
+        check(row is not None, f"{e['etudiant_nom']} listed in « Candidats entretenus »")
+        acc = api.post(f"/organisme/candidatures/{e['candidature_id']}/decision", rep,
+                       json={"decision": "ACCEPTEE"}).json()
+        check(acc["statut"] == "ACCEPTEE", f"{e['etudiant_nom']} accepted after the finished interview")
+
+    # 8 ---------------------------------------------------------------------------------
+    step(8, "CU32 The administrator opens the indicators")
     stats = api.get("/admin/indicateurs", admin)
     for k in ("utilisateurs", "organismes", "offres", "candidatures", "entretiens"):
         say(f"  {k}: {stats[k]}")

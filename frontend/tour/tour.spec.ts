@@ -236,7 +236,7 @@ test('guided tour of STAGI', async ({page}) => {
   // ---------------------------------------------------------------- student: search, favorite, report
   await step(page, 'search offers', async () => {
     await nav(page, 'Rechercher des offres');
-    await caption(page, 'Rechercher et filtrer les offres (CU09)', 'Mot-clé, ville, domaine, compétence, durée');
+    await caption(page, 'Rechercher et filtrer les offres (CU38)', 'Mot-clé, ville, domaine, compétence, durée');
     await type(page.getByLabel('Mot-clé'), 'data');
     await pause(page, 2200);
     await page.getByRole('button', {name: 'Effacer les filtres'}).click().catch(() => {});
@@ -270,7 +270,7 @@ test('guided tour of STAGI', async ({page}) => {
     await pause(page, 1500);
     const orgLink = page.locator('a[href^="/organismes/"]').first();
     applied.organisme = ((await orgLink.textContent()) ?? '').trim();
-    await caption(page, 'Détail de l’offre et Postuler (CU13)', `${applied.titre} · ${applied.organisme}`);
+    await caption(page, 'Consulter une offre et postuler (CU37, CU13)', `${applied.titre} · ${applied.organisme}`);
     await browse(page, 4);
     await caption(page, 'Contrôle de recevabilité (CU33)', 'Choix du CV, lettre de motivation, puis Postuler');
     await page.getByRole('button', {name: 'Postuler', exact: true}).scrollIntoViewIfNeeded();
@@ -300,9 +300,9 @@ test('guided tour of STAGI', async ({page}) => {
   });
   await step(page, 'other student pages', async () => {
     await nav(page, 'Entretiens');
-    await caption(page, 'Entretiens (CU24)', 'Les entretiens proposés par les organismes apparaîtront ici');
+    await caption(page, 'Entretiens (CU39, CU40)', 'Les créneaux proposés par les organismes : l’étudiant en choisit un');
     await nav(page, 'Propositions de PFE');
-    await caption(page, 'Propositions de PFE (CU16)', 'Une proposition arrive quand une candidature est acceptée');
+    await caption(page, 'Propositions (CU41, CU16)', 'Les invitations à postuler et les sujets de PFE proposés');
     await nav(page, 'Notifications');
     await caption(page, 'Notifications (CU27)');
     await nav(page, 'Mes signalements');
@@ -327,11 +327,11 @@ test('guided tour of STAGI', async ({page}) => {
   await caption(page, '2. Parcours organisme', `${rep}, représentant de ${applied.organisme || 'l’organisme'}`);
   await signInDemo(page, 'Organisme', rep);
   await step(page, 'org offers', async () => {
-    await caption(page, 'Mes offres (CU20)', 'Publier, suspendre ou clôturer ; le nombre de candidatures par offre');
+    await caption(page, 'Mes offres (CU42, CU44, CU47)', 'Publier, suspendre ou clôturer ; le nombre de candidatures par offre');
     await browse(page, 3);
     await page.getByRole('button', {name: 'Rédiger une offre'}).click();
     const d = page.getByRole('dialog');
-    await caption(page, 'Rédiger une offre (CU19)', 'Elle reste en brouillon jusqu’à sa publication');
+    await caption(page, 'Ajouter une offre (CU43)', 'Elle reste en brouillon jusqu’à sa publication');
     await type(d.getByLabel('Titre'), 'Assistant de veille technologique (LLM)');
     await type(d.getByLabel('Description'), 'Concevoir un assistant qui résume la veille technologique de l’équipe à partir de flux RSS et de rapports PDF.');
     await type(d.getByLabel('Durée (mois)'), '6');
@@ -346,23 +346,25 @@ test('guided tour of STAGI', async ({page}) => {
   await step(page, 'org applications', async () => {
     const row = page.getByRole('row').filter({hasText: applied.titre});
     await row.getByRole('link', {name: /candidature/}).click();
-    await caption(page, 'Candidatures reçues (CU23)', 'Triées par score de compatibilité, le plus élevé d’abord');
+    await caption(page, 'Candidatures reçues (CU23, CU48)', 'Triées par score, filtrables par nom, compétence, statut et score');
     await pause(page, 2000);
     await page.getByRole('link', {name: 'Examiner'}).first().click();
     await caption(page, 'Examiner une candidature', 'Profil, CV, lettre, score et « Pourquoi ce score ? »');
     await browse(page, 6);
     await page.getByRole('button', {name: 'Présélectionner'}).click();
-    await caption(page, 'Présélectionner', 'L’étudiant est notifié ; les transitions suivent la machine à états');
+    await caption(page, 'Présélectionner (CU49)', 'L’étudiant est notifié ; les transitions suivent la machine à états');
   });
   await step(page, 'org interview', async () => {
-    await caption(page, 'Planifier un entretien (CU24)', 'Date et heure de Tunis, lieu ou lien de visioconférence');
-    const day = page.getByRole('combobox', {name: /^Date et heure/});
-    await day.scrollIntoViewIfNeeded();
-    await day.fill('15/12/2026');
-    await day.press('Tab');
-    const hour = page.getByRole('combobox', {name: /^Heure de Date et heure/});
-    await hour.fill('10:00');
-    await hour.press('Enter');
+    await caption(page, 'Demander un entretien (CU24)', 'Deux à cinq créneaux à l’heure de Tunis, lieu ou lien de visioconférence');
+    for (const [n, when] of [[1, '15/12/2026'], [2, '16/12/2026']] as const) {
+      const day = page.getByRole('combobox', {name: new RegExp(`^Créneau ${n}`)});
+      await day.scrollIntoViewIfNeeded();
+      await day.fill(when);
+      await day.press('Tab');
+      const hour = page.getByRole('combobox', {name: new RegExp(`^Heure de Créneau ${n}`)});
+      await hour.fill('10:00');
+      await hour.press('Enter');
+    }
     await type(page.getByLabel('Lien de visioconférence'), 'https://meet.example.com/stagi-entretien');
     await pause(page, 800);
     await page.getByRole('button', {name: 'Planifier un entretien'}).click();
@@ -370,18 +372,27 @@ test('guided tour of STAGI', async ({page}) => {
   });
   await step(page, 'org message', async () => {
     await caption(page, 'Répondre par message (CU26)');
-    await type(page.getByLabel('Votre message'), 'Merci, l’entretien est planifié le 15 décembre à 10 h. À bientôt !');
+    await type(page.getByLabel('Votre message'), 'Merci : choisissez le créneau qui vous convient, le 15 ou le 16 décembre à 10 h.');
     await page.getByRole('button', {name: 'Envoyer', exact: true}).first().click();
     await pause(page, 1800);
   });
   await step(page, 'org accept and propose', async () => {
-    await page.getByRole('button', {name: 'Accepter'}).first().scrollIntoViewIfNeeded();
-    await page.getByRole('button', {name: 'Accepter'}).first().click();
-    await caption(page, 'Accepter la candidature', 'L’étudiant est notifié de la décision');
+    // CU52 only after a finished interview: the seed's interview of yesterday (Karim) is marked as finished
+    await nav(page, 'Entretiens');
+    await page.getByRole('button', {name: 'Marquer comme terminé'}).first().click();
+    await caption(page, 'Entretien terminé (CU24)', 'Après la date choisie, l’organisme le marque comme terminé');
+    await pause(page, 1500);
+    await page.getByRole('tab', {name: 'Candidats entretenus'}).click();
+    await caption(page, 'Candidats entretenus (CU25)', 'Les candidats dont l’entretien est terminé');
+    await pause(page, 1800);
+    await page.getByRole('link', {name: 'Examiner'}).first().click();
+    await page.getByRole('button', {name: 'Accepter', exact: true}).first().scrollIntoViewIfNeeded();
+    await page.getByRole('button', {name: 'Accepter', exact: true}).first().click();
+    await caption(page, 'Accepter le candidat (CU52)', 'L’étudiant est notifié de la décision');
     await pause(page, 1500);
     const subject = page.getByLabel('Sujet proposé');
     await subject.scrollIntoViewIfNeeded();
-    await caption(page, 'Envoyer une proposition de PFE (CU25)', 'L’étudiant a 7 jours pour répondre');
+    await caption(page, 'Envoyer une proposition de PFE (CU52)', 'L’étudiant a 7 jours pour répondre');
     await type(subject, 'Assistant RAG pour le support client : ingestion des documents, recherche hybride et évaluation des réponses.');
     const card = page.locator('div').filter({has: subject}).filter({has: page.getByRole('button', {name: 'Envoyer', exact: true})}).last();
     await card.getByRole('button', {name: 'Envoyer', exact: true}).click();
@@ -398,12 +409,12 @@ test('guided tour of STAGI', async ({page}) => {
     await nav(page, 'Profils étudiants');
     await caption(page, 'Rechercher des profils (CU21)', 'Les étudiants qui ont rendu leur profil visible');
     await nav(page, 'Entretiens');
-    await caption(page, 'Entretiens de l’organisme (CU24)', 'Annuler ou marquer comme terminé');
+    await caption(page, 'Entretiens de l’organisme (CU24, CU25)', 'Annuler, marquer comme terminé, candidats entretenus');
     await nav(page, 'Mon organisme');
     await caption(page, 'Mon organisme (CU17)');
     await browse(page, 3);
     await nav(page, 'Membres');
-    await caption(page, 'Membres de l’organisme (CU18)', 'Ajouter un représentant : il reçoit un lien d’activation');
+    await caption(page, 'Membres de l’organisme (CU17)', 'Ajouter un représentant : il reçoit un lien d’activation');
     await nav(page, 'Indicateurs');
     await caption(page, 'Indicateurs de l’organisme (CU32)');
     await browse(page, 4);
@@ -455,27 +466,30 @@ test('guided tour of STAGI', async ({page}) => {
   await signOut(page);
 
   // ---------------------------------------------------------------- student again: answers
-  await caption(page, 'Retour à l’étudiant', 'Il répond à l’entretien et à la proposition');
+  await caption(page, 'Retour à l’étudiant', 'Il choisit un créneau d’entretien');
   await signInForm(page);
   await step(page, 'student notifications', async () => {
     await page.getByRole('navigation').getByRole('link', {name: /^Notifications/}).first().click(); await pause(page, 1200);
-    await caption(page, 'Notifications (CU27)', 'Présélection, entretien, décision, proposition, messages');
+    await caption(page, 'Notifications (CU27)', 'Présélection, créneaux d’entretien, messages');
     await browse(page, 3);
   });
-  await step(page, 'student confirm interview', async () => {
+  await step(page, 'student choose a slot', async () => {
     await nav(page, 'Entretiens');
-    await page.getByRole('button', {name: 'Confirmer'}).first().click();
-    await caption(page, 'Confirmer l’entretien (CU24)', 'L’organisme est notifié');
+    await page.getByRole('radiogroup', {name: 'Choisissez un créneau'}).getByRole('radio').first().click();
+    await caption(page, 'Choisir un créneau (CU40)', 'Ou « Aucun créneau ne me convient » : l’organisme est notifié');
+    await page.getByRole('button', {name: 'Choisir ce créneau'}).click();
+    await pause(page, 1500);
   });
-  await step(page, 'student accept proposal', async () => {
-    await nav(page, 'Propositions de PFE');
-    await page.getByRole('button', {name: 'Accepter'}).first().click();
-    await caption(page, 'Accepter la proposition de PFE (CU16)', 'Le stage est confirmé');
+  await step(page, 'student proposals', async () => {
+    await nav(page, 'Propositions');
+    await caption(page, 'Propositions (CU41, CU16)', 'Invitations à postuler et sujets de PFE, acceptés ou déclinés');
+    await page.getByRole('tab', {name: 'Propositions de PFE'}).click();
+    await pause(page, 1500);
   });
   await step(page, 'student history', async () => {
     await nav(page, 'Mes candidatures');
     await page.locator('a[href^="/etudiant/candidatures/"]').first().click();
-    await caption(page, 'Historique complet', 'En attente, présélectionnée, acceptée ; entretien et messages');
+    await caption(page, 'Historique complet', 'En attente, présélectionnée ; créneau choisi et messages');
     await browse(page, 6);
   });
   await caption(page, 'STAGI', 'Merci !');

@@ -2,8 +2,10 @@
 
 STAGI is an internship and PFE (projet de fin d'études) platform for students, organismes (companies,
 labs, administrations) and an administrator. It follows the group's UML document
-`docs/PFE_Connect_base_de_travail_UML.md`: its 36 use cases, its class diagram, its enumerations and its state
-diagram. The interface is in French by default, with an English switch.
+`docs/PFE_Connect_base_de_travail_UML.md` and the final UML diagrams of `docs/diagrams/final/`: the use cases
+CU01–CU52 of the final use case diagram (list in `backend/app/cas_utilisation.py`, mapping from the first numbering
+in `docs/use_case_renumbering.md`, diagram fixes still needed in `docs/diagram_changes_needed.md`), the class
+diagram, the enumerations and the state diagram. The interface is in French by default, with an English switch.
 
 ```
 STAGI/
@@ -88,7 +90,7 @@ design system (0.7.18), icons from Heroicons, and no other component library.
 - **Responsive.** Checked at 390 px and 1366 px (screenshots in `deliverables/screenshots/`).
 - **Spaces.** Visiteur (public offers and organismes, sign-up, sign-in, password reset), Étudiant, Représentant
   d'organisme, Administrateur. The three prototype screens of the document are `/etudiant/recommandations`
-  (CU11, CU12), `/etudiant/offres/:id` (CU13) and `/organisme/offres/:id/candidatures` (CU23).
+  (CU11, CU12), `/etudiant/offres/:id` (CU37, CU13) and `/organisme/offres/:id/candidatures` (CU23, CU48).
 
 Development server, with the backend on port 8000:
 

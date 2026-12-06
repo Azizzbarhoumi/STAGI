@@ -64,14 +64,14 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 </head>
 <body>
 <header class="band">
-  <h1>STAGI now covers all {{DONE}} of {{TOTAL}} use cases of the UML document</h1>
+  <h1>STAGI covers {{DONE}} of {{TOTAL}} use cases of the final UML diagram (CU01–CU52)</h1>
   <p class="lede">The prototype was brought in line with <code>docs/PFE_Connect_base_de_travail_UML.md</code>: the classes,
   enumerations and state machines of section 5, a French interface with an English switch, the Visiteur, Étudiant,
   Représentant and Administrateur spaces, and the three prototype screens. Every figure below comes from a test result
   file in this folder. The AI module ran in replay mode with no key.</p>
   <div class="figs">
     <div class="hero"><b>{{DONE}}/{{TOTAL}}</b><span>use cases Done, each with routes, a screen and a passing browser test</span></div>
-    <div><b>{{GOLDEN_S}} s</b><span>golden path in the browser, 9 steps, limit 60 s</span></div>
+    <div><b>{{GOLDEN_S}} s</b><span>golden path in the browser, French / English, limit 60 s each</span></div>
     <div><b>{{E2E_OK}}/{{E2E}}</b><span>browser tests passed (golden, one per use case, sign-in, dictionaries)</span></div>
     <div><b>{{PY_OK}}/{{PY}}</b><span>backend tests passed, {{ST_OK}} of them on state transitions</span></div>
   </div>
@@ -96,7 +96,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     </figure>
     <figure class="spec">
       <div class="shots"><img src="screenshots/prototype-3-candidatures-recues-1366.png" alt="Applications received at 1366 px" loading="lazy"><img src="screenshots/prototype-3-candidatures-recues-390.png" alt="Applications received at 390 px" loading="lazy"></div>
-      <figcaption><b>3. Candidatures reçues</b> (CU23). Sorted by score, with Présélectionner, Accepter and Refuser offered only when the state machine allows them. On phones the table becomes a list.</figcaption>
+      <figcaption><b>3. Candidatures reçues</b> (CU23, CU48). Sorted by score, filtered by name or skill, status and minimum score, with Présélectionner (CU49), Refuser (CU50) and Accepter (CU52, only after a finished interview) offered only when the state machine allows them. On phones the table becomes a list.</figcaption>
     </figure>
   </div>
 </section>

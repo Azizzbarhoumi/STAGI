@@ -1,5 +1,5 @@
 /**
- * One smoke test per use case of the final diagram (CU01–CU52, without CU18–CU20 which no longer exist): the screen
+ * One smoke test per use case of the final diagram (CU01–CU52; the numbers 18 to 20 no longer exist): the screen
  * opens for the right role, shows its title and the control the use case needs. Runs after the golden path
  * (project dependency), on the data its English run leaves: Atlas verified, offer 1 published, Sami's CV, his
  * shortlisted application and confirmed interview, Karim accepted after his finished interview. French UI, AI
