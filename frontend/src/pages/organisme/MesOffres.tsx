@@ -1,4 +1,4 @@
-/** CU19 Rédiger et modifier + CU20 Publier, suspendre ou clôturer une offre. */
+/** CU42 Consulter ses offres, with CU44 Publier ou suspendre, CU47 Clôturer and CU46 Supprimer (a draft). */
 import {useState} from 'react';
 import {VStack} from '@astryxdesign/core/VStack';
 import {HStack} from '@astryxdesign/core/HStack';

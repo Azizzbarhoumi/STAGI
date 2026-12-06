@@ -1,4 +1,4 @@
-/** CU10 Gérer ses offres favorites: add or remove an offer, from the list, the detail or the favourites page. */
+/** CU10 Consulter ses offres favorites: add or remove an offer, from the list, the detail or the favourites page. */
 import {Button} from '@astryxdesign/core/Button';
 import {Icon} from '@astryxdesign/core/Icon';
 import {BookmarkIcon} from '@heroicons/react/24/outline';

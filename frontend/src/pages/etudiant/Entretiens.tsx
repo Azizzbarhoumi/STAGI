@@ -1,4 +1,4 @@
-/** CU39 Consulter ses entretiens and CU40 Choisir un créneau (étudiant): choose a slot or decline them, cancel a confirmed one. */
+/** CU39 Consulter une demande d'entretien and CU40 Choisir un créneau (étudiant): choose a slot or decline them, cancel a confirmed one. */
 import {VStack} from '@astryxdesign/core/VStack';
 import {Grid} from '@astryxdesign/core/Grid';
 import {Text} from '@astryxdesign/core/Text';

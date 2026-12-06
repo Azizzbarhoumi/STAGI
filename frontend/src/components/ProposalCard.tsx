@@ -1,4 +1,4 @@
-/** CU16 Répondre à une proposition de PFE (student) and its status (organisme). */
+/** CU41 Consulter une proposition and CU16 Répondre, for a PFE subject (student) and its status (organisme). */
 import {VStack} from '@astryxdesign/core/VStack';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Card} from '@astryxdesign/core/Card';

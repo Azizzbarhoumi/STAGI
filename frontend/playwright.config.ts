@@ -26,6 +26,8 @@ export default defineConfig({
   projects: [
     {name: 'golden', testMatch: /golden\.spec\.ts/},
     {name: 'smoke', testMatch: /smoke\.spec\.ts/, dependencies: ['golden']},
+    // resets the data itself: runs after the smoke tests, which use what the golden path leaves
+    {name: 'alignment', testMatch: /alignment\.spec\.ts/, dependencies: ['smoke']},
     {name: 'ui', testMatch: /(login|i18n-keys)\.spec\.ts/},
   ],
   use: {

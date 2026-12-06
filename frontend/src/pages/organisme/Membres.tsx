@@ -1,4 +1,4 @@
-/** CU18 Gérer les membres d'un organisme (add a representative: activation link by email; remove). */
+/** CU17 Créer et mettre à jour un organisme, its members (add a representative: activation link by email; remove). */
 import {useState} from 'react';
 import {VStack} from '@astryxdesign/core/VStack';
 import {HStack} from '@astryxdesign/core/HStack';

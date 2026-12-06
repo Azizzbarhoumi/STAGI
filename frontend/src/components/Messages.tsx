@@ -1,4 +1,4 @@
-/** CU26 Échanger des messages sur une candidature (student and organisme side). */
+/** CU26 Échanger des messages dans une candidature (student and organisme side). */
 import {useState} from 'react';
 import {VStack} from '@astryxdesign/core/VStack';
 import {HStack} from '@astryxdesign/core/HStack';

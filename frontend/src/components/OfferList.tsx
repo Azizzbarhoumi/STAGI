@@ -1,5 +1,5 @@
 /**
- * CU05 / CU09: the published offers with their filters (keyword, city, domain, skill, maximum duration).
+ * CU05 / CU09: the published offers with their CU38 filters (keyword, city, domain, skill, maximum duration).
  * The same list serves the Visiteur and the Étudiant; the student also gets the favourite toggle (CU10).
  */
 import {useState} from 'react';

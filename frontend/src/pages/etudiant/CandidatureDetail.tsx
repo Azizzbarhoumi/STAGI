@@ -1,4 +1,4 @@
-/** CU14 detail and history, CU15 Retirer, CU24 interviews, CU16 proposition, CU26 messages. */
+/** CU14 detail and history, CU15 Retirer, CU39/CU40 interviews and slot choice, CU41/CU16 PFE proposal, CU26 messages. */
 import {useState} from 'react';
 import {useParams} from 'react-router';
 import {VStack} from '@astryxdesign/core/VStack';

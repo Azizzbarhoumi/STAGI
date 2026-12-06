@@ -1,4 +1,4 @@
-/** CU05 Consulter les offres et organismes publics (Visiteur), with the CU09 filters. */
+/** CU05 Consulter les offres et organismes publics (Visiteur), with the CU38 filters. */
 import {VStack} from '@astryxdesign/core/VStack';
 import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';

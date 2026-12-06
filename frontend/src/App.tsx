@@ -13,7 +13,7 @@ import {RouterLink} from './components/RouterLink';
 import {Loading} from './components/States';
 
 // Visiteur
-const Offres = lazy(() => import('./pages/public/Offres')); // CU05 CU09
+const Offres = lazy(() => import('./pages/public/Offres')); // CU05 CU09 CU38
 const OffrePublique = lazy(() => import('./pages/public/OffreDetail')); // CU05
 const Organismes = lazy(() => import('./pages/public/Organismes')); // CU05
 const OrganismePublic = lazy(() => import('./pages/public/OrganismeDetail')); // CU05
@@ -28,25 +28,25 @@ const Signalements = lazy(() => import('./pages/commun/Signalements')); // CU28
 const Compte = lazy(() => import('./pages/commun/Compte')); // CU04 CU27
 // Étudiant
 const Recommandations = lazy(() => import('./pages/etudiant/Recommandations')); // CU11 CU12
-const OffresEtudiant = lazy(() => import('./pages/etudiant/Offres')); // CU09 CU10
-const OffreEtudiant = lazy(() => import('./pages/etudiant/OffreDetail')); // CU13 CU33
+const OffresEtudiant = lazy(() => import('./pages/etudiant/Offres')); // CU09 CU38
+const OffreEtudiant = lazy(() => import('./pages/etudiant/OffreDetail')); // CU37 CU13 CU33
 const Favoris = lazy(() => import('./pages/etudiant/Favoris')); // CU10
 const Candidatures = lazy(() => import('./pages/etudiant/Candidatures')); // CU14
-const CandidatureEtudiant = lazy(() => import('./pages/etudiant/CandidatureDetail')); // CU14 CU15 CU26
-const EntretiensEtudiant = lazy(() => import('./pages/etudiant/Entretiens')); // CU24
-const Propositions = lazy(() => import('./pages/etudiant/Propositions')); // CU16
+const CandidatureEtudiant = lazy(() => import('./pages/etudiant/CandidatureDetail')); // CU14 CU15 CU40 CU26
+const EntretiensEtudiant = lazy(() => import('./pages/etudiant/Entretiens')); // CU39 CU40
+const Propositions = lazy(() => import('./pages/etudiant/Propositions')); // CU41 CU16
 const MesCV = lazy(() => import('./pages/etudiant/MesCV')); // CU07
 const Profil = lazy(() => import('./pages/etudiant/Profil')); // CU06
 const Recherche = lazy(() => import('./pages/etudiant/Recherche')); // CU08
 // Représentant d'organisme
-const MesOffres = lazy(() => import('./pages/organisme/MesOffres')); // CU19 CU20
-const OffreCandidatures = lazy(() => import('./pages/organisme/OffreCandidatures')); // CU23
-const CandidatureOrganisme = lazy(() => import('./pages/organisme/CandidatureDetail')); // CU23 CU24 CU25 CU26
-const CandidatsRecommandes = lazy(() => import('./pages/organisme/CandidatsRecommandes')); // CU22 CU36
+const MesOffres = lazy(() => import('./pages/organisme/MesOffres')); // CU42 CU44 CU46 CU47
+const OffreCandidatures = lazy(() => import('./pages/organisme/OffreCandidatures')); // CU23 CU48 CU49 CU50 CU52
+const CandidatureOrganisme = lazy(() => import('./pages/organisme/CandidatureDetail')); // CU23 CU49 CU50 CU52 CU24 CU26
+const CandidatsRecommandes = lazy(() => import('./pages/organisme/CandidatsRecommandes')); // CU22 CU36 CU51
 const Profils = lazy(() => import('./pages/organisme/Profils')); // CU21
-const EntretiensOrganisme = lazy(() => import('./pages/organisme/Entretiens')); // CU24
+const EntretiensOrganisme = lazy(() => import('./pages/organisme/Entretiens')); // CU24 CU25
 const Organisme = lazy(() => import('./pages/organisme/Organisme')); // CU17
-const Membres = lazy(() => import('./pages/organisme/Membres')); // CU18
+const Membres = lazy(() => import('./pages/organisme/Membres')); // CU17 (members)
 const IndicateursOrganisme = lazy(() => import('./pages/organisme/Indicateurs')); // CU32
 // Administrateur
 const AdminOrganismes = lazy(() => import('./pages/admin/Organismes')); // CU29

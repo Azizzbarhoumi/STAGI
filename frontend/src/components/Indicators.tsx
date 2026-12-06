@@ -1,4 +1,4 @@
-/** CU32 Consulter les indicateurs de suivi: global (administrateur) or for one organisme (représentant). */
+/** CU32 Consulter les indicateurs et statistiques de réussite: global (administrateur) or for one organisme (représentant). */
 import {VStack} from '@astryxdesign/core/VStack';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Grid} from '@astryxdesign/core/Grid';

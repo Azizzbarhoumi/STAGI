@@ -62,19 +62,19 @@ const NAV = (): Record<Role, NavEntry[]> => ({
     {to: '/etudiant/offres', label: t.nav.searchOffers, icon: MagnifyingGlassIcon}, // CU09
     {to: '/etudiant/favoris', label: t.nav.favorites, icon: BookmarkIcon}, // CU10
     {to: '/etudiant/candidatures', label: t.nav.myApplications, icon: ClipboardDocumentListIcon}, // CU14 CU15 CU26
-    {to: '/etudiant/entretiens', label: t.nav.interviews, icon: CalendarDaysIcon}, // CU24
+    {to: '/etudiant/entretiens', label: t.nav.interviews, icon: CalendarDaysIcon}, // CU39 CU40
     {to: '/etudiant/propositions', label: t.nav.proposals, icon: DocumentCheckIcon}, // CU41, CU16
     {to: '/etudiant/cv', label: t.nav.myCv, icon: DocumentTextIcon}, // CU07
     {to: '/etudiant/profil', label: t.nav.profile, icon: UserCircleIcon}, // CU06
     {to: '/etudiant/recherche', label: t.nav.search, icon: AdjustmentsHorizontalIcon}, // CU08
   ],
   representant: [
-    {to: '/organisme/offres', label: t.nav.myOffers, icon: BriefcaseIcon}, // CU19 CU20 CU22 CU23
-    {to: '/organisme/entretiens', label: t.nav.interviews, icon: CalendarDaysIcon}, // CU24
+    {to: '/organisme/offres', label: t.nav.myOffers, icon: BriefcaseIcon}, // CU42 CU43 CU44 CU45 CU46 CU47 CU22 CU23
+    {to: '/organisme/entretiens', label: t.nav.interviews, icon: CalendarDaysIcon}, // CU24 CU25
     {to: '/organisme/profils', label: t.nav.profiles, icon: MagnifyingGlassIcon}, // CU21
     {to: '/organisme/indicateurs', label: t.nav.indicators, icon: ChartBarIcon}, // CU32
     {to: '/organisme/profil', label: t.nav.organisme, icon: BuildingOffice2Icon}, // CU17
-    {to: '/organisme/membres', label: t.nav.members, icon: UserGroupIcon}, // CU18
+    {to: '/organisme/membres', label: t.nav.members, icon: UserGroupIcon}, // CU17 (members)
   ],
   administrateur: [
     {to: '/admin/organismes', label: t.nav.verify, icon: CheckBadgeIcon}, // CU29

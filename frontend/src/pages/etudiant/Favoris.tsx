@@ -1,4 +1,4 @@
-/** CU10 Gérer ses offres favorites. */
+/** CU10 Consulter ses offres favorites. */
 import {VStack} from '@astryxdesign/core/VStack';
 import {Grid} from '@astryxdesign/core/Grid';
 import {Button} from '@astryxdesign/core/Button';

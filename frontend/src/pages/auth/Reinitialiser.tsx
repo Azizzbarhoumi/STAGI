@@ -1,4 +1,4 @@
-/** CU03, second step: the link of the email sets a new password (it also activates an invited member, CU18). */
+/** CU03, second step: the link of the email sets a new password (it also activates an invited member, CU17). */
 import {useState} from 'react';
 import {useSearchParams} from 'react-router';
 import {TextInput} from '@astryxdesign/core/TextInput';

@@ -1,4 +1,4 @@
-/** CU19 Rédiger et modifier une offre PFE (a draft, or a suspended offer). */
+/** CU43 Ajouter une offre and CU45 Modifier une offre (a draft, or a suspended offer). */
 import {useEffect, useState} from 'react';
 import {VStack} from '@astryxdesign/core/VStack';
 import {HStack} from '@astryxdesign/core/HStack';

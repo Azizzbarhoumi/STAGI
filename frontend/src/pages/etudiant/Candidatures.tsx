@@ -1,4 +1,4 @@
-/** CU14 Suivre ses candidatures et leur historique. */
+/** CU14 Gérer ses candidatures: the list and the status of each, with its history. */
 import {VStack} from '@astryxdesign/core/VStack';
 import {Card} from '@astryxdesign/core/Card';
 import {Text} from '@astryxdesign/core/Text';

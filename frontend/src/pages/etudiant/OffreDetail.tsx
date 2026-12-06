@@ -1,4 +1,4 @@
-/** Prototype screen 2. CU13 Déposer une candidature: offer detail, CV choice, cover letter, "Postuler" (CU33 checks shown). */
+/** Prototype screen 2. CU37 Consulter une offre and CU13 Déposer une candidature: offer detail, CV choice, cover letter, "Postuler" (CU33 checks shown). */
 import {useEffect, useState} from 'react';
 import {useParams} from 'react-router';
 import {VStack} from '@astryxdesign/core/VStack';

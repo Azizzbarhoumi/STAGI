@@ -1,4 +1,4 @@
-/** CU09 Rechercher et filtrer les offres, with CU10 favourites. */
+/** CU09 Consulter les offres, with CU38 Rechercher et filtrer and the CU10 favourite toggle. */
 import {VStack} from '@astryxdesign/core/VStack';
 import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';

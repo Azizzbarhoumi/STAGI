@@ -1,4 +1,7 @@
-/** CU23 examine (CV, score, explanation, letter) and decide; CU24 plan an interview; CU25 proposition; CU26 messages. */
+/**
+ * CU23 an application (CV, score, explanation, letter); the decisions CU49 Présélectionner, CU50 Refuser, CU52 Accepter
+ * (after a finished interview) and the PFE subject sent after the acceptance; CU24 propose slots; CU26 messages.
+ */
 import {useState} from 'react';
 import {useParams} from 'react-router';
 import {VStack} from '@astryxdesign/core/VStack';
