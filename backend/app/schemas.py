@@ -367,16 +367,23 @@ class DecisionIn(BaseModel):
 
 
 class EntretienIn(BaseModel):
-    date_heure: datetime
+    """CU24: 2 to 5 slots (checked by Entretien.verifierCreneaux, with error codes)."""
+    creneaux: list[datetime] = Field(max_length=20)
     lieu: str | None = None
     lien: str | None = None
     commentaire: str | None = None
 
 
+class ChoixCreneauIn(BaseModel):
+    """CU40: one of the slots of the interview."""
+    creneau: datetime
+
+
 class EntretienOut(BaseModel):
     id: int
     candidature_id: int
-    date_heure: datetime
+    date_heure: datetime  # the chosen slot, or the earliest one while none is chosen
+    creneaux: list[datetime] = []
     lieu: str | None
     lien: str | None
     statut: str
@@ -481,6 +488,47 @@ class CandidatureOrganismeOut(BaseModel):
     nb_messages: int
     texte_cv: str | None = None
     actions_possibles: list[str]
+    # CU52 guard: why « Accepter » is disabled (a PRESELECTIONNEE application without a finished interview)
+    acceptation_bloquee: str | None = None
+
+
+class CandidatEntretenuOut(BaseModel):
+    """CU25: a candidate with a finished interview."""
+    candidature_id: int
+    etudiant: EtudiantMini
+    offre_id: int
+    offre_titre: str
+    date_entretien: datetime
+    score_matching: float | None
+    statut: str
+    actions_possibles: list[str]
+
+
+class InvitationIn(BaseModel):
+    """CU51: the recommended student to invite, and an optional message."""
+    etudiant_id: int
+    message: str | None = Field(None, max_length=2000)
+
+
+class InvitationOut(BaseModel):
+    """CU51 (organisme) and CU41 (student): an invitation to apply to an offer."""
+    id: int
+    statut: str
+    message: str
+    date_envoi: datetime
+    date_expiration: datetime
+    date_reponse: datetime | None
+    offre: OffreOut
+    etudiant_id: int
+    etudiant_nom: str
+    score: float | None = None  # the student's matching score for the offer (CU11), when known
+    candidature_id: int | None = None  # the application made after it, if any
+
+
+class InvitationStatutOut(BaseModel):
+    id: int
+    statut: str
+    date_expiration: datetime
 
 
 class CandidatRecommandeOut(BaseModel):
@@ -493,6 +541,7 @@ class CandidatRecommandeOut(BaseModel):
     competences_manquantes: list[str]
     candidature_id: int | None
     disponibilite: PreferenceOut | None
+    invitation: InvitationStatutOut | None = None  # CU51: the latest invitation to this offer
 
 
 class ExplicationOut(BaseModel):

@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import pytest
 
-from tests.conftest import ADMIN_EMAIL, ATLAS, CARTHAGE, KARIM, MEDINA, OFFRE_CARTHAGE, SAMI, YASMINE, apply, upload_cv
+from tests.conftest import (
+    ADMIN_EMAIL, ATLAS, CARTHAGE, KARIM, MEDINA, OFFRE_CARTHAGE, SAMI, YASMINE, apply, creneaux, planifier, upload_cv,
+)
 
 
 @pytest.fixture()
@@ -13,9 +15,8 @@ def dossier(client, auth):
     cv = upload_cv(client, sami).json()
     c = apply(client, sami).json()
     client.post(f"/organisme/candidatures/{c['id']}/decision", headers=org, json={"decision": "PRESELECTIONNEE"})
-    e = client.post(f"/organisme/candidatures/{c['id']}/entretiens", headers=org,
-                    json={"date_heure": "2030-01-10T10:00:00+01:00", "lieu": "Tunis"}).json()
-    return {"cand": c["id"], "cv": cv["id"], "entretien": e["id"]}
+    e = planifier(client, org, c["id"]).json()
+    return {"cand": c["id"], "cv": cv["id"], "entretien": e["id"], "creneau": e["creneaux"][0]}
 
 
 # --- a student cannot read another student's data -------------------------------------------------------------
@@ -44,7 +45,10 @@ def test_etudiant_ne_postule_pas_avec_le_cv_d_un_autre(client, auth, dossier):
 
 def test_etudiant_ne_confirme_pas_l_entretien_d_un_autre(client, auth, dossier):
     y = auth(YASMINE)
-    assert client.post(f"/etudiant/entretiens/{dossier['entretien']}/confirmer", headers=y).status_code == 404
+    ent = dossier["entretien"]
+    assert client.post(f"/etudiant/entretiens/{ent}/choisir", headers=y,
+                       json={"creneau": dossier["creneau"]}).status_code == 404
+    assert client.post(f"/etudiant/entretiens/{ent}/decliner", headers=y).status_code == 404
     assert client.get("/etudiant/entretiens", headers=y).json() == []
 
 
@@ -57,7 +61,8 @@ def test_organisme_ne_lit_pas_les_candidatures_d_un_autre(client, auth, dossier)
     assert client.get(f"/organisme/candidatures/{c}/cv", headers=m).status_code == 404
     assert client.post(f"/organisme/candidatures/{c}/decision", headers=m, json={"decision": "ACCEPTEE"}).status_code == 404
     assert client.post(f"/organisme/candidatures/{c}/entretiens", headers=m,
-                       json={"date_heure": "2030-01-11T10:00:00+01:00", "lieu": "Sfax"}).status_code == 404
+                       json={"creneaux": creneaux(), "lieu": "Sfax"}).status_code == 404
+    assert client.get("/organisme/candidats-entretenus", headers=m).json() == []
     assert client.post(f"/organisme/entretiens/{dossier['entretien']}/annuler", headers=m).status_code == 404
     assert client.get("/organisme/entretiens", headers=m).json() == []
 

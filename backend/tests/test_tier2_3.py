@@ -4,16 +4,20 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 from tests.conftest import (
-    ADMIN_EMAIL, ATLAS, CARTHAGE, KARIM, MEDINA, OFFRE_CARTHAGE, SAMI, YASMINE, admin_verifie_atlas, apply, upload_cv,
+    ADMIN_EMAIL, ATLAS, CARTHAGE, KARIM, MEDINA, OFFRE_CARTHAGE, SAMI, YASMINE, admin_verifie_atlas, apply,
+    entretien_termine, upload_cv,
 )
 
 
 def _accepted(client, auth):
+    """Sami applies to a Carthage offer, is shortlisted, has his interview, then is accepted (CU52)."""
     sami, org = auth(SAMI), auth(CARTHAGE)
     upload_cv(client, sami)
     c = apply(client, sami).json()
-    for d in ("PRESELECTIONNEE", "ACCEPTEE"):
-        client.post(f"/organisme/candidatures/{c['id']}/decision", headers=org, json={"decision": d})
+    client.post(f"/organisme/candidatures/{c['id']}/decision", headers=org, json={"decision": "PRESELECTIONNEE"})
+    entretien_termine(client, org, sami, c["id"])
+    r = client.post(f"/organisme/candidatures/{c['id']}/decision", headers=org, json={"decision": "ACCEPTEE"})
+    assert r.json()["statut"] == "ACCEPTEE", r.text
     return sami, org, c
 
 
@@ -53,7 +57,7 @@ def test_cu04_seul_representant_ne_peut_pas_supprimer(client, auth):
     assert r.status_code == 409
 
 
-# --- CU05 / CU09 ------------------------------------------------------------------------------------------------
+# --- CU05 / CU09 / CU38 ------------------------------------------------------------------------------------------------
 def test_cu05_visiteur_offres_et_organismes(client):
     offres = client.get("/offres").json()
     assert len(offres) == 6 and all(o["statut"] == "PUBLIEE" for o in offres)
@@ -64,7 +68,7 @@ def test_cu05_visiteur_offres_et_organismes(client):
     assert client.get("/offres/1").status_code == 404  # draft
 
 
-def test_cu09_filtres(client):
+def test_cu38_filtres(client):
     assert {o["id"] for o in client.get("/offres?ville=Sfax").json()} == {2, 5}
     assert {o["id"] for o in client.get("/offres?domaine=Données et BI").json()} == {3, 8}
     assert {o["id"] for o in client.get("/offres?competence=Python").json()} >= {3}
@@ -118,8 +122,8 @@ def test_cu10_favoris(client, auth):
     assert client.post("/etudiant/favoris/1", headers=sami).status_code == 404  # draft
 
 
-# --- CU16 / CU25 -----------------------------------------------------------------------------------------------------
-def test_cu25_cu16_proposition(client, auth):
+# --- CU52 (suite) / CU41 / CU16 -----------------------------------------------------------------------------------------------------
+def test_cu52_cu41_cu16_proposition(client, auth):
     sami, org, c = _accepted(client, auth)
     r = client.post(f"/organisme/candidatures/{c['id']}/proposition", headers=org, json={"sujet": "Agent RAG pour le support"})
     assert r.status_code == 201 and r.json()["statut"] == "ENVOYEE"
@@ -134,7 +138,7 @@ def test_cu25_cu16_proposition(client, auth):
                        json={"accepte": False}).status_code == 409
 
 
-def test_cu25_proposition_seulement_si_acceptee(client, auth):
+def test_cu52_proposition_seulement_si_acceptee(client, auth):
     sami, org = auth(SAMI), auth(CARTHAGE)
     upload_cv(client, sami)
     c = apply(client, sami).json()
@@ -153,7 +157,7 @@ def test_cu16_proposition_expiree(db, client, auth):
     assert client.post(f"/etudiant/propositions/{p['id']}/repondre", headers=sami, json={"accepte": True}).status_code == 409
 
 
-# --- CU17 / CU18 / CU19 ------------------------------------------------------------------------------------------------
+# --- CU17 (organisme et membres) / CU43 / CU45 / CU44 / CU46 ------------------------------------------------------------------------------------------------
 def test_cu17_mettre_a_jour_organisme(client, auth):
     h = auth(CARTHAGE)
     r = client.patch("/organisme/profil", headers=h, json={"secteur": "Data", "adresse": "Tunis"})
@@ -161,7 +165,7 @@ def test_cu17_mettre_a_jour_organisme(client, auth):
     assert client.patch("/organisme/profil", headers=h, json={"raison_sociale": ""}).status_code == 422
 
 
-def test_cu18_membres(client, auth):
+def test_cu17_membres(client, auth):
     h = auth(CARTHAGE)
     r = client.post("/organisme/membres", headers=h, json={"email": "data2@carthage-data.example.com", "prenom": "Sana",
                                                             "nom": "Ayari", "fonction": "Data lead"})
@@ -178,7 +182,7 @@ def test_cu18_membres(client, auth):
     assert client.request("DELETE", f"/organisme/membres/{m['membre']['id']}", headers=h).status_code == 200
 
 
-def test_cu19_rediger_offre(client, auth):
+def test_cu43_cu45_cu44_cu46_offre(client, auth):
     h = auth(CARTHAGE)
     body = {"titre": "Stage data", "description": "Pipeline de données.", "duree": 4, "remuneration": 600,
             "date_limite": "2027-04-30", "ville": "Tunis", "domaine": "Données et BI", "competences": ["Python", "SQL"]}
@@ -236,7 +240,8 @@ def test_cu27_notifications(client, auth):
     _accepted(client, auth)
     sami = auth(SAMI)
     notifs = client.get("/notifications", headers=sami).json()
-    assert [n["type"] for n in notifs][:2] == ["DECISION", "PRESELECTION"]
+    types = [n["type"] for n in notifs]
+    assert types[0] == "DECISION" and types[-1] == "PRESELECTION" and "ENTRETIEN" in types
     client.post(f"/notifications/{notifs[0]['id']}/lue", headers=sami)
     assert len(client.get("/notifications?non_lues=true", headers=sami).json()) == len(notifs) - 1
     client.post("/notifications/tout-lu", headers=sami)

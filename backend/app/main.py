@@ -11,7 +11,7 @@ from sqlalchemy import text
 from app import ai_client
 from app.config import get_settings
 from app.db import SessionLocal
-from app.etats import ErreurMetier, TransitionInterdite
+from app.etats import ErreurMetier, TransitionInterdite, detail_erreur
 from app.langue import definir_langue, reinitialiser_langue
 from app.traduction import traduire, traduire_detail
 from app.routers import admin, auth, candidatures, compte, etudiant, notifications, organisme, public, signalements
@@ -40,12 +40,12 @@ app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, al
 
 @app.exception_handler(TransitionInterdite)
 def _transition(_: Request, e: TransitionInterdite):
-    return JSONResponse(status_code=409, content={"detail": traduire(str(e))})
+    return JSONResponse(status_code=409, content={"detail": detail_erreur(traduire(str(e)), e.code)})
 
 
 @app.exception_handler(ErreurMetier)
 def _metier(_: Request, e: ErreurMetier):
-    return JSONResponse(status_code=422, content={"detail": traduire(str(e))})
+    return JSONResponse(status_code=422, content={"detail": detail_erreur(traduire(str(e)), e.code)})
 
 
 @app.exception_handler(StarletteHTTPException)

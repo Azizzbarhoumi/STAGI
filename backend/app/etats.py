@@ -149,16 +149,29 @@ OBJETS: dict[str, str] = {
 
 
 class ErreurMetier(ValueError):
-    """A business rule that refuses the input (date in the past, empty subject...): HTTP 422."""
+    """A business rule that refuses the input (date in the past, empty subject...): HTTP 422.
+    ``code`` (optional) is a stable identifier the UI and the tests can rely on, e.g. CRENEAUX_NOMBRE."""
+
+    def __init__(self, message: str, code: str | None = None):
+        self.code = code
+        super().__init__(message)
 
 
 class TransitionInterdite(Exception):
-    """A status change that the state machine does not allow. ``str(e)`` is the French message."""
+    """A status change that the state machine does not allow. ``str(e)`` is the French message.
+    A guard (``accepter() [entretien terminé]``) gives its own ``message`` and ``code``."""
 
-    def __init__(self, objet: str, statut: str | None, evenement: str):
-        self.objet, self.statut, self.evenement = objet, statut, evenement
+    def __init__(self, objet: str, statut: str | None, evenement: str, message: str | None = None,
+                 code: str | None = None):
+        self.objet, self.statut, self.evenement, self.code = objet, statut, evenement, code
         etat = LIBELLES.get(statut or "", statut or "nouveau")
-        super().__init__(f"{OBJETS.get(objet, objet)} est {etat} : l'action « {evenement} » n'est pas autorisée.")
+        super().__init__(message or
+                         f"{OBJETS.get(objet, objet)} est {etat} : l'action « {evenement} » n'est pas autorisée.")
+
+
+def detail_erreur(message: str, code: str | None) -> str | dict:
+    """The ``detail`` of an error response: the message alone, or {message, code} when the error has a code."""
+    return {"message": message, "code": code} if code else message
 
 
 def suivant(objet: str, statut: str | None, evenement: str) -> str:

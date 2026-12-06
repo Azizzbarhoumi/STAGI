@@ -163,7 +163,7 @@ def reset_password(body: NouveauMotDePasseIn, db: Session = Depends(get_db)):
     if user is None or p.get("v") != user.version_jeton:
         raise erreur
     user.reinitialiserMotDePasse(body.password)
-    if user.statut == StatutCompte.EN_ATTENTE:  # a member invited by a representative (CU18) activates here
+    if user.statut == StatutCompte.EN_ATTENTE:  # a member invited by a representative (CU17) activates here
         user.verifierEmail()
     db.commit()
     return Ok(message="Mot de passe modifié : vous pouvez vous connecter")

@@ -5,12 +5,12 @@ from app.etats import evenements_possibles
 from app.langue import langue, langue_defaut
 from app.traduction import traduire
 from app.models import (
-    CV, AnalyseCV, Candidature, Entretien, Etudiant, Message, OffreStage, Organisme, PreferenceEtudiant,
+    MESSAGE_ENTRETIEN_NON_TERMINE, CV, aware, AnalyseCV, Candidature, Entretien, Etudiant, Message, OffreStage, Organisme, PreferenceEtudiant,
     PropositionPFE, RepresentantOrganisme, Utilisateur,
 )
 from app.schemas import (
     AnalyseOut, CandidatureEtudiantOut, CandidatureOrganismeOut, CVOut, EntretienOut, EtudiantMini, HistoriqueOut,
-    IAStatut, MessageOut, OffreOut, OrganismeMini, PreferenceOut, PropositionOut, RepresentantOut,
+    IAStatut, InvitationOut, MessageOut, OffreOut, OrganismeMini, PreferenceOut, PropositionOut, RepresentantOut,
 )
 
 AI_UNAVAILABLE = "Analyse IA indisponible"
@@ -43,11 +43,27 @@ def offre_out(o: OffreStage, nb_candidatures: int | None = None, est_favori: boo
 def entretien_out(e: Entretien) -> EntretienOut:
     c = e.candidature
     return EntretienOut(
-        id=e.id, candidature_id=c.id, date_heure=e.date_heure, lieu=e.lieu, lien=e.lien, statut=e.statut,
+        id=e.id, candidature_id=c.id, date_heure=aware(e.date_heure), creneaux=e.liste_creneaux, lieu=e.lieu, lien=e.lien,
+        statut=e.statut,
         commentaire=e.commentaire, annule_par=e.annule_par, offre_id=c.offre_id, offre_titre=c.offre.titre,
         etudiant_nom=f"{c.etudiant.prenom} {c.etudiant.nom}", organisme_nom=c.offre.organisme.raison_sociale,
-        actions_possibles=evenements_possibles("Entretien", e.statut),
+        actions_possibles=_actions_entretien(e),
     )
+
+
+def _actions_entretien(e: Entretien) -> list[str]:
+    """The state machine's events, as the UI names them: a PLANIFIE interview is answered by choosing a slot or
+    declining them all (CU40); a CONFIRME one is marked « terminé » only after its date."""
+    actions = []
+    for ev in evenements_possibles("Entretien", e.statut):
+        if ev == "confirmer":
+            actions += ["choisirCreneau", "declinerCreneaux"]
+        elif ev == "terminer":
+            if e.estPasse():
+                actions.append("terminer")
+        else:
+            actions.append(ev)
+    return actions
 
 
 def proposition_out(p: PropositionPFE | None) -> PropositionOut | None:
@@ -136,8 +152,11 @@ def candidature_organisme_out(c: Candidature, rang: int | None = None, detail: b
     ok = sm is not None and sm.valeur is not None and dm.get("disponible", True)
     analyse = c.cv.analyse
     actions = [a for a in evenements_possibles("Candidature", c.statut) if a in ACTIONS_ORGANISME]
+    bloquee = None
     if c.statut == "PRESELECTIONNEE":
         actions.append("planifierEntretien")
+        if not c.aEntretienTermine():  # CU52 guard: the button stays, disabled, with the reason
+            bloquee = traduire(MESSAGE_ENTRETIEN_NON_TERMINE)
     if c.statut == "ACCEPTEE" and c.proposition is None:
         actions.append("envoyerProposition")
     return CandidatureOrganismeOut(
@@ -147,8 +166,16 @@ def candidature_organisme_out(c: Candidature, rang: int | None = None, detail: b
         detail_matching=dm or None, score_ats=analyse.score_ats if analyse else None,
         ia=ia_statut(ok, dm.get("erreur")), entretiens=[entretien_out(e) for e in c.entretiens],
         historique=_historique(c), proposition=proposition_out(c.proposition), nb_messages=len(c.messages),
-        texte_cv=c.cv.texte_extrait if detail else None, actions_possibles=actions,
+        texte_cv=c.cv.texte_extrait if detail else None, actions_possibles=actions, acceptation_bloquee=bloquee,
     )
+
+
+def invitation_out(p: PropositionPFE, score: float | None = None, candidature_id: int | None = None) -> InvitationOut:
+    et = p.etudiant
+    return InvitationOut(id=p.id, statut=p.statut, message=p.sujet, date_envoi=p.date_envoi,
+                         date_expiration=p.date_expiration, date_reponse=p.date_reponse, offre=offre_out(p.offre),
+                         etudiant_id=et.id, etudiant_nom=f"{et.prenom} {et.nom}", score=score,
+                         candidature_id=candidature_id)
 
 
 def representant_out(r: RepresentantOrganisme) -> RepresentantOut:

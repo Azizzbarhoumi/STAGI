@@ -58,6 +58,21 @@ EXACT: dict[str, str] = {
     "La date de l'entretien doit être dans le futur": "The interview date must be in the future",
     "Indiquez un lieu ou un lien de visioconférence": "Give a place or a video call link",
     "Le sujet est obligatoire": "The topic is required",
+    # CU24 / CU40 slots, CU52 guard, CU51 invitations
+    "Proposez entre 2 et 5 créneaux": "Propose between 2 and 5 slots",
+    "Chaque créneau doit être dans le futur": "Every slot must be in the future",
+    "Deux créneaux proposés sont identiques": "Two proposed slots are the same",
+    "Ce créneau ne fait pas partie des créneaux proposés": "This slot is not one of the proposed slots",
+    "Ce créneau est passé : choisissez-en un autre ou déclinez": "This slot has passed: choose another one or decline",
+    "L'entretien n'a pas encore eu lieu : il se termine après la date choisie":
+        "The interview has not taken place yet: it can be marked as finished after the chosen date",
+    "Le candidat s'accepte après un entretien terminé : marquez d'abord son entretien comme terminé.":
+        "A candidate is accepted after a finished interview: mark their interview as finished first.",
+    "Seule une offre publiée permet d'inviter à postuler": "Only a published offer allows invitations to apply",
+    "Ce candidat a déjà postulé à cette offre": "This candidate has already applied to this offer",
+    "Ce candidat a déjà une invitation en cours pour cette offre":
+        "This candidate already has a pending invitation for this offer",
+    "Invitation introuvable": "Invitation not found",
     "Le message est vide": "The message is empty",
     # CU33 admissibility
     "Votre compte n'est pas actif.": "Your account is not active.",

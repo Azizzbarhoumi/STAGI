@@ -1,11 +1,12 @@
-"""Tier 1 use cases through the API: CU01, CU02, CU11-CU15, CU20, CU23, CU24, CU29, CU33-CU35."""
+"""Tier 1 use cases through the API: CU01, CU02, CU11-CU15, CU44, CU23, CU49, CU50, CU52, CU24, CU40, CU29, CU33-CU35."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
 from app.models import Candidature, Notification
 from tests.conftest import (
-    ADMIN_EMAIL, ATLAS, CARTHAGE, KARIM, MEDINA, OFFRE_CARTHAGE, SAMI, YASMINE, admin_verifie_atlas, apply, upload_cv,
+    ADMIN_EMAIL, ATLAS, CARTHAGE, KARIM, MEDINA, OFFRE_CARTHAGE, SAMI, YASMINE, admin_verifie_atlas, apply, creneaux,
+    entretien_termine, planifier, rendre_passe, upload_cv,
 )
 
 FUTUR = (datetime.now(timezone.utc) + timedelta(days=5)).replace(microsecond=0).isoformat()
@@ -72,7 +73,7 @@ def test_cu29_refus_avec_motif(client, auth):
     assert "Justificatif illisible" in client.get("/notifications", headers=auth(ATLAS)).json()[0]["message"]
 
 
-# --- CU20 / CU34 ------------------------------------------------------------------------------------------
+# --- CU44 / CU34 ------------------------------------------------------------------------------------------
 def test_cu20_publication_refusee_si_organisme_non_verifie(client, auth):
     r = client.post("/organisme/offres/1/publier", headers=auth(ATLAS))
     assert r.status_code == 409 and "vérifi" in r.json()["detail"]
@@ -206,12 +207,12 @@ def test_cu14_cu15_suivre_et_retirer(client, auth):
     r = client.post(f"/etudiant/candidatures/{c['id']}/retirer", headers=sami)
     assert r.json()["statut"] == "RETIREE" and r.json()["actions_possibles"] == []
     assert client.post(f"/etudiant/candidatures/{c['id']}/retirer", headers=sami).status_code == 409
-    # CU23 exception 4a: withdrawn meanwhile, no decision recorded
+    # CU23 exception 4a: withdrawn meanwhile, no decision recorded (CU52)
     r = client.post(f"/organisme/candidatures/{c['id']}/decision", headers=org, json={"decision": "ACCEPTEE"})
     assert r.status_code == 409 and "retirée" in r.json()["detail"]
 
 
-# --- CU23 / CU24 ---------------------------------------------------------------------------------------------------
+# --- CU23, CU49 / CU50 / CU52, CU24 / CU40 ---------------------------------------------------------------------------------------------------
 def test_cu23_tri_par_score_et_decisions(client, auth):
     org = auth(CARTHAGE)
     for email, pdf in ((SAMI, "sami_ben_salah.pdf"), (YASMINE, "yasmine_trabelsi.pdf"), (KARIM, "karim_mansour.pdf")):
@@ -232,6 +233,12 @@ def test_cu23_tri_par_score_et_decisions(client, auth):
     etudiant = first["etudiant"]["email"]
     n = client.get("/notifications", headers=auth(etudiant)).json()[0]
     assert n["type"] == "PRESELECTION" and "Profil intéressant" in n["message"]
+    # CU52 guard: no acceptance before a finished interview; the UI gets the reason to disable the button
+    assert r.json()["acceptation_bloquee"]
+    r = client.post(f"/organisme/candidatures/{first['id']}/decision", headers=org, json={"decision": "ACCEPTEE"})
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "ENTRETIEN_NON_TERMINE"
+    entretien_termine(client, org, auth(etudiant), first["id"])
+    assert client.get(f"/organisme/candidatures/{first['id']}", headers=org).json()["acceptation_bloquee"] is None
     r = client.post(f"/organisme/candidatures/{first['id']}/decision", headers=org, json={"decision": "ACCEPTEE"})
     assert r.json()["statut"] == "ACCEPTEE"
     assert client.get("/notifications", headers=auth(etudiant)).json()[0]["type"] == "DECISION"
@@ -239,32 +246,120 @@ def test_cu23_tri_par_score_et_decisions(client, auth):
     assert detail["detail_matching"]["explication"] and detail["texte_cv"]
 
 
-def test_cu24_entretien(client, auth):
+def test_cu24_cu40_creneaux(client, auth):
     sami, org = auth(SAMI), auth(CARTHAGE)
     upload_cv(client, sami)
     c = apply(client, sami).json()
-    body = {"date_heure": FUTUR, "lien": "https://meet.example.com/abc"}
+    url = f"/organisme/candidatures/{c['id']}/entretiens"
+    body = {"creneaux": creneaux(3), "lien": "https://meet.example.com/abc"}
     # only for a PRESELECTIONNEE application
-    assert client.post(f"/organisme/candidatures/{c['id']}/entretiens", headers=org, json=body).status_code == 409
+    assert client.post(url, headers=org, json=body).status_code == 409
     client.post(f"/organisme/candidatures/{c['id']}/decision", headers=org, json={"decision": "PRESELECTIONNEE"})
-    passe = {"date_heure": "2020-01-01T10:00:00+01:00", "lieu": "Tunis"}
-    r = client.post(f"/organisme/candidatures/{c['id']}/entretiens", headers=org, json=passe)
-    assert r.status_code == 422 and "futur" in r.json()["detail"]
-    assert client.post(f"/organisme/candidatures/{c['id']}/entretiens", headers=org,
-                       json={"date_heure": FUTUR}).status_code == 422  # no place and no link
-    e = client.post(f"/organisme/candidatures/{c['id']}/entretiens", headers=org, json=body).json()
-    assert e["statut"] == "PLANIFIE"
-    assert client.get("/notifications", headers=sami).json()[0]["type"] == "ENTRETIEN"
+
+    def code(json):
+        r = client.post(url, headers=org, json=json)
+        return r.status_code, (r.json()["detail"] or {}).get("code") if isinstance(r.json()["detail"], dict) else None
+    assert code({**body, "creneaux": creneaux(1)}) == (422, "CRENEAUX_NOMBRE")      # at least 2
+    assert code({**body, "creneaux": creneaux(6)}) == (422, "CRENEAUX_NOMBRE")      # at most 5
+    assert code({**body, "creneaux": [creneaux()[0], "2020-01-01T10:00:00+01:00"]}) == (422, "CRENEAU_PASSE")
+    un = creneaux()[0]
+    assert code({**body, "creneaux": [un, un]}) == (422, "CRENEAUX_DOUBLONS")
+    assert code({"creneaux": creneaux()}) == (422, "LIEU_MANQUANT")                 # no place and no link
+    e = client.post(url, headers=org, json=body).json()
+    assert e["statut"] == "PLANIFIE" and len(e["creneaux"]) == 3 and e["date_heure"] == e["creneaux"][0]
+    n = client.get("/notifications", headers=sami).json()[0]
+    assert n["type"] == "ENTRETIEN" and "3 créneaux" in n["message"]
+    assert client.get("/etudiant/entretiens", headers=sami).json()[0]["actions_possibles"] == [
+        "choisirCreneau", "declinerCreneaux", "annuler"]
     # PLANIFIE -> TERMINE is forbidden
     assert client.post(f"/organisme/entretiens/{e['id']}/terminer", headers=org).status_code == 409
-    assert client.post(f"/etudiant/entretiens/{e['id']}/confirmer", headers=sami).json()["statut"] == "CONFIRME"
-    assert "confirmé" in client.get("/notifications", headers=org).json()[0]["message"]
+    # CU40: a slot that was not proposed, then the second one
+    choisir = f"/etudiant/entretiens/{e['id']}/choisir"
+    r = client.post(choisir, headers=sami, json={"creneau": creneaux(1, jours=9)[0]})
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "CRENEAU_INCONNU"
+    r = client.post(choisir, headers=sami, json={"creneau": e["creneaux"][1]}).json()
+    assert r["statut"] == "CONFIRME" and r["date_heure"] == e["creneaux"][1]
+    n = client.get("/notifications", headers=org).json()[0]
+    assert n["type"] == "ENTRETIEN" and "a choisi le créneau" in n["message"]
+    assert client.post(choisir, headers=sami, json={"creneau": e["creneaux"][0]}).status_code == 409  # once
+    # the interview is marked as finished only after the chosen slot
+    r = client.post(f"/organisme/entretiens/{e['id']}/terminer", headers=org)
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "ENTRETIEN_A_VENIR"
+    assert "terminer" not in client.get("/organisme/entretiens", headers=org).json()[0]["actions_possibles"]
+    rendre_passe(e["id"])
+    assert "terminer" in client.get("/organisme/entretiens", headers=org).json()[0]["actions_possibles"]
     assert client.post(f"/organisme/entretiens/{e['id']}/terminer", headers=org).json()["statut"] == "TERMINE"
-    # a second interview, cancelled by the student: the organisation is told
-    e2 = client.post(f"/organisme/candidatures/{c['id']}/entretiens", headers=org, json=body).json()
-    r = client.post(f"/etudiant/entretiens/{e2['id']}/annuler", headers=sami).json()
+    # a second interview: the student declines every slot, the interview is cancelled and the organisme told
+    e2 = planifier(client, org, c["id"]).json()
+    r = client.post(f"/etudiant/entretiens/{e2['id']}/decliner", headers=sami).json()
+    assert r["statut"] == "ANNULE" and r["annule_par"] == "etudiant"
+    n = client.get("/notifications", headers=org).json()[0]
+    assert n["type"] == "ENTRETIEN" and "décliné les créneaux" in n["message"]
+    assert client.post(f"/etudiant/entretiens/{e2['id']}/decliner", headers=sami).status_code == 409
+    # a third one, confirmed then cancelled by the student
+    e3 = planifier(client, org, c["id"]).json()
+    client.post(f"/etudiant/entretiens/{e3['id']}/choisir", headers=sami, json={"creneau": e3["creneaux"][0]})
+    r = client.post(f"/etudiant/entretiens/{e3['id']}/annuler", headers=sami).json()
     assert r["statut"] == "ANNULE" and r["annule_par"] == "etudiant"
     assert "annulé" in client.get("/notifications", headers=org).json()[0]["message"]
+
+
+def test_cu40_creneau_passe_avant_le_choix(client, auth):
+    sami, org = auth(SAMI), auth(CARTHAGE)
+    upload_cv(client, sami)
+    c = apply(client, sami).json()
+    client.post(f"/organisme/candidatures/{c['id']}/decision", headers=org, json={"decision": "PRESELECTIONNEE"})
+    e = planifier(client, org, c["id"]).json()
+    rendre_passe(e["id"])
+    passe = client.get("/etudiant/entretiens", headers=sami).json()[0]["creneaux"][0]
+    r = client.post(f"/etudiant/entretiens/{e['id']}/choisir", headers=sami, json={"creneau": passe})
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "CRENEAU_EXPIRE"
+
+
+def test_cu52_accepter_garde(client, auth):
+    """accepter() [entretien terminé]: only from PRESELECTIONNEE with a TERMINE interview; nothing else changes."""
+    sami, org = auth(SAMI), auth(CARTHAGE)
+    upload_cv(client, sami)
+    c = apply(client, sami).json()
+    decide = lambda d: client.post(f"/organisme/candidatures/{c['id']}/decision", headers=org, json={"decision": d})
+    assert decide("ACCEPTEE").status_code == 409  # from EN_ATTENTE, the state machine already refuses
+    decide("PRESELECTIONNEE")
+    r = decide("ACCEPTEE")
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "ENTRETIEN_NON_TERMINE"
+    e = planifier(client, org, c["id"]).json()
+    client.post(f"/etudiant/entretiens/{e['id']}/choisir", headers=sami, json={"creneau": e["creneaux"][0]})
+    assert decide("ACCEPTEE").json()["detail"]["code"] == "ENTRETIEN_NON_TERMINE"  # confirmed is not finished
+    rendre_passe(e["id"])
+    client.post(f"/organisme/entretiens/{e['id']}/terminer", headers=org)
+    r = decide("ACCEPTEE")
+    assert r.status_code == 200 and r.json()["statut"] == "ACCEPTEE" and r.json()["acceptation_bloquee"] is None
+    # in English, the same code with an English message
+    c2 = apply(client, sami, offre_id=3).json()
+    client.post(f"/organisme/candidatures/{c2['id']}/decision", headers=org, json={"decision": "PRESELECTIONNEE"})
+    r = client.post(f"/organisme/candidatures/{c2['id']}/decision", headers={**org, "X-Lang": "en"},
+                    json={"decision": "ACCEPTEE"})
+    assert r.json()["detail"] == {"code": "ENTRETIEN_NON_TERMINE",
+                                  "message": "A candidate is accepted after a finished interview: "
+                                             "mark their interview as finished first."}
+
+
+def test_cu25_candidats_entretenus(client, auth):
+    sami, yasmine, org = auth(SAMI), auth(YASMINE), auth(CARTHAGE)
+    ids = {}
+    for h, pdf in ((sami, "sami_ben_salah.pdf"), (yasmine, "yasmine_trabelsi.pdf")):
+        upload_cv(client, h, pdf)
+        ids[pdf] = apply(client, h).json()["id"]
+        client.post(f"/organisme/candidatures/{ids[pdf]}/decision", headers=org, json={"decision": "PRESELECTIONNEE"})
+    assert client.get("/organisme/candidats-entretenus", headers=org).json() == []
+    entretien_termine(client, org, sami, ids["sami_ben_salah.pdf"])
+    planifier(client, org, ids["yasmine_trabelsi.pdf"])  # planned, not finished: not in the list
+    rows = client.get("/organisme/candidats-entretenus", headers=org).json()
+    assert [r["etudiant"]["prenom"] for r in rows] == ["Sami"]
+    r = rows[0]
+    assert r["statut"] == "PRESELECTIONNEE" and r["offre_id"] == OFFRE_CARTHAGE and r["score_matching"] is not None
+    assert {"accepter", "refuser"} <= set(r["actions_possibles"])
+    client.post(f"/organisme/candidatures/{r['candidature_id']}/decision", headers=org, json={"decision": "ACCEPTEE"})
+    assert client.get("/organisme/candidats-entretenus", headers=org).json()[0]["statut"] == "ACCEPTEE"
 
 
 # --- CU35 -------------------------------------------------------------------------------------------------------------

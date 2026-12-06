@@ -187,7 +187,7 @@ def _dans_la_langue(r: dict, lang: str) -> dict:
 
 
 def recalculer_recommandations(session_factory) -> int:
-    """Background job after a publication (CU20 → CU34): refresh every student's recommendations.
+    """Background job after a publication (CU44 → CU34): refresh every student's recommendations.
     Returns the number of students refreshed. Uses its own session (the request's one is closed)."""
     n = 0
     definir_langue(langue_defaut())  # stored texts in AI_LANG; the other language is asked when read

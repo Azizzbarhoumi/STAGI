@@ -29,6 +29,11 @@ CIBLES_SIGNALEMENT = ("OFFRE", "ORGANISME", "UTILISATEUR")
 CRITERES = ("SEMANTIQUE", "COMPETENCES")
 STATUTS_IA = ("OK", "INDISPONIBLE")
 DELAI_REPONSE_PROPOSITION = timedelta(days=7)
+CRENEAUX_MIN, CRENEAUX_MAX = 2, 5  # CU24 / CU40: the organisme proposes 2 to 5 interview slots
+TYPES_PROPOSITION = ("PFE", "INVITATION")  # PFE subject after CU52, CU51 invitation to apply
+ENTRETIEN_NON_TERMINE = "ENTRETIEN_NON_TERMINE"  # CU52 guard: error code (the UI and the tests rely on it)
+MESSAGE_ENTRETIEN_NON_TERMINE = ("Le candidat s'accepte après un entretien terminé : "
+                                 "marquez d'abord son entretien comme terminé.")
 
 
 def now() -> datetime:
@@ -188,8 +193,9 @@ class Etudiant(Base):
     def repondreProposition(self, p: PropositionPFE, accepte: bool) -> None:
         p.accepter() if accepte else p.refuser()
 
-    def confirmerEntretien(self, e: Entretien) -> None:
-        e.confirmer()
+    def confirmerEntretien(self, e: Entretien, creneau: datetime) -> None:
+        """CU40: confirms the interview by choosing one of the proposed slots."""
+        e.choisirCreneau(creneau)
 
 
 class Organisme(Base):
@@ -251,16 +257,16 @@ class RepresentantOrganisme(Base):
         return list(o.candidatures)
 
     def decider(self, c: Candidature, decision: str) -> None:
-        """decision: PRESELECTIONNEE, ACCEPTEE or REFUSEE (the alt fragment of the CU23 sequence)."""
+        """decision: PRESELECTIONNEE, ACCEPTEE or REFUSEE (CU49, CU52, CU50: the alt fragment of the CU23 sequence)."""
         actions = {StatutCandidature.PRESELECTIONNEE: c.preselectionner, StatutCandidature.ACCEPTEE: c.accepter,
                    StatutCandidature.REFUSEE: c.refuser}
         if decision not in actions:
             raise TransitionInterdite("Candidature", c.statut, f"décider {decision}")
         actions[decision]()
 
-    def planifierEntretien(self, c: Candidature, date_heure: datetime, lieu: str | None, lien: str | None,
+    def planifierEntretien(self, c: Candidature, creneaux: list[datetime], lieu: str | None, lien: str | None,
                            commentaire: str | None = None) -> Entretien:
-        return Entretien.planifier(c, date_heure, lieu, lien, commentaire)
+        return Entretien.planifier(c, creneaux, lieu, lien, commentaire)
 
     def envoyerProposition(self, c: Candidature, sujet: str) -> PropositionPFE:
         return PropositionPFE.envoyer(c, sujet)
@@ -322,7 +328,7 @@ class OffreStage(Base):
         return [oc.competence.libelle for oc in self.competences]
 
     def champsManquants(self) -> list[str]:
-        """verifierChampsObligatoires() of the CU20 sequences: the French names of the missing fields."""
+        """verifierChampsObligatoires() of the CU44 sequences: the French names of the missing fields."""
         manque = [nom for champ, nom in self.CHAMPS_OBLIGATOIRES.items()
                   if not (self.competences if champ == "competences" else getattr(self, champ))]
         if self.date_limite is not None and self.date_limite < aujourd_hui_tunis():
@@ -563,7 +569,14 @@ class Candidature(Base):
     def preselectionner(self) -> None:
         self._passer("preselectionner", "organisme")
 
+    def aEntretienTermine(self) -> bool:
+        return any(e.statut == StatutEntretien.TERMINE for e in self.entretiens)
+
     def accepter(self) -> None:
+        """CU52 and the guard of the state diagram: accepter() [entretien terminé]."""
+        if self.statut == StatutCandidature.PRESELECTIONNEE and not self.aEntretienTermine():
+            raise TransitionInterdite("Candidature", self.statut, "accepter", code=ENTRETIEN_NON_TERMINE,
+                                      message=MESSAGE_ENTRETIEN_NON_TERMINE)
         self._passer("accepter", "organisme")
 
     def refuser(self) -> None:
@@ -612,12 +625,16 @@ class ScoreMatching(Base):
 
 
 class Entretien(Base):
+    """Candidature 1 ◆ 0..* Entretien. The organisme proposes 2 to 5 slots (``creneaux``, CU24); the student
+    chooses one (CU40: PLANIFIE -> CONFIRME, ``date_heure`` becomes the chosen slot) or declines them all
+    (PLANIFIE -> ANNULE). While no slot is chosen ``date_heure`` is the earliest slot."""
     __tablename__ = "entretien"
     __table_args__ = (_check("statut", list(StatutEntretien), "ck_entretien_statut"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     candidature_id: Mapped[int] = mapped_column(ForeignKey("candidature.id", ondelete="CASCADE"), index=True)
     date_heure: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    creneaux: Mapped[list | None] = mapped_column(JSONType)  # ISO 8601 UTC strings, sorted
     lieu: Mapped[str | None] = mapped_column(String(255))
     lien: Mapped[str | None] = mapped_column(String(500))  # video call link
     statut: Mapped[str] = mapped_column(String(20), default=StatutEntretien.PLANIFIE)
@@ -627,45 +644,101 @@ class Entretien(Base):
 
     candidature: Mapped[Candidature] = relationship(back_populates="entretiens")
 
+    @staticmethod
+    def _utc(d: datetime) -> datetime:
+        return aware(d).astimezone(timezone.utc).replace(microsecond=0)
+
+    @property
+    def liste_creneaux(self) -> list[datetime]:
+        if self.creneaux:
+            return [datetime.fromisoformat(x) for x in self.creneaux]
+        return [aware(self.date_heure)]
+
     @classmethod
-    def planifier(cls, c: Candidature, date_heure: datetime, lieu: str | None, lien: str | None,
+    def verifierCreneaux(cls, creneaux: list[datetime]) -> list[datetime]:
+        """2 to 5 slots, all in the future, no two the same. Returns them in UTC, sorted."""
+        if not CRENEAUX_MIN <= len(creneaux) <= CRENEAUX_MAX:
+            raise ErreurMetier(f"Proposez entre {CRENEAUX_MIN} et {CRENEAUX_MAX} créneaux", "CRENEAUX_NOMBRE")
+        utc = [cls._utc(d) for d in creneaux]
+        if any(d <= now() for d in utc):
+            raise ErreurMetier("Chaque créneau doit être dans le futur", "CRENEAU_PASSE")
+        if len(set(utc)) != len(utc):
+            raise ErreurMetier("Deux créneaux proposés sont identiques", "CRENEAUX_DOUBLONS")
+        return sorted(utc)
+
+    @classmethod
+    def planifier(cls, c: Candidature, creneaux: list[datetime], lieu: str | None, lien: str | None,
                   commentaire: str | None = None) -> Entretien:
         if c.statut != StatutCandidature.PRESELECTIONNEE:
             raise TransitionInterdite("Candidature", c.statut, "planifier un entretien")
-        if aware(date_heure) <= now():
-            raise ErreurMetier("La date de l'entretien doit être dans le futur")
+        slots = cls.verifierCreneaux(creneaux)
         if not ((lieu or "").strip() or (lien or "").strip()):
-            raise ErreurMetier("Indiquez un lieu ou un lien de visioconférence")
-        e = cls(date_heure=date_heure, lieu=lieu, lien=lien, commentaire=commentaire)
+            raise ErreurMetier("Indiquez un lieu ou un lien de visioconférence", "LIEU_MANQUANT")
+        e = cls(date_heure=slots[0], creneaux=[d.isoformat() for d in slots], lieu=lieu, lien=lien,
+                commentaire=commentaire)
         e.statut = suivant("Entretien", None, "planifier")
         c.entretiens.append(e)
         return e
 
-    def confirmer(self) -> None:
+    def choisirCreneau(self, creneau: datetime) -> None:
+        """CU40: the chosen slot becomes the interview date (PLANIFIE -> CONFIRME)."""
+        if self.statut != StatutEntretien.PLANIFIE:
+            raise TransitionInterdite("Entretien", self.statut, "choisir un créneau")
+        choisi = self._utc(creneau)
+        if choisi not in self.liste_creneaux:
+            raise ErreurMetier("Ce créneau ne fait pas partie des créneaux proposés", "CRENEAU_INCONNU")
+        if choisi <= now():
+            raise ErreurMetier("Ce créneau est passé : choisissez-en un autre ou déclinez", "CRENEAU_EXPIRE")
         self.statut = suivant("Entretien", self.statut, "confirmer")
+        self.date_heure = choisi
+
+    def declinerCreneaux(self) -> None:
+        """CU40: none of the slots suits the student (PLANIFIE -> ANNULE)."""
+        if self.statut != StatutEntretien.PLANIFIE:
+            raise TransitionInterdite("Entretien", self.statut, "décliner les créneaux")
+        self.annuler("etudiant")
 
     def annuler(self, par: str) -> None:
         self.statut = suivant("Entretien", self.statut, "annuler")
         self.annule_par = par
 
+    def estPasse(self) -> bool:
+        return aware(self.date_heure) <= now()
+
     def terminer(self) -> None:
-        self.statut = suivant("Entretien", self.statut, "terminer")
+        """Only a confirmed interview whose slot has passed is finished."""
+        nouveau = suivant("Entretien", self.statut, "terminer")
+        if not self.estPasse():
+            raise ErreurMetier("L'entretien n'a pas encore eu lieu : il se termine après la date choisie",
+                               "ENTRETIEN_A_VENIR")
+        self.statut = nouveau
 
 
 class PropositionPFE(Base):
-    """Candidature 1 — 0..1 PropositionPFE: the PFE subject proposed to an accepted student."""
+    """Two kinds, one state machine {ENVOYEE, ACCEPTEE, REFUSEE, EXPIREE}, 7 days to answer:
+
+    - PFE: Candidature 1 — 0..1 PropositionPFE, the PFE subject proposed to an accepted student (after CU52);
+    - INVITATION (CU51): an organisme invites a recommended student to apply to a published offer. It names
+      the student and the offer and has no application; the student accepts by applying (CU13).
+    """
     __tablename__ = "proposition_pfe"
-    __table_args__ = (_check("statut", list(StatutProposition), "ck_proposition_statut"),)
+    __table_args__ = (_check("statut", list(StatutProposition), "ck_proposition_statut"),
+                      _check("type", TYPES_PROPOSITION, "ck_proposition_type"))
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    candidature_id: Mapped[int] = mapped_column(ForeignKey("candidature.id", ondelete="CASCADE"), unique=True)
-    sujet: Mapped[str] = mapped_column(Text)
+    type: Mapped[str] = mapped_column(String(20), default="PFE", server_default="PFE")
+    candidature_id: Mapped[int | None] = mapped_column(ForeignKey("candidature.id", ondelete="CASCADE"), unique=True)
+    etudiant_id: Mapped[int | None] = mapped_column(ForeignKey("etudiant.id", ondelete="CASCADE"))
+    offre_id: Mapped[int | None] = mapped_column(ForeignKey("offre_stage.id", ondelete="CASCADE"))
+    sujet: Mapped[str] = mapped_column(Text)  # the PFE subject, or the invitation's message
     date_envoi: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     date_expiration: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     date_reponse: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     statut: Mapped[str] = mapped_column(String(20), default=StatutProposition.ENVOYEE)
 
-    candidature: Mapped[Candidature] = relationship(back_populates="proposition")
+    candidature: Mapped[Candidature | None] = relationship(back_populates="proposition")
+    etudiant: Mapped[Etudiant | None] = relationship()
+    offre: Mapped[OffreStage | None] = relationship()
 
     @classmethod
     def envoyer(cls, c: Candidature, sujet: str) -> PropositionPFE:
@@ -676,9 +749,27 @@ class PropositionPFE(Base):
         if not (sujet or "").strip():
             raise ErreurMetier("Le sujet est obligatoire")
         t = now()
-        p = cls(sujet=sujet.strip(), date_envoi=t, date_expiration=t + DELAI_REPONSE_PROPOSITION)
+        p = cls(type="PFE", sujet=sujet.strip(), date_envoi=t, date_expiration=t + DELAI_REPONSE_PROPOSITION,
+                etudiant_id=c.etudiant_id, offre_id=c.offre_id)
         p.statut = suivant("PropositionPFE", None, "envoyer")
         c.proposition = p
+        return p
+
+    @classmethod
+    def inviter(cls, etudiant: Etudiant, offre: OffreStage, message: str | None,
+                invitations: list[PropositionPFE]) -> PropositionPFE:
+        """CU51. ``invitations``: the ones already sent to this student for this offer."""
+        if offre.statut != StatutOffre.PUBLIEE:
+            raise ErreurMetier("Seule une offre publiée permet d'inviter à postuler", "OFFRE_NON_PUBLIEE")
+        if any(c.offre_id == offre.id for c in etudiant.candidatures):
+            raise ErreurMetier("Ce candidat a déjà postulé à cette offre", "DEJA_POSTULE")
+        if any(p.statut == StatutProposition.ENVOYEE and not p.estExpiree() for p in invitations):
+            raise ErreurMetier("Ce candidat a déjà une invitation en cours pour cette offre", "INVITATION_EXISTANTE")
+        t = now()
+        # empty message: the screens show their own sentence, in the interface language
+        p = cls(type="INVITATION", sujet=(message or "").strip(), date_envoi=t, date_expiration=t + DELAI_REPONSE_PROPOSITION,
+                etudiant=etudiant, offre=offre)
+        p.statut = suivant("PropositionPFE", None, "envoyer")
         return p
 
     def estExpiree(self) -> bool:

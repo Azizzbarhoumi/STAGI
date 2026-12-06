@@ -15,7 +15,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import date, datetime, timezone
+import shutil
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import yaml
@@ -24,9 +25,9 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import Base, SessionLocal, engine
-from app.etats import StatutCompte, StatutOrganisme
+from app.etats import StatutCompte, StatutEntretien, StatutOrganisme
 from app.models import (
-    Administrateur, Competence, CritereMatching, Domaine, Etudiant, OffreCompetence, OffreStage, Organisme,
+    Administrateur, Competence, CritereMatching, Domaine, Entretien, Etudiant, OffreCompetence, OffreStage, Organisme,
     PreferenceEtudiant, RepresentantOrganisme, Utilisateur, Ville,
 )
 from app.regles import POIDS_MODULE_IA
@@ -50,7 +51,7 @@ OFFRES_EXTRA = {
 }
 
 # (organisme, its representative, offers it owns). Atlas AI Labs waits for verification: the administrator
-# verifies it during the demo (CU29), then its representative publishes offer 1 (seeded as a draft, CU20).
+# verifies it during the demo (CU29), then its representative publishes offer 1 (seeded as a draft, CU44).
 ORGANISMES = [
     {"raison_sociale": "Atlas AI Labs", "secteur": "Intelligence artificielle", "adresse": "Les Berges du Lac, Tunis",
      "statut": "EN_ATTENTE_VERIFICATION", "site_web": "https://atlas-ai.example.com", "justificatif": "RNE 1789456A",
@@ -87,6 +88,13 @@ STUDENTS = [
 ]
 
 DATE_LIMITE = date(2027, 3, 31)
+
+# demo-v1: an application whose interview took place yesterday, so that the golden path can mark it as finished
+# and accept the candidate (CU24 -> CU25 -> CU52) without waiting for a future slot. Karim applied to offer 6 of
+# Atlas AI Labs, was shortlisted, chose the morning slot (CU40); the interview is CONFIRME.
+ENTRETIEN_PASSE = {"etudiant": "karim.mansour@example.com", "offre": 6, "cv": "karim_mansour.pdf",
+                   "lieu": "Atlas AI Labs, Les Berges du Lac, Tunis",
+                   "lettre": "Je souhaite rejoindre votre équipe pour mon projet de fin d'études."}
 DEFAULT_DATASET = "demo-v1"
 
 # extended-v1: six fictional organisations own the 12 offers. Lexia Legal AI waits for verification, like Atlas
@@ -194,8 +202,47 @@ def _user(email: str, password: str, role: str) -> Utilisateur:
                        date_consentement=datetime.now(timezone.utc))
 
 
-def seed(db: Session, dataset: str = DEFAULT_DATASET) -> bool:
-    """Insert the demo data of ``dataset``. Returns False if the database already has users."""
+def seed_entretien_passe(db: Session, dataset: str = DEFAULT_DATASET) -> int:
+    """The application of ENTRETIEN_PASSE with its confirmed interview of yesterday (no AI call: the score is
+    computed by ``scorer_seed`` or by « Recalculer »). Returns the application id."""
+    d = ENTRETIEN_PASSE
+    et = db.scalar(select(Etudiant).join(Utilisateur).where(Utilisateur.email == d["etudiant"]))
+    offre = db.get(OffreStage, d["offre"])
+    rel = f"cv/{et.id}/seed_{d['cv']}"
+    dest = get_settings().upload_dir / rel
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(demo_cv_path(d["cv"], dataset), dest)
+    cv = et.importerCV(rel, d["cv"])
+    t = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    c = et.deposerCandidature(offre, cv, d["lettre"])
+    c.date_depot = c.date_maj = t - timedelta(days=6)
+    c.preselectionner()
+    hier = (t - timedelta(days=1)).replace(hour=9)  # 10:00 and 14:00 in Tunis (UTC+1)
+    slots = [hier, hier + timedelta(hours=4)]
+    c.entretiens.append(Entretien(date_heure=slots[0], creneaux=[x.isoformat() for x in slots], lieu=d["lieu"],
+                                  statut=StatutEntretien.CONFIRME, date_creation=t - timedelta(days=4)))
+    db.add(c)
+    db.flush()
+    return c.id
+
+
+def scorer_seed(db: Session) -> None:
+    """Best effort, after the seed: the matching score of the seeded applications (AI module up and the inputs
+    in its cache). Without it the score stays empty and the organisme can recompute it later."""
+    from app import ai_service
+    from app.models import Candidature
+    for c in db.scalars(select(Candidature)):
+        if c.score is None:
+            try:
+                ai_service.score_candidature(db, c)
+                db.commit()
+            except Exception:  # noqa: BLE001 - the demo starts even if the AI module is not ready
+                db.rollback()
+
+
+def seed(db: Session, dataset: str = DEFAULT_DATASET, scenario: bool = True) -> bool:
+    """Insert the demo data of ``dataset``. Returns False if the database already has users.
+    ``scenario``: also the demo-v1 application with a past interview (ENTRETIEN_PASSE)."""
     if db.scalar(select(func.count()).select_from(Utilisateur)):
         return False
     data_dir = get_settings().seed_data_dir
@@ -263,6 +310,8 @@ def seed(db: Session, dataset: str = DEFAULT_DATASET) -> bool:
     if db.bind.dialect.name == "postgresql":
         db.execute(text("SELECT setval(pg_get_serial_sequence('offre_stage', 'id'), "
                         "(SELECT MAX(id) FROM offre_stage))"))
+    if scenario and dataset == DEFAULT_DATASET:
+        seed_entretien_passe(db, dataset)
     db.commit()
     return True
 
@@ -288,8 +337,11 @@ def main() -> None:
         if args.reset:
             reset(db)
             print("all rows deleted")
-        print(f"seeded {args.dataset}" if seed(db, args.dataset)
-              else "database already has users: nothing done (use --reset)")
+        if seed(db, args.dataset):
+            print(f"seeded {args.dataset}")
+            scorer_seed(db)
+        else:
+            print("database already has users: nothing done (use --reset)")
     engine.dispose()
 
 

@@ -1,4 +1,4 @@
-"""CU05 Consulter les offres et organismes publics (Visiteur), CU09 Rechercher et filtrer les offres."""
+"""CU05 Consulter les offres et organismes publics (Visiteur), CU09 Consulter les offres, CU38 Rechercher et filtrer les offres."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -13,7 +13,7 @@ from app.queries import get_visible_offer, visible_offers_query
 from app.schemas import OffreOut, OrganismePublicOut, ReferentielOut, ReferentielsOut
 from app.views import offre_out
 
-router = APIRouter(tags=["CU05 public", "CU09 recherche"])
+router = APIRouter(tags=["CU05 public", "CU38 recherche"])
 
 
 def _favoris(db: Session, user: Utilisateur | None) -> set[int] | None:
@@ -22,7 +22,7 @@ def _favoris(db: Session, user: Utilisateur | None) -> set[int] | None:
     return set(db.scalars(select(Favori.offre_id).where(Favori.etudiant_id == user.etudiant.id)))
 
 
-@router.get("/offres", response_model=list[OffreOut], summary="CU05 / CU09 Offres publiées, avec filtres")
+@router.get("/offres", response_model=list[OffreOut], summary="CU05 / CU09 / CU38 Offres publiées, avec filtres")
 def list_offres(
     q: str | None = Query(None, description="mot dans le titre, la description ou l'organisme"),
     ville: str | None = None,

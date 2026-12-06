@@ -1,5 +1,6 @@
 """Student space: CU06 profil, CU07 CV versionnés, CU08 recherche et disponibilités, CU10 favoris,
-CU11/CU12 recommandations et « Pourquoi ? », CU13 à CU15 candidatures, CU16 propositions, CU24 entretiens."""
+CU11/CU12 recommandations et « Pourquoi ? », CU37 une offre, CU13 à CU15 candidatures,
+CU41/CU16 propositions et invitations, CU39/CU40 entretiens."""
 from __future__ import annotations
 
 import uuid
@@ -13,26 +14,27 @@ from app import ai_service, services
 from app.config import get_settings
 from app.db import get_db
 from app.deps import current_etudiant
-from app.etats import StatutCandidature, TransitionInterdite
+from app.etats import StatutCandidature, TransitionInterdite, detail_erreur
 from app.models import (
     CV, Candidature, Domaine, Entretien, Etudiant, Favori, PreferenceEtudiant, PropositionPFE, Ville,
 )
 from app.queries import get_visible_offer, visible_offers
 from app.regles import politique, recevabilite
 from app.schemas import (
-    CandidatureEtudiantOut, CandidatureIn, CVOut, EntretienOut, EtudiantOut, EtudiantUpdate, FavoriOut, LacunesOut,
+    CandidatureEtudiantOut, CandidatureIn, ChoixCreneauIn, CVOut, EntretienOut, InvitationOut, EtudiantOut, EtudiantUpdate, FavoriOut, LacunesOut,
     Ok, OffreEtudiantOut, PreferenceIn, PreferenceOut, PropositionOut, RecommandationOut, RecommandationsOut,
     ReponsePropositionIn,
 )
 from app.views import (
-    candidature_etudiant_out, cv_out, entretien_out, ia_statut, offre_out, preference_out, proposition_out,
+    candidature_etudiant_out, cv_out, entretien_out, ia_statut, invitation_out, offre_out, preference_out,
+    proposition_out,
 )
 
 router = APIRouter(prefix="/etudiant", tags=["étudiant"])
 
 
 def _conflit(e: Exception) -> HTTPException:
-    return HTTPException(status.HTTP_409_CONFLICT, str(e))
+    return HTTPException(status.HTTP_409_CONFLICT, detail_erreur(str(e), getattr(e, "code", None)))
 
 
 # --- CU06 profil -----------------------------------------------------------------------------------------
@@ -205,7 +207,7 @@ def get_recommandations(et: Etudiant = Depends(current_etudiant), db: Session = 
 
 
 @router.get("/offres/{offre_id}", response_model=OffreEtudiantOut,
-            summary="CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33)")
+            summary="CU37 / CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33)")
 def offer_detail(offre_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
     offre = get_visible_offer(db, offre_id)
     cand_id = _applied(db, et).get(offre_id)
@@ -303,7 +305,7 @@ def withdraw(cand_id: int, et: Etudiant = Depends(current_etudiant), db: Session
     return candidature_etudiant_out(c)
 
 
-# --- CU24 entretiens (côté étudiant) ------------------------------------------------------------------------------
+# --- CU39 / CU40 entretiens (côté étudiant) -------------------------------------------------------------------
 def _own_interview(db: Session, et: Etudiant, ent_id: int) -> Entretien:
     e = db.get(Entretien, ent_id)
     if e is None or e.candidature.etudiant_id != et.id:
@@ -311,25 +313,41 @@ def _own_interview(db: Session, et: Etudiant, ent_id: int) -> Entretien:
     return e
 
 
-@router.get("/entretiens", response_model=list[EntretienOut], summary="CU24 Mes entretiens")
+@router.get("/entretiens", response_model=list[EntretienOut],
+            summary="CU39 Mes demandes d'entretien (créneaux proposés) et mes entretiens")
 def my_interviews(et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
     rows = db.scalars(select(Entretien).join(Candidature).where(Candidature.etudiant_id == et.id)
                       .order_by(Entretien.date_heure))
     return [entretien_out(e) for e in rows]
 
 
-@router.post("/entretiens/{ent_id}/confirmer", response_model=EntretienOut, summary="CU24 confirmerEntretien(e)")
-def confirm_interview(ent_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+@router.post("/entretiens/{ent_id}/choisir", response_model=EntretienOut,
+             summary="CU40 confirmerEntretien(e, créneau) : choisir un des créneaux proposés (organisme notifié)")
+def choose_slot(ent_id: int, body: ChoixCreneauIn, et: Etudiant = Depends(current_etudiant),
+                db: Session = Depends(get_db)):
     e = _own_interview(db, et, ent_id)
     try:
-        services.confirmer_entretien(db, et, e)
+        services.confirmer_entretien(db, et, e, body.creneau)
     except TransitionInterdite as err:
         raise _conflit(err)
     db.commit()
     return entretien_out(e)
 
 
-@router.post("/entretiens/{ent_id}/annuler", response_model=EntretienOut, summary="CU24 Annuler un entretien")
+@router.post("/entretiens/{ent_id}/decliner", response_model=EntretienOut,
+             summary="CU40 Décliner tous les créneaux : l'entretien est annulé (organisme notifié)")
+def decline_slots(ent_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    e = _own_interview(db, et, ent_id)
+    try:
+        services.decliner_creneaux(db, et, e)
+    except TransitionInterdite as err:
+        raise _conflit(err)
+    db.commit()
+    return entretien_out(e)
+
+
+@router.post("/entretiens/{ent_id}/annuler", response_model=EntretienOut,
+             summary="CU39 Annuler un entretien confirmé (organisme notifié)")
 def cancel_interview(ent_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
     e = _own_interview(db, et, ent_id)
     try:
@@ -340,10 +358,11 @@ def cancel_interview(ent_id: int, et: Etudiant = Depends(current_etudiant), db: 
     return entretien_out(e)
 
 
-# --- CU16 propositions de PFE --------------------------------------------------------------------------------------
-@router.get("/propositions", response_model=list[PropositionOut], summary="CU16 Mes propositions de PFE")
+# --- CU41 / CU16 propositions de PFE et invitations à postuler -----------------------------------------------------
+@router.get("/propositions", response_model=list[PropositionOut], summary="CU41 Mes propositions de PFE")
 def my_propositions(et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
-    props = list(db.scalars(select(PropositionPFE).join(Candidature).where(Candidature.etudiant_id == et.id)
+    props = list(db.scalars(select(PropositionPFE).join(Candidature).where(Candidature.etudiant_id == et.id,
+                                                                           PropositionPFE.type == "PFE")
                             .order_by(PropositionPFE.date_envoi.desc())))
     services.expirer_propositions(db, props)
     db.commit()
@@ -351,11 +370,11 @@ def my_propositions(et: Etudiant = Depends(current_etudiant), db: Session = Depe
 
 
 @router.post("/propositions/{prop_id}/repondre", response_model=PropositionOut,
-             summary="CU16 Répondre à une proposition (accepter ou refuser)")
+             summary="CU16 Répondre à une proposition de PFE (accepter ou refuser)")
 def answer_proposition(prop_id: int, body: ReponsePropositionIn, et: Etudiant = Depends(current_etudiant),
                        db: Session = Depends(get_db)):
     p = db.get(PropositionPFE, prop_id)
-    if p is None or p.candidature.etudiant_id != et.id:
+    if p is None or p.type != "PFE" or p.candidature.etudiant_id != et.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Proposition introuvable")
     try:
         services.repondre_proposition(db, et, p, body.accepte)
@@ -364,3 +383,38 @@ def answer_proposition(prop_id: int, body: ReponsePropositionIn, et: Etudiant = 
         raise _conflit(err)
     db.commit()
     return proposition_out(p)
+
+
+def _invitation_out(db: Session, et: Etudiant, p: PropositionPFE) -> InvitationOut:
+    """CU41: the invitation with the offer and the student's matching score for it (stored recommendations)."""
+    cv = et.cv_actif
+    recs = (cv.analyse.recommandations or []) if cv and cv.analyse and cv.analyse.statut_ia == "OK" else []
+    r = next((r for r in recs if r["offer_id"] == p.offre_id), None)
+    cand = next((c.id for c in et.candidatures if c.offre_id == p.offre_id), None)
+    return invitation_out(p, score=politique(db, p.offre).score(r) if r else None, candidature_id=cand)
+
+
+@router.get("/invitations", response_model=list[InvitationOut],
+            summary="CU41 Mes invitations à postuler (offre, organisme, mon score) ; on accepte en postulant (CU13)")
+def my_invitations(et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    invs = list(db.scalars(select(PropositionPFE).where(PropositionPFE.type == "INVITATION",
+                                                        PropositionPFE.etudiant_id == et.id)
+                           .order_by(PropositionPFE.date_envoi.desc())))
+    services.expirer_propositions(db, invs)
+    db.commit()
+    return [_invitation_out(db, et, p) for p in invs]
+
+
+@router.post("/invitations/{inv_id}/decliner", response_model=InvitationOut,
+             summary="CU16 Décliner une invitation à postuler (organisme notifié)")
+def decline_invitation(inv_id: int, et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
+    p = db.get(PropositionPFE, inv_id)
+    if p is None or p.type != "INVITATION" or p.etudiant_id != et.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Invitation introuvable")
+    try:
+        services.decliner_invitation(db, et, p)
+    except TransitionInterdite as err:
+        db.commit()  # an expired invitation is saved as EXPIREE
+        raise _conflit(err)
+    db.commit()
+    return _invitation_out(db, et, p)

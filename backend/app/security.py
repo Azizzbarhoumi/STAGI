@@ -38,7 +38,7 @@ def decode_token(token: str) -> dict:
 
 
 def create_purpose_token(user_id: int, but: str, version: int, minutes: int = 60 * 24) -> str:
-    """but: 'verification' (CU01) or 'reinitialisation' (CU03, CU18). One use: the version changes after."""
+    """but: 'verification' (CU01) or 'reinitialisation' (CU03, CU17). One use: the version changes after."""
     return _encode({"sub": str(user_id), "but": but, "v": version}, minutes)
 
 

@@ -47,7 +47,7 @@ def db():
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     with SessionLocal() as session:
-        seed(session)
+        seed(session, scenario=False)  # test_seed checks the demo scenario on its own
         yield session
 
 
@@ -99,3 +99,39 @@ def admin_verifie_atlas(client, auth):
     r = client.post(f"/admin/organismes/{org_id}/valider", headers=h)
     assert r.status_code == 200, r.text
     return org_id
+
+
+# --- CU24 / CU40 interviews ------------------------------------------------------------------------------------
+def creneaux(n: int = 2, jours: int = 5) -> list[str]:
+    """n future slots, two hours apart, ``jours`` days from now (ISO 8601, UTC)."""
+    from datetime import datetime, timedelta, timezone
+    base = (datetime.now(timezone.utc) + timedelta(days=jours)).replace(minute=0, second=0, microsecond=0)
+    return [(base + timedelta(hours=2 * i)).isoformat() for i in range(n)]
+
+
+def planifier(client, org, cand_id: int, n: int = 2, **extra):
+    """CU24: the organisme proposes n slots (Tunis by default)."""
+    body = {"creneaux": creneaux(n), "lieu": "Tunis", **extra}
+    return client.post(f"/organisme/candidatures/{cand_id}/entretiens", headers=org, json=body)
+
+
+def rendre_passe(ent_id: int) -> None:
+    """Moves an interview and its slots one week back, as if the chosen slot had passed."""
+    from datetime import datetime, timedelta
+    from app.models import Entretien
+    with SessionLocal() as s:
+        e = s.get(Entretien, ent_id)
+        e.date_heure = e.date_heure - timedelta(days=7)
+        e.creneaux = [(datetime.fromisoformat(x) - timedelta(days=7)).isoformat() for x in (e.creneaux or [])]
+        s.commit()
+
+
+def entretien_termine(client, auth_org, auth_etudiant, cand_id: int) -> dict:
+    """PRESELECTIONNEE application -> slots proposed (CU24), first slot chosen (CU40), the date passes,
+    interview marked as finished (CU24). Returns the interview."""
+    e = planifier(client, auth_org, cand_id).json()
+    client.post(f"/etudiant/entretiens/{e['id']}/choisir", headers=auth_etudiant, json={"creneau": e["creneaux"][0]})
+    rendre_passe(e["id"])
+    r = client.post(f"/organisme/entretiens/{e['id']}/terminer", headers=auth_org)
+    assert r.status_code == 200 and r.json()["statut"] == "TERMINE", r.text
+    return r.json()

@@ -1,11 +1,13 @@
-"""Organisation space (Représentant d'organisme): CU17 organisme, CU18 membres, CU19/CU20 offres,
-CU21 profils, CU22/CU36 candidats recommandés, CU23 décisions, CU24 entretiens, CU25 propositions,
-CU32 indicateurs de l'organisme."""
+"""Organisation space (Représentant d'organisme): CU17 organisme et membres, CU42 à CU47 offres,
+CU21 profils, CU22/CU36 candidats recommandés, CU51 invitations, CU23/CU48 candidatures, CU49/CU50/CU52
+décisions, CU24 entretiens, CU25 candidats entretenus, CU32 indicateurs de l'organisme."""
 from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from typing import Literal
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -14,31 +16,31 @@ from app import ai_service, services
 from app.config import get_settings
 from app.db import SessionLocal, get_db
 from app.deps import current_representant, representant_verifie
-from app.etats import StatutCompte, TransitionInterdite
+from app.etats import StatutCandidature, StatutCompte, StatutEntretien, TransitionInterdite, detail_erreur
 from app.indicateurs import indicateurs
 from app.models import (
     Candidature, ChampsManquants, CVCompetence, Competence, Domaine, Entretien, Etudiant, OffreStage,
-    RepresentantOrganisme, Utilisateur, Ville,
+    PropositionPFE, RepresentantOrganisme, Utilisateur, Ville,
 )
 from app.notify import envoyer_email
 from app.queries import set_offer_skills
 from app.regles import politique
 from app.schemas import (
-    CandidatRecommandeOut, CandidatureOrganismeOut, DecisionIn, EntretienIn, EntretienOut, ExplicationOut,
-    IndicateursOut, MembreAjouteOut, MembreIn, OffreIn, OffreOut, OffreUpdate, Ok, OrganismeOut, OrganismeUpdate,
+    CandidatEntretenuOut, CandidatRecommandeOut, CandidatureOrganismeOut, DecisionIn, EntretienIn, EntretienOut,
+    ExplicationOut, IndicateursOut, InvitationIn, InvitationOut, InvitationStatutOut, MembreAjouteOut, MembreIn, OffreIn, OffreOut, OffreUpdate, Ok, OrganismeOut, OrganismeUpdate,
     ProfilEtudiantOut, PropositionIn, PropositionOut, RepresentantOut,
 )
 from app.security import create_purpose_token, hash_password
 from app.views import (
-    candidature_organisme_out, entretien_out, etudiant_mini, ia_statut, offre_out, preference_out, proposition_out,
-    representant_out,
+    candidature_organisme_out, entretien_out, etudiant_mini, ia_statut, invitation_out, offre_out, preference_out,
+    proposition_out, representant_out,
 )
 
 router = APIRouter(prefix="/organisme", tags=["représentant d'organisme"])
 
 
 def _conflit(e: Exception) -> HTTPException:
-    return HTTPException(status.HTTP_409_CONFLICT, str(e))
+    return HTTPException(status.HTTP_409_CONFLICT, detail_erreur(str(e), getattr(e, "code", None)))
 
 
 # --- CU17 organisme --------------------------------------------------------------------------------------------
@@ -57,14 +59,14 @@ def update_profil(body: OrganismeUpdate, rep: RepresentantOrganisme = Depends(cu
     return org
 
 
-# --- CU18 membres ----------------------------------------------------------------------------------------------
-@router.get("/membres", response_model=list[RepresentantOut], summary="CU18 Les représentants de mon organisme")
+# --- CU17 membres de l'organisme -----------------------------------------------------------------------------------------
+@router.get("/membres", response_model=list[RepresentantOut], summary="CU17 Les représentants de mon organisme")
 def list_members(rep: RepresentantOrganisme = Depends(current_representant)):
     return [representant_out(r) for r in rep.organisme.representants]
 
 
 @router.post("/membres", response_model=MembreAjouteOut, status_code=201,
-             summary="CU18 Ajouter un représentant (il reçoit un lien pour choisir son mot de passe)")
+             summary="CU17 Ajouter un représentant (il reçoit un lien pour choisir son mot de passe)")
 def add_member(body: MembreIn, rep: RepresentantOrganisme = Depends(current_representant), db: Session = Depends(get_db)):
     if db.scalar(select(Utilisateur.id).where(Utilisateur.email == body.email.lower())):
         raise HTTPException(status.HTTP_409_CONFLICT, "Cet email est déjà utilisé")
@@ -83,7 +85,7 @@ def add_member(body: MembreIn, rep: RepresentantOrganisme = Depends(current_repr
                            lien_activation=lien if get_settings().demo_liens_email else None)
 
 
-@router.delete("/membres/{membre_id}", response_model=Ok, summary="CU18 Retirer un représentant")
+@router.delete("/membres/{membre_id}", response_model=Ok, summary="CU17 Retirer un représentant")
 def remove_member(membre_id: int, rep: RepresentantOrganisme = Depends(current_representant),
                   db: Session = Depends(get_db)):
     m = db.get(RepresentantOrganisme, membre_id)
@@ -98,7 +100,7 @@ def remove_member(membre_id: int, rep: RepresentantOrganisme = Depends(current_r
     return Ok(message="Représentant retiré")
 
 
-# --- CU19 / CU20 offres -----------------------------------------------------------------------------------------
+# --- CU42 à CU47 offres -----------------------------------------------------------------------------------------
 def _own_offer(db: Session, rep: RepresentantOrganisme, offre_id: int) -> OffreStage:
     o = db.get(OffreStage, offre_id)
     if o is None or o.organisme_id != rep.organisme_id:
@@ -131,14 +133,14 @@ def _refs(db: Session, data: dict) -> dict:
     return out
 
 
-@router.get("/offres", response_model=list[OffreOut], summary="CU20 Mes offres (tous statuts)")
+@router.get("/offres", response_model=list[OffreOut], summary="CU42 Mes offres (tous statuts)")
 def my_offers(rep: RepresentantOrganisme = Depends(current_representant), db: Session = Depends(get_db)):
     counts = _counts(db, rep)
     offers = db.scalars(select(OffreStage).where(OffreStage.organisme_id == rep.organisme_id).order_by(OffreStage.id))
     return [offre_out(o, counts.get(o.id, 0), avec_actions=True) for o in offers]
 
 
-@router.post("/offres", response_model=OffreOut, status_code=201, summary="CU19 Rédiger une offre (BROUILLON)")
+@router.post("/offres", response_model=OffreOut, status_code=201, summary="CU43 Ajouter une offre (BROUILLON)")
 def create_offer(body: OffreIn, rep: RepresentantOrganisme = Depends(current_representant), db: Session = Depends(get_db)):
     data = _refs(db, body.model_dump(exclude={"competences"}))
     o = rep.creerOffre(**data)
@@ -149,13 +151,13 @@ def create_offer(body: OffreIn, rep: RepresentantOrganisme = Depends(current_rep
     return _out(db, rep, o)
 
 
-@router.get("/offres/{offre_id}", response_model=OffreOut, summary="CU19 Une de mes offres")
+@router.get("/offres/{offre_id}", response_model=OffreOut, summary="CU42 Une de mes offres")
 def get_offer(offre_id: int, rep: RepresentantOrganisme = Depends(current_representant), db: Session = Depends(get_db)):
     return _out(db, rep, _own_offer(db, rep, offre_id))
 
 
 @router.patch("/offres/{offre_id}", response_model=OffreOut,
-              summary="CU19 Modifier une offre (BROUILLON ou SUSPENDUE seulement)")
+              summary="CU45 Modifier une offre (BROUILLON ou SUSPENDUE seulement)")
 def update_offer(offre_id: int, body: OffreUpdate, rep: RepresentantOrganisme = Depends(current_representant),
                  db: Session = Depends(get_db)):
     o = _own_offer(db, rep, offre_id)
@@ -172,7 +174,7 @@ def update_offer(offre_id: int, body: OffreUpdate, rep: RepresentantOrganisme = 
     return _out(db, rep, o)
 
 
-@router.delete("/offres/{offre_id}", response_model=Ok, summary="CU19 Supprimer un brouillon")
+@router.delete("/offres/{offre_id}", response_model=Ok, summary="CU46 Supprimer une offre (brouillon seulement)")
 def delete_offer(offre_id: int, rep: RepresentantOrganisme = Depends(current_representant), db: Session = Depends(get_db)):
     o = _own_offer(db, rep, offre_id)
     if o.statut != "BROUILLON":
@@ -188,7 +190,7 @@ def _recalcul(background: BackgroundTasks) -> None:
 
 
 @router.post("/offres/{offre_id}/publier", response_model=OffreOut,
-             summary="CU20 Publier (organisme VERIFIE, champs obligatoires) puis CU34 en arrière-plan")
+             summary="CU44 Publier (organisme VERIFIE, champs obligatoires) puis CU34 en arrière-plan")
 def publish_offer(offre_id: int, background: BackgroundTasks,
                   rep: RepresentantOrganisme = Depends(current_representant), db: Session = Depends(get_db)):
     o = _own_offer(db, rep, offre_id)
@@ -204,7 +206,7 @@ def publish_offer(offre_id: int, background: BackgroundTasks,
 
 
 @router.post("/offres/{offre_id}/suspendre", response_model=OffreOut,
-             summary="CU20 Suspendre (les candidats en cours sont notifiés)")
+             summary="CU44 Suspendre (les candidats en cours sont notifiés)")
 def suspend_offer(offre_id: int, rep: RepresentantOrganisme = Depends(current_representant), db: Session = Depends(get_db)):
     o = _own_offer(db, rep, offre_id)
     try:
@@ -216,7 +218,7 @@ def suspend_offer(offre_id: int, rep: RepresentantOrganisme = Depends(current_re
 
 
 @router.post("/offres/{offre_id}/cloturer", response_model=OffreOut,
-             summary="CU20 Clôturer (candidatures EN_ATTENTE refusées si AUTO_REFUSE_ON_CLOSE, candidats notifiés)")
+             summary="CU47 Clôturer (candidatures EN_ATTENTE refusées si AUTO_REFUSE_ON_CLOSE, candidats notifiés)")
 def close_offer(offre_id: int, rep: RepresentantOrganisme = Depends(current_representant), db: Session = Depends(get_db)):
     o = _own_offer(db, rep, offre_id)
     try:
@@ -227,7 +229,7 @@ def close_offer(offre_id: int, rep: RepresentantOrganisme = Depends(current_repr
     return _out(db, rep, o)
 
 
-# --- CU23 candidatures -------------------------------------------------------------------------------------------
+# --- CU23 / CU48 candidatures -------------------------------------------------------------------------------------------
 def _own_application(db: Session, rep: RepresentantOrganisme, cand_id: int) -> Candidature:
     c = db.get(Candidature, cand_id)
     if c is None or c.offre.organisme_id != rep.organisme_id:
@@ -243,12 +245,35 @@ def _ranked(cands: list[Candidature]) -> list[Candidature]:
     return sorted(cands, key=key)
 
 
+def _correspond(c: Candidature, mots: list[str]) -> bool:
+    """CU48: every word is in the candidate's name or in one of the skills of the CV of the application."""
+    et = c.etudiant
+    texte = " ".join([et.prenom, et.nom, *c.cv.libelles_competences]).lower()
+    return all(m in texte for m in mots)
+
+
 @router.get("/offres/{offre_id}/candidatures", response_model=list[CandidatureOrganismeOut],
-            summary="CU23 consulterCandidatures(o) : triées par score de matching")
-def offer_applications(offre_id: int, rep: RepresentantOrganisme = Depends(representant_verifie),
-                       db: Session = Depends(get_db)):
+            summary="CU23 consulterCandidatures(o), CU48 rechercher et filtrer : triées par score de matching")
+def offer_applications(
+    offre_id: int,
+    q: str | None = Query(None, max_length=200, description="CU48 : mots du nom du candidat ou de ses compétences"),
+    statut: StatutCandidature | None = Query(None, description="CU48 : un statut de candidature"),
+    score_min: float | None = Query(None, ge=0, le=100, description="CU48 : score de matching minimum (0-100)"),
+    tri: Literal["score", "date"] = Query("score", description="score (défaut, meilleur d'abord) ou date (récente d'abord)"),
+    rep: RepresentantOrganisme = Depends(representant_verifie), db: Session = Depends(get_db),
+):
     o = _own_offer(db, rep, offre_id)
-    return [candidature_organisme_out(c, rang=i + 1) for i, c in enumerate(_ranked(rep.consulterCandidatures(o)))]
+    ranked = _ranked(rep.consulterCandidatures(o))
+    rang = {c.id: i + 1 for i, c in enumerate(ranked)}  # the rank by score among all the applications
+    mots = (q or "").lower().split()
+    out = [c for c in ranked
+           if (not mots or _correspond(c, mots))
+           and (statut is None or c.statut == statut)
+           and (score_min is None or (c.score is not None and c.score.valeur is not None
+                                      and c.score.valeur >= score_min))]
+    if tri == "date":
+        out.sort(key=lambda c: (c.date_depot, c.id), reverse=True)
+    return [candidature_organisme_out(c, rang=rang[c.id]) for c in out]
 
 
 @router.get("/candidatures/{cand_id}", response_model=CandidatureOrganismeOut,
@@ -272,7 +297,7 @@ def application_cv(cand_id: int, rep: RepresentantOrganisme = Depends(representa
 
 
 @router.post("/candidatures/{cand_id}/decision", response_model=CandidatureOrganismeOut,
-             summary="CU23 decider(c, decision) : PRESELECTIONNEE, ACCEPTEE ou REFUSEE (étudiant notifié)")
+             summary="CU49 / CU52 / CU50 decider(c, decision) : PRESELECTIONNEE, ACCEPTEE (après un entretien terminé) ou REFUSEE (étudiant notifié)")
 def decide(cand_id: int, body: DecisionIn, rep: RepresentantOrganisme = Depends(representant_verifie),
            db: Session = Depends(get_db)):
     c = _own_application(db, rep, cand_id)
@@ -294,14 +319,14 @@ def rescore(cand_id: int, rep: RepresentantOrganisme = Depends(representant_veri
     return candidature_organisme_out(c)
 
 
-# --- CU24 entretiens ---------------------------------------------------------------------------------------------
+# --- CU24 entretiens, CU25 candidats entretenus ---------------------------------------------------------------
 @router.post("/candidatures/{cand_id}/entretiens", response_model=EntretienOut, status_code=201,
-             summary="CU24 planifierEntretien(c, dateHeure) : candidature PRESELECTIONNEE, date future")
+             summary="CU24 planifierEntretien(c, créneaux) : candidature PRESELECTIONNEE, 2 à 5 créneaux futurs")
 def schedule(cand_id: int, body: EntretienIn, rep: RepresentantOrganisme = Depends(representant_verifie),
              db: Session = Depends(get_db)):
     c = _own_application(db, rep, cand_id)
     try:
-        e = services.planifier_entretien(db, rep, c, body.date_heure, body.lieu, body.lien, body.commentaire)
+        e = services.planifier_entretien(db, rep, c, body.creneaux, body.lieu, body.lien, body.commentaire)
     except TransitionInterdite as err:
         raise _conflit(err)
     db.commit()
@@ -313,6 +338,26 @@ def interviews(rep: RepresentantOrganisme = Depends(current_representant), db: S
     rows = db.scalars(select(Entretien).join(Candidature).join(OffreStage)
                       .where(OffreStage.organisme_id == rep.organisme_id).order_by(Entretien.date_heure))
     return [entretien_out(e) for e in rows]
+
+
+@router.get("/candidats-entretenus", response_model=list[CandidatEntretenuOut],
+            summary="CU25 Les candidats ayant passé un entretien (entretien TERMINE), dernier entretien d'abord")
+def interviewed_candidates(rep: RepresentantOrganisme = Depends(current_representant), db: Session = Depends(get_db)):
+    rows = db.scalars(select(Entretien).join(Candidature).join(OffreStage)
+                      .where(OffreStage.organisme_id == rep.organisme_id, Entretien.statut == StatutEntretien.TERMINE)
+                      .order_by(Entretien.date_heure.desc()))
+    vus: set[int] = set()
+    out = []
+    for e in rows:
+        c = e.candidature
+        if c.id in vus:
+            continue
+        vus.add(c.id)
+        out.append(CandidatEntretenuOut(
+            candidature_id=c.id, etudiant=etudiant_mini(c.etudiant), offre_id=c.offre_id, offre_titre=c.offre.titre,
+            date_entretien=e.date_heure, score_matching=c.score.valeur if c.score else None, statut=c.statut,
+            actions_possibles=candidature_organisme_out(c).actions_possibles))
+    return out
 
 
 def _own_interview(db: Session, rep: RepresentantOrganisme, ent_id: int) -> Entretien:
@@ -333,7 +378,7 @@ def cancel(ent_id: int, rep: RepresentantOrganisme = Depends(representant_verifi
     return entretien_out(e)
 
 
-@router.post("/entretiens/{ent_id}/terminer", response_model=EntretienOut, summary="CU24 Marquer comme terminé")
+@router.post("/entretiens/{ent_id}/terminer", response_model=EntretienOut, summary="CU24 Marquer comme terminé (après la date du créneau choisi)")
 def finish(ent_id: int, rep: RepresentantOrganisme = Depends(representant_verifie), db: Session = Depends(get_db)):
     e = _own_interview(db, rep, ent_id)
     try:
@@ -344,9 +389,9 @@ def finish(ent_id: int, rep: RepresentantOrganisme = Depends(representant_verifi
     return entretien_out(e)
 
 
-# --- CU25 propositions ---------------------------------------------------------------------------------------------
+# --- CU52 (suite) proposition de PFE -------------------------------------------------------------------------------
 @router.post("/candidatures/{cand_id}/proposition", response_model=PropositionOut, status_code=201,
-             summary="CU25 envoyerProposition(c) : candidature ACCEPTEE, réponse attendue sous 7 jours")
+             summary="CU52 envoyerProposition(c) : candidature ACCEPTEE, réponse attendue sous 7 jours")
 def send_proposition(cand_id: int, body: PropositionIn, rep: RepresentantOrganisme = Depends(representant_verifie),
                      db: Session = Depends(get_db)):
     c = _own_application(db, rep, cand_id)
@@ -391,17 +436,41 @@ def recommended_candidates(offre_id: int, rep: RepresentantOrganisme = Depends(r
     o = _own_offer(db, rep, offre_id)
     pol = politique(db, o)
     applied = {c.etudiant_id: c.id for c in o.candidatures}
+    invitations = list(db.scalars(select(PropositionPFE).where(PropositionPFE.type == "INVITATION",
+                                                               PropositionPFE.offre_id == o.id)
+                                  .order_by(PropositionPFE.date_envoi)))
+    services.expirer_propositions(db, invitations)
+    db.commit()
+    derniere = {p.etudiant_id: p for p in invitations}  # the latest one per student
     out = []
     for et, r in ai_service.candidats_recommandes(db, o):
         if not pol.recommandable(r):
             continue
+        inv = derniere.get(et.id)
         out.append(CandidatRecommandeOut(
             etudiant=etudiant_mini(et), competences=et.cv_actif.libelles_competences, score=pol.score(r),
             s_sem=r["s_sem"], c_comp=r["c_comp"], competences_communes=r["matching_skills"],
             competences_manquantes=r["missing_skills"], candidature_id=applied.get(et.id),
-            disponibilite=preference_out(et.preference)))
+            disponibilite=preference_out(et.preference),
+            invitation=InvitationStatutOut(id=inv.id, statut=inv.statut, date_expiration=inv.date_expiration)
+            if inv else None))
     out.sort(key=lambda x: -x.score)
     return out
+
+
+@router.post("/offres/{offre_id}/invitations", response_model=InvitationOut, status_code=201,
+             summary="CU51 Inviter un candidat recommandé à postuler (offre PUBLIEE, une invitation en cours au plus, "
+                     "pas s'il a déjà postulé ; réponse attendue sous 7 jours)")
+def invite(offre_id: int, body: InvitationIn, rep: RepresentantOrganisme = Depends(representant_verifie),
+           db: Session = Depends(get_db)):
+    o = _own_offer(db, rep, offre_id)
+    et = db.get(Etudiant, body.etudiant_id)
+    if et is None or not et.profil_visible:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Profil introuvable")
+    p = services.inviter(db, rep, et, o, body.message)
+    db.commit()
+    r = next((r for et2, r in ai_service.candidats_recommandes(db, o) if et2.id == et.id), None)
+    return invitation_out(p, score=politique(db, o).score(r) if r else None)
 
 
 @router.get("/offres/{offre_id}/candidats-recommandes/{etudiant_id}/explication", response_model=ExplicationOut,
