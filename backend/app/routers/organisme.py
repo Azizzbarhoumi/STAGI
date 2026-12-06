@@ -310,7 +310,7 @@ def decide(cand_id: int, body: DecisionIn, rep: RepresentantOrganisme = Depends(
 
 
 @router.post("/candidatures/{cand_id}/recalculer", response_model=CandidatureOrganismeOut,
-             summary="Recalculer le score et l'explication (utile si le module IA était indisponible)")
+             summary="CU23 Recalculer le score et l'explication (utile si le module IA était indisponible)")
 def rescore(cand_id: int, rep: RepresentantOrganisme = Depends(representant_verifie), db: Session = Depends(get_db)):
     c = _own_application(db, rep, cand_id)
     if c.score is None or c.score.valeur is None or not (c.score.detail or {}).get("explication"):

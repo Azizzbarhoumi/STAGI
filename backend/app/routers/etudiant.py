@@ -225,7 +225,7 @@ def offer_detail(offre_id: int, et: Etudiant = Depends(current_etudiant), db: Se
 
 
 @router.get("/competences-a-travailler", response_model=LacunesOut,
-            summary="Extra IA (FEATURE_AI_EXTRAS) : compétences à apprendre pour plus d'offres")
+            summary="CU11 Extra IA (FEATURE_AI_EXTRAS) : compétences à apprendre pour plus d'offres")
 def get_lacunes(et: Etudiant = Depends(current_etudiant), db: Session = Depends(get_db)):
     report, error = ai_service.lacunes(db, et)
     cv = et.cv_actif
