@@ -1,129 +1,186 @@
-<testsuites id="" name="" tests="52" failures="0" skipped="0" errors="0" time="90.830746">
-<testsuite name="golden.spec.ts" timestamp="2026-12-05T18:50:55.417Z" hostname="golden" tests="1" failures="0" skipped="0" time="17.308" errors="0">
-<testcase name="golden path: verify, publish, upload CV, recommendations, apply, decide, interview" classname="golden.spec.ts" time="17.308">
+<testsuites id="" name="" tests="71" failures="0" skipped="0" errors="0" time="190.230661">
+<testsuite name="golden.spec.ts" timestamp="2026-12-06T11:30:05.305Z" hostname="golden" tests="2" failures="0" skipped="0" time="45.056" errors="0">
+<testcase name="golden path (fr): publish, apply, shortlist, slots, choose, finish, accept" classname="golden.spec.ts" time="24.417">
 <system-out>
-<![CDATA[0.0 s  CU29
-1.8 s  CU20
-3.1 s  CU07
-6.5 s  CU11
-7.9 s  CU13
-9.1 s  CU23
-10.9 s  CU24
-11.1 s  CU27
-12.4 s  CU32
-golden path: 13.5 s
+<![CDATA[fr 0.0 s  CU29
+fr 1.9 s  CU44
+fr 3.4 s  CU07
+fr 6.5 s  CU11
+fr 8.0 s  CU13
+fr 9.4 s  CU23
+fr 11.4 s  CU24
+fr 12.6 s  CU40
+fr 15.5 s  CU25
+fr 18.4 s  CU32
+golden path (fr): 19.7 s
 
-[[ATTACHMENT|..\..\frontend\test-results\golden-golden-path-verify--53552-ions-apply-decide-interview-golden\video.webm]]
+[[ATTACHMENT|..\..\frontend\test-results\golden-golden-path-fr-publ-dbec5--slots-choose-finish-accept-golden\video.webm]]
+]]>
+</system-out>
+</testcase>
+<testcase name="golden path (en): publish, apply, shortlist, slots, choose, finish, accept" classname="golden.spec.ts" time="20.639">
+<system-out>
+<![CDATA[en 0.0 s  CU29
+en 1.6 s  CU44
+en 2.9 s  CU07
+en 5.9 s  CU11
+en 6.9 s  CU13
+en 7.4 s  CU23
+en 8.9 s  CU24
+en 10.1 s  CU40
+en 12.8 s  CU25
+en 15.2 s  CU32
+golden path (en): 16.5 s
+
+[[ATTACHMENT|..\..\frontend\test-results\golden-golden-path-en-publ-0fcf7--slots-choose-finish-accept-golden\video.webm]]
 ]]>
 </system-out>
 </testcase>
 </testsuite>
-<testsuite name="smoke.spec.ts" timestamp="2026-12-05T18:50:55.417Z" hostname="smoke" tests="39" failures="0" skipped="0" time="58.181" errors="0">
-<testcase name="CU01 Créer un compte et vérifier son email" classname="smoke.spec.ts" time="0.903">
+<testsuite name="smoke.spec.ts" timestamp="2026-12-06T11:30:05.305Z" hostname="smoke" tests="55" failures="0" skipped="0" time="95.741" errors="0">
+<testcase name="CU01 Créer un compte et vérifier son email" classname="smoke.spec.ts" time="1.012">
 </testcase>
-<testcase name="CU01 Vérification de l’email" classname="smoke.spec.ts" time="0.716">
+<testcase name="CU01 Vérification de l’email" classname="smoke.spec.ts" time="0.925">
 </testcase>
-<testcase name="CU02 S’authentifier" classname="smoke.spec.ts" time="0.747">
+<testcase name="CU02 S’authentifier et terminer sa session" classname="smoke.spec.ts" time="0.907">
 </testcase>
-<testcase name="CU03 Réinitialiser son mot de passe" classname="smoke.spec.ts" time="0.712">
+<testcase name="CU03 Réinitialiser son mot de passe" classname="smoke.spec.ts" time="0.907">
 </testcase>
-<testcase name="CU04 Gérer son compte et sa confidentialité" classname="smoke.spec.ts" time="1.468">
+<testcase name="CU04 Gérer son compte et sa confidentialité" classname="smoke.spec.ts" time="1.78">
 </testcase>
-<testcase name="CU05 Consulter les offres publiques" classname="smoke.spec.ts" time="0.743">
+<testcase name="CU05 Consulter les offres publiques" classname="smoke.spec.ts" time="0.952">
 </testcase>
-<testcase name="CU05 Consulter les organismes publics" classname="smoke.spec.ts" time="1.121">
+<testcase name="CU05 Consulter les organismes publics" classname="smoke.spec.ts" time="1.311">
 </testcase>
-<testcase name="CU06 Gérer son profil étudiant" classname="smoke.spec.ts" time="1.234">
+<testcase name="CU06 Gérer son profil" classname="smoke.spec.ts" time="1.463">
 </testcase>
-<testcase name="CU07 Gérer ses CV versionnés" classname="smoke.spec.ts" time="1.495">
+<testcase name="CU07 Déposer un CV" classname="smoke.spec.ts" time="1.769">
 </testcase>
-<testcase name="CU08 Définir sa recherche et ses disponibilités" classname="smoke.spec.ts" time="1.48">
+<testcase name="CU08 Définir sa recherche" classname="smoke.spec.ts" time="1.482">
 </testcase>
-<testcase name="CU09 Rechercher et filtrer les offres" classname="smoke.spec.ts" time="1.397">
+<testcase name="CU09 Consulter les offres" classname="smoke.spec.ts" time="1.686">
 </testcase>
-<testcase name="CU10 Gérer ses offres favorites" classname="smoke.spec.ts" time="1.461">
+<testcase name="CU38 Rechercher et filtrer les offres" classname="smoke.spec.ts" time="1.414">
 </testcase>
-<testcase name="CU11 Consulter les offres recommandées (CU34)" classname="smoke.spec.ts" time="1.258">
+<testcase name="CU37 Consulter une offre" classname="smoke.spec.ts" time="2.141">
 </testcase>
-<testcase name="CU12 Consulter l’explication d’un matching" classname="smoke.spec.ts" time="1.317">
+<testcase name="CU10 Consulter ses offres favorites" classname="smoke.spec.ts" time="1.657">
 </testcase>
-<testcase name="CU13 Déposer une candidature (CU33)" classname="smoke.spec.ts" time="2.971">
+<testcase name="CU11 Consulter les offres recommandées (CU34)" classname="smoke.spec.ts" time="1.531">
 </testcase>
-<testcase name="CU14 Suivre ses candidatures et leur historique" classname="smoke.spec.ts" time="1.493">
+<testcase name="CU12 Consulter le rapport de compatibilité" classname="smoke.spec.ts" time="1.735">
 </testcase>
-<testcase name="CU15 Retirer une candidature" classname="smoke.spec.ts" time="1.655">
+<testcase name="CU13 Déposer une candidature (CU33)" classname="smoke.spec.ts" time="3.189">
 </testcase>
-<testcase name="CU16 Répondre à une proposition de PFE" classname="smoke.spec.ts" time="1.177">
+<testcase name="CU14 Gérer ses candidatures" classname="smoke.spec.ts" time="1.486">
 </testcase>
-<testcase name="CU17 Créer et mettre à jour un organisme" classname="smoke.spec.ts" time="1.475">
+<testcase name="CU15 Retirer une candidature" classname="smoke.spec.ts" time="2.261">
 </testcase>
-<testcase name="CU18 Gérer les membres d’un organisme" classname="smoke.spec.ts" time="1.497">
+<testcase name="CU39 Consulter une demande d’entretien" classname="smoke.spec.ts" time="1.608">
 </testcase>
-<testcase name="CU19 Rédiger et modifier une offre PFE" classname="smoke.spec.ts" time="1.23">
+<testcase name="CU40 Choisir un créneau d’entretien" classname="smoke.spec.ts" time="1.644">
 </testcase>
-<testcase name="CU20 Publier, suspendre ou clôturer une offre" classname="smoke.spec.ts" time="1.271">
+<testcase name="CU41 Consulter une proposition (invitations)" classname="smoke.spec.ts" time="1.647">
 </testcase>
-<testcase name="CU21 Rechercher des profils étudiants visibles" classname="smoke.spec.ts" time="1.456">
+<testcase name="CU41 Consulter une proposition (PFE)" classname="smoke.spec.ts" time="1.724">
 </testcase>
-<testcase name="CU22 Consulter les candidats recommandés (CU34)" classname="smoke.spec.ts" time="1.669">
+<testcase name="CU16 Répondre à une proposition" classname="smoke.spec.ts" time="1.775">
 </testcase>
-<testcase name="CU36 Consulter l’explication d’un candidat recommandé" classname="smoke.spec.ts" time="1.459">
+<testcase name="CU17 Créer et mettre à jour un organisme" classname="smoke.spec.ts" time="1.641">
 </testcase>
-<testcase name="CU23 Examiner et décider sur une candidature" classname="smoke.spec.ts" time="2.063">
+<testcase name="CU17 Créer et mettre à jour un organisme (membres)" classname="smoke.spec.ts" time="1.756">
 </testcase>
-<testcase name="CU24 Planifier et gérer un entretien (représentant)" classname="smoke.spec.ts" time="1.71">
+<testcase name="CU42 Consulter ses offres" classname="smoke.spec.ts" time="1.69">
 </testcase>
-<testcase name="CU24 Confirmer un entretien (étudiant)" classname="smoke.spec.ts" time="1.444">
+<testcase name="CU43 Ajouter une offre" classname="smoke.spec.ts" time="1.812">
 </testcase>
-<testcase name="CU25 Envoyer une proposition de PFE" classname="smoke.spec.ts" time="2.532">
+<testcase name="CU44 Publier ou suspendre une offre" classname="smoke.spec.ts" time="1.949">
 </testcase>
-<testcase name="CU26 Échanger des messages sur une candidature" classname="smoke.spec.ts" time="2.702">
+<testcase name="CU44 Publier un brouillon" classname="smoke.spec.ts" time="1.784">
 </testcase>
-<testcase name="CU27 Consulter ses notifications et préférences (CU35)" classname="smoke.spec.ts" time="1.391">
+<testcase name="CU45 Modifier une offre" classname="smoke.spec.ts" time="1.935">
 </testcase>
-<testcase name="CU28 Signaler un contenu ou un compte" classname="smoke.spec.ts" time="1.841">
+<testcase name="CU46 Supprimer une offre" classname="smoke.spec.ts" time="1.826">
 </testcase>
-<testcase name="CU29 Vérifier les organismes" classname="smoke.spec.ts" time="1.516">
+<testcase name="CU47 Clôturer une offre" classname="smoke.spec.ts" time="1.705">
 </testcase>
-<testcase name="CU30 Modérer les signalements" classname="smoke.spec.ts" time="1.734">
+<testcase name="CU21 Rechercher des profils" classname="smoke.spec.ts" time="1.357">
 </testcase>
-<testcase name="CU30 Modérer les comptes" classname="smoke.spec.ts" time="1.734">
+<testcase name="CU22 Consulter les candidats recommandés (CU34)" classname="smoke.spec.ts" time="2.255">
 </testcase>
-<testcase name="CU31 Gérer les référentiels" classname="smoke.spec.ts" time="1.545">
+<testcase name="CU36 Consulter l’explication d’un candidat" classname="smoke.spec.ts" time="1.963">
 </testcase>
-<testcase name="CU31 Gérer la politique de matching" classname="smoke.spec.ts" time="1.429">
+<testcase name="CU51 Inviter à postuler à une offre" classname="smoke.spec.ts" time="2.13">
 </testcase>
-<testcase name="CU32 Consulter les indicateurs (administrateur)" classname="smoke.spec.ts" time="1.42">
+<testcase name="CU23 Consulter les candidatures" classname="smoke.spec.ts" time="1.908">
 </testcase>
-<testcase name="CU32 Consulter les indicateurs (organisme)" classname="smoke.spec.ts" time="1.715">
+<testcase name="CU48 Rechercher et filtrer les candidatures" classname="smoke.spec.ts" time="2.183">
+</testcase>
+<testcase name="CU49 Présélectionner pour un entretien" classname="smoke.spec.ts" time="1.651">
+</testcase>
+<testcase name="CU50 Refuser une candidature" classname="smoke.spec.ts" time="2.676">
+</testcase>
+<testcase name="CU52 Accepter le candidat (après un entretien terminé)" classname="smoke.spec.ts" time="2.648">
+</testcase>
+<testcase name="CU24 Demander et planifier un entretien" classname="smoke.spec.ts" time="2.656">
+</testcase>
+<testcase name="CU24 Les entretiens de l’organisme" classname="smoke.spec.ts" time="1.628">
+</testcase>
+<testcase name="CU25 Consulter les candidats ayant passé un entretien" classname="smoke.spec.ts" time="1.67">
+</testcase>
+<testcase name="CU26 Échanger des messages dans une candidature" classname="smoke.spec.ts" time="2.69">
+</testcase>
+<testcase name="CU27 Consulter ses notifications et préférences (CU35)" classname="smoke.spec.ts" time="1.367">
+</testcase>
+<testcase name="CU28 Signaler un contenu ou un compte" classname="smoke.spec.ts" time="1.663">
+</testcase>
+<testcase name="CU29 Vérifier les organismes" classname="smoke.spec.ts" time="1.761">
+</testcase>
+<testcase name="CU30 Modérer les signalements" classname="smoke.spec.ts" time="1.651">
+</testcase>
+<testcase name="CU30 Modérer les comptes" classname="smoke.spec.ts" time="1.632">
+</testcase>
+<testcase name="CU31 Gérer les référentiels" classname="smoke.spec.ts" time="1.369">
+</testcase>
+<testcase name="CU31 Gérer le matching" classname="smoke.spec.ts" time="1.379">
+</testcase>
+<testcase name="CU32 Consulter les indicateurs (administrateur)" classname="smoke.spec.ts" time="1.734">
+</testcase>
+<testcase name="CU32 Consulter les indicateurs (organisme)" classname="smoke.spec.ts" time="1.666">
 </testcase>
 </testsuite>
-<testsuite name="i18n-keys.spec.ts" timestamp="2026-12-05T18:50:55.417Z" hostname="ui" tests="2" failures="0" skipped="0" time="0.009" errors="0">
-<testcase name="fr and en have the same translation keys" classname="i18n-keys.spec.ts" time="0.007">
+<testsuite name="alignment.spec.ts" timestamp="2026-12-06T11:30:05.305Z" hostname="alignment" tests="2" failures="0" skipped="0" time="29.69" errors="0">
+<testcase name="CU51 invite, CU41/CU16 accept by applying, CU48 filters (fr)" classname="alignment.spec.ts" time="15.273">
+</testcase>
+<testcase name="CU51 invite, CU41/CU16 accept by applying, CU48 filters (en)" classname="alignment.spec.ts" time="14.417">
+</testcase>
+</testsuite>
+<testsuite name="i18n-keys.spec.ts" timestamp="2026-12-06T11:30:05.305Z" hostname="ui" tests="2" failures="0" skipped="0" time="0.013" errors="0">
+<testcase name="fr and en have the same translation keys" classname="i18n-keys.spec.ts" time="0.011">
 </testcase>
 <testcase name="no English text says Company" classname="i18n-keys.spec.ts" time="0.002">
 </testcase>
 </testsuite>
-<testsuite name="login.spec.ts" timestamp="2026-12-05T18:50:55.417Z" hostname="ui" tests="10" failures="0" skipped="0" time="12.031" errors="0">
-<testcase name="role tabs change the title and the demo list (fr)" classname="login.spec.ts" time="1.17">
+<testsuite name="login.spec.ts" timestamp="2026-12-06T11:30:05.305Z" hostname="ui" tests="10" failures="0" skipped="0" time="14.13" errors="0">
+<testcase name="role tabs change the title and the demo list (fr)" classname="login.spec.ts" time="1.388">
 </testcase>
-<testcase name="wrong tab shows the mismatch message and does not sign in (fr)" classname="login.spec.ts" time="1.23">
+<testcase name="wrong tab shows the mismatch message and does not sign in (fr)" classname="login.spec.ts" time="1.358">
 </testcase>
-<testcase name="organisme waiting for verification gets a friendly message (fr)" classname="login.spec.ts" time="1.476">
+<testcase name="organisme waiting for verification gets a friendly message (fr)" classname="login.spec.ts" time="1.651">
 </testcase>
-<testcase name="role tabs change the title and the demo list (en)" classname="login.spec.ts" time="0.942">
+<testcase name="role tabs change the title and the demo list (en)" classname="login.spec.ts" time="1.213">
 </testcase>
-<testcase name="wrong tab shows the mismatch message and does not sign in (en)" classname="login.spec.ts" time="1.075">
+<testcase name="wrong tab shows the mismatch message and does not sign in (en)" classname="login.spec.ts" time="1.294">
 </testcase>
-<testcase name="organisme waiting for verification gets a friendly message (en)" classname="login.spec.ts" time="1.444">
+<testcase name="organisme waiting for verification gets a friendly message (en)" classname="login.spec.ts" time="1.843">
 </testcase>
-<testcase name="bad password and pending account show translated messages" classname="login.spec.ts" time="1.701">
+<testcase name="bad password and pending account show translated messages" classname="login.spec.ts" time="1.73">
 </testcase>
-<testcase name="demo account of the right tab signs in and lands on the role home" classname="login.spec.ts" time="1.04">
+<testcase name="demo account of the right tab signs in and lands on the role home" classname="login.spec.ts" time="1.188">
 </testcase>
-<testcase name="language switch changes the text, sets html lang and persists after reload" classname="login.spec.ts" time="1.211">
+<testcase name="language switch changes the text, sets html lang and persists after reload" classname="login.spec.ts" time="1.528">
 </testcase>
-<testcase name="phone width › the role tabs stay on one row at 360 px" classname="login.spec.ts" time="0.742">
+<testcase name="phone width › the role tabs stay on one row at 360 px" classname="login.spec.ts" time="0.937">
 </testcase>
 </testsuite>
 </testsuites>

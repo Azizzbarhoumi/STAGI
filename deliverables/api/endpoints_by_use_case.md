@@ -40,20 +40,20 @@ in its summary; a route that serves several use cases is listed under each of th
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/offres` | CU05 / CU09 Offres publiées, avec filtres |
+| GET | `/offres` | CU05 / CU09 / CU38 Offres publiées, avec filtres |
 | GET | `/offres/{offre_id}` | CU05 Détail public d'une offre publiée |
 | GET | `/organismes` | CU05 Organismes vérifiés |
 | GET | `/organismes/{org_id}` | CU05 Fiche publique d'un organisme |
 | GET | `/referentiels` | Listes des compétences, domaines et villes |
 
-## CU06 Gérer son profil étudiant
+## CU06 Gérer son profil
 
 | Method | Path | Summary |
 |---|---|---|
 | GET | `/etudiant/profil` | CU06 Mon profil |
 | PATCH | `/etudiant/profil` | CU06 Modifier mon profil (gererProfil) |
 
-## CU07 Gérer ses CV versionnés
+## CU07 Déposer un CV
 
 | Method | Path | Summary |
 |---|---|---|
@@ -65,21 +65,20 @@ in its summary; a route that serves several use cases is listed under each of th
 | GET | `/etudiant/cvs/{cv_id}/pdf` | CU07 Le fichier PDF |
 | POST | `/etudiant/cvs/{cv_id}/analyser` | CU07 Relancer la lecture du CV (utile si le module IA était indisponible à l'import) |
 
-## CU08 Définir sa recherche et ses disponibilités
+## CU08 Définir sa recherche
 
 | Method | Path | Summary |
 |---|---|---|
 | GET | `/etudiant/preferences` | CU08 Ma recherche et mes disponibilités |
 | PUT | `/etudiant/preferences` | CU08 Définir ma recherche et mes disponibilités |
 
-## CU09 Rechercher et filtrer les offres
+## CU09 Consulter les offres
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/offres` | CU05 / CU09 Offres publiées, avec filtres |
-| GET | `/referentiels` | Listes des compétences, domaines et villes |
+| GET | `/offres` | CU05 / CU09 / CU38 Offres publiées, avec filtres |
 
-## CU10 Gérer ses offres favorites
+## CU10 Consulter ses offres favorites
 
 | Method | Path | Summary |
 |---|---|---|
@@ -92,21 +91,23 @@ in its summary; a route that serves several use cases is listed under each of th
 | Method | Path | Summary |
 |---|---|---|
 | GET | `/etudiant/recommandations` | CU11 Offres recommandées (CU34 : calculées ou relues), meilleur score d'abord |
+| GET | `/etudiant/competences-a-travailler` | CU11 Extra IA (FEATURE_AI_EXTRAS) : compétences à apprendre pour plus d'offres |
 
-## CU12 Consulter l'explication d'un matching
+## CU12 Consulter le rapport de compatibilité
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/etudiant/offres/{offre_id}` | CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33) |
+| GET | `/etudiant/offres/{offre_id}` | CU37 / CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33) |
 
 ## CU13 Déposer une candidature
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/etudiant/offres/{offre_id}` | CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33) |
+| GET | `/etudiant/offres/{offre_id}` | CU37 / CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33) |
 | POST | `/etudiant/candidatures` | CU13 Déposer une candidature (CU33 recevabilité, score de matching, CU35 notification) |
+| GET | `/etudiant/invitations` | CU41 Mes invitations à postuler (offre, organisme, mon score) ; on accepte en postulant (CU13) |
 
-## CU14 Suivre ses candidatures et leur historique
+## CU14 Gérer ses candidatures
 
 | Method | Path | Summary |
 |---|---|---|
@@ -119,12 +120,12 @@ in its summary; a route that serves several use cases is listed under each of th
 |---|---|---|
 | POST | `/etudiant/candidatures/{cand_id}/retirer` | CU15 Retirer une candidature (EN_ATTENTE ou PRESELECTIONNEE) |
 
-## CU16 Répondre à une proposition de PFE
+## CU16 Répondre à une proposition
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/etudiant/propositions` | CU16 Mes propositions de PFE |
-| POST | `/etudiant/propositions/{prop_id}/repondre` | CU16 Répondre à une proposition (accepter ou refuser) |
+| POST | `/etudiant/propositions/{prop_id}/repondre` | CU16 Répondre à une proposition de PFE (accepter ou refuser) |
+| POST | `/etudiant/invitations/{inv_id}/decliner` | CU16 Décliner une invitation à postuler (organisme notifié) |
 
 ## CU17 Créer et mettre à jour un organisme
 
@@ -133,34 +134,11 @@ in its summary; a route that serves several use cases is listed under each of th
 | POST | `/auth/inscription/representant` | CU01 + CU17 Créer un compte de représentant et son organisme (EN_ATTENTE_VERIFICATION) |
 | GET | `/organisme/profil` | CU17 Mon organisme |
 | PATCH | `/organisme/profil` | CU17 Mettre à jour l'organisme |
+| GET | `/organisme/membres` | CU17 Les représentants de mon organisme |
+| POST | `/organisme/membres` | CU17 Ajouter un représentant (il reçoit un lien pour choisir son mot de passe) |
+| DELETE | `/organisme/membres/{membre_id}` | CU17 Retirer un représentant |
 
-## CU18 Gérer les membres d'un organisme
-
-| Method | Path | Summary |
-|---|---|---|
-| GET | `/organisme/membres` | CU18 Les représentants de mon organisme |
-| POST | `/organisme/membres` | CU18 Ajouter un représentant (il reçoit un lien pour choisir son mot de passe) |
-| DELETE | `/organisme/membres/{membre_id}` | CU18 Retirer un représentant |
-
-## CU19 Rédiger et modifier une offre PFE
-
-| Method | Path | Summary |
-|---|---|---|
-| POST | `/organisme/offres` | CU19 Rédiger une offre (BROUILLON) |
-| GET | `/organisme/offres/{offre_id}` | CU19 Une de mes offres |
-| PATCH | `/organisme/offres/{offre_id}` | CU19 Modifier une offre (BROUILLON ou SUSPENDUE seulement) |
-| DELETE | `/organisme/offres/{offre_id}` | CU19 Supprimer un brouillon |
-
-## CU20 Publier, suspendre ou clôturer une offre
-
-| Method | Path | Summary |
-|---|---|---|
-| GET | `/organisme/offres` | CU20 Mes offres (tous statuts) |
-| POST | `/organisme/offres/{offre_id}/publier` | CU20 Publier (organisme VERIFIE, champs obligatoires) puis CU34 en arrière-plan |
-| POST | `/organisme/offres/{offre_id}/suspendre` | CU20 Suspendre (les candidats en cours sont notifiés) |
-| POST | `/organisme/offres/{offre_id}/cloturer` | CU20 Clôturer (candidatures EN_ATTENTE refusées si AUTO_REFUSE_ON_CLOSE, candidats notifiés) |
-
-## CU21 Rechercher des profils étudiants visibles
+## CU21 Rechercher des profils
 
 | Method | Path | Summary |
 |---|---|---|
@@ -172,34 +150,31 @@ in its summary; a route that serves several use cases is listed under each of th
 |---|---|---|
 | GET | `/organisme/offres/{offre_id}/candidats-recommandes` | CU22 Candidats recommandés pour une offre (CU34, politique de matching CU31) |
 
-## CU23 Examiner et décider sur une candidature
+## CU23 Consulter les candidatures
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/organisme/offres/{offre_id}/candidatures` | CU23 consulterCandidatures(o) : triées par score de matching |
+| GET | `/organisme/offres/{offre_id}/candidatures` | CU23 consulterCandidatures(o), CU48 rechercher et filtrer : triées par score de matching |
 | GET | `/organisme/candidatures/{cand_id}` | CU23 ouvrirCandidature : profil, CV, lettre, score et explication |
 | GET | `/organisme/candidatures/{cand_id}/cv` | CU23 Le CV PDF du candidat |
-| POST | `/organisme/candidatures/{cand_id}/decision` | CU23 decider(c, decision) : PRESELECTIONNEE, ACCEPTEE ou REFUSEE (étudiant notifié) |
+| POST | `/organisme/candidatures/{cand_id}/recalculer` | CU23 Recalculer le score et l'explication (utile si le module IA était indisponible) |
 
-## CU24 Planifier et gérer un entretien
+## CU24 Demander et planifier un entretien
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/etudiant/entretiens` | CU24 Mes entretiens |
-| POST | `/etudiant/entretiens/{ent_id}/confirmer` | CU24 confirmerEntretien(e) |
-| POST | `/etudiant/entretiens/{ent_id}/annuler` | CU24 Annuler un entretien |
-| POST | `/organisme/candidatures/{cand_id}/entretiens` | CU24 planifierEntretien(c, dateHeure) : candidature PRESELECTIONNEE, date future |
+| POST | `/organisme/candidatures/{cand_id}/entretiens` | CU24 planifierEntretien(c, créneaux) : candidature PRESELECTIONNEE, 2 à 5 créneaux futurs |
 | GET | `/organisme/entretiens` | CU24 Les entretiens de mon organisme |
 | POST | `/organisme/entretiens/{ent_id}/annuler` | CU24 Annuler (étudiant notifié) |
-| POST | `/organisme/entretiens/{ent_id}/terminer` | CU24 Marquer comme terminé |
+| POST | `/organisme/entretiens/{ent_id}/terminer` | CU24 Marquer comme terminé (après la date du créneau choisi) |
 
-## CU25 Envoyer une proposition de PFE
+## CU25 Consulter les candidats ayant passé un entretien
 
 | Method | Path | Summary |
 |---|---|---|
-| POST | `/organisme/candidatures/{cand_id}/proposition` | CU25 envoyerProposition(c) : candidature ACCEPTEE, réponse attendue sous 7 jours |
+| GET | `/organisme/candidats-entretenus` | CU25 Les candidats ayant passé un entretien (entretien TERMINE), dernier entretien d'abord |
 
-## CU26 Échanger des messages sur une candidature
+## CU26 Échanger des messages dans une candidature
 
 | Method | Path | Summary |
 |---|---|---|
@@ -241,7 +216,7 @@ in its summary; a route that serves several use cases is listed under each of th
 | POST | `/admin/signalements/{sig_id}/traiter` | CU30 modererSignalement(s) : fondé (TRAITE, sanction éventuelle) ou non (REJETE) |
 | GET | `/admin/offres` | CU30 Toutes les offres (modération) |
 
-## CU31 Gérer les référentiels et la politique de matching
+## CU31 Gérer les référentiels et le matching
 
 | Method | Path | Summary |
 |---|---|---|
@@ -253,18 +228,18 @@ in its summary; a route that serves several use cases is listed under each of th
 | GET | `/admin/politique-matching` | CU31 Politique de matching |
 | PUT | `/admin/politique-matching` | CU31 parametrerMatching() : poids et niveaux requis (somme des poids = 1), scores recalculés |
 
-## CU32 Consulter les indicateurs de suivi
+## CU32 Consulter les indicateurs et statistiques de réussite
 
 | Method | Path | Summary |
 |---|---|---|
 | GET | `/organisme/indicateurs` | CU32 Indicateurs de mon organisme |
 | GET | `/admin/indicateurs` | CU32 consulterIndicateurs() : indicateurs globaux |
 
-## CU33 Contrôler la recevabilité
+## CU33 Contrôler la recevabilité d'une candidature
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/etudiant/offres/{offre_id}` | CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33) |
+| GET | `/etudiant/offres/{offre_id}` | CU37 / CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33) |
 | POST | `/etudiant/candidatures` | CU13 Déposer une candidature (CU33 recevabilité, score de matching, CU35 notification) |
 
 ## CU34 Calculer ou actualiser les recommandations
@@ -272,7 +247,7 @@ in its summary; a route that serves several use cases is listed under each of th
 | Method | Path | Summary |
 |---|---|---|
 | GET | `/etudiant/recommandations` | CU11 Offres recommandées (CU34 : calculées ou relues), meilleur score d'abord |
-| POST | `/organisme/offres/{offre_id}/publier` | CU20 Publier (organisme VERIFIE, champs obligatoires) puis CU34 en arrière-plan |
+| POST | `/organisme/offres/{offre_id}/publier` | CU44 Publier (organisme VERIFIE, champs obligatoires) puis CU34 en arrière-plan |
 | GET | `/organisme/offres/{offre_id}/candidats-recommandes` | CU22 Candidats recommandés pour une offre (CU34, politique de matching CU31) |
 
 ## CU35 Notifier un événement métier
@@ -281,16 +256,117 @@ in its summary; a route that serves several use cases is listed under each of th
 |---|---|---|
 | POST | `/etudiant/candidatures` | CU13 Déposer une candidature (CU33 recevabilité, score de matching, CU35 notification) |
 
-## CU36 Consulter l'explication d'un candidat recommandé
+## CU36 Consulter l'explication d'un candidat
 
 | Method | Path | Summary |
 |---|---|---|
 | GET | `/organisme/offres/{offre_id}/candidats-recommandes/{etudiant_id}/explication` | CU36 Explication d'un candidat recommandé |
 
+## CU37 Consulter une offre
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/etudiant/offres/{offre_id}` | CU37 / CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33) |
+
+## CU38 Rechercher et filtrer les offres
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/offres` | CU05 / CU09 / CU38 Offres publiées, avec filtres |
+| GET | `/referentiels` | Listes des compétences, domaines et villes |
+
+## CU39 Consulter une demande d'entretien
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/etudiant/entretiens` | CU39 Mes demandes d'entretien (créneaux proposés) et mes entretiens |
+| POST | `/etudiant/entretiens/{ent_id}/annuler` | CU39 Annuler un entretien confirmé (organisme notifié) |
+
+## CU40 Choisir un créneau d'entretien
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/etudiant/entretiens/{ent_id}/choisir` | CU40 confirmerEntretien(e, créneau) : choisir un des créneaux proposés (organisme notifié) |
+| POST | `/etudiant/entretiens/{ent_id}/decliner` | CU40 Décliner tous les créneaux : l'entretien est annulé (organisme notifié) |
+
+## CU41 Consulter une proposition
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/etudiant/propositions` | CU41 Mes propositions de PFE |
+| GET | `/etudiant/invitations` | CU41 Mes invitations à postuler (offre, organisme, mon score) ; on accepte en postulant (CU13) |
+
+## CU42 Consulter ses offres
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/organisme/offres` | CU42 Mes offres (tous statuts) |
+| GET | `/organisme/offres/{offre_id}` | CU42 Une de mes offres |
+
+## CU43 Ajouter une offre
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/organisme/offres` | CU43 Ajouter une offre (BROUILLON) |
+
+## CU44 Publier ou suspendre une offre
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/organisme/offres/{offre_id}/publier` | CU44 Publier (organisme VERIFIE, champs obligatoires) puis CU34 en arrière-plan |
+| POST | `/organisme/offres/{offre_id}/suspendre` | CU44 Suspendre (les candidats en cours sont notifiés) |
+
+## CU45 Modifier une offre
+
+| Method | Path | Summary |
+|---|---|---|
+| PATCH | `/organisme/offres/{offre_id}` | CU45 Modifier une offre (BROUILLON ou SUSPENDUE seulement) |
+
+## CU46 Supprimer une offre
+
+| Method | Path | Summary |
+|---|---|---|
+| DELETE | `/organisme/offres/{offre_id}` | CU46 Supprimer une offre (brouillon seulement) |
+
+## CU47 Clôturer une offre
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/organisme/offres/{offre_id}/cloturer` | CU47 Clôturer (candidatures EN_ATTENTE refusées si AUTO_REFUSE_ON_CLOSE, candidats notifiés) |
+
+## CU48 Rechercher et filtrer les candidatures
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/organisme/offres/{offre_id}/candidatures` | CU23 consulterCandidatures(o), CU48 rechercher et filtrer : triées par score de matching |
+
+## CU49 Présélectionner pour un entretien
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/organisme/candidatures/{cand_id}/decision` | CU49 / CU52 / CU50 decider(c, decision) : PRESELECTIONNEE, ACCEPTEE (après un entretien terminé) ou REFUSEE (étudiant notifié) |
+
+## CU50 Refuser une candidature
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/organisme/candidatures/{cand_id}/decision` | CU49 / CU52 / CU50 decider(c, decision) : PRESELECTIONNEE, ACCEPTEE (après un entretien terminé) ou REFUSEE (étudiant notifié) |
+
+## CU51 Inviter à postuler à une offre
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/organisme/offres/{offre_id}/invitations` | CU51 Inviter un candidat recommandé à postuler (offre PUBLIEE, une invitation en cours au plus, pas s'il a déjà postulé ; réponse attendue sous 7 jours) |
+
+## CU52 Accepter le candidat
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/organisme/candidatures/{cand_id}/decision` | CU49 / CU52 / CU50 decider(c, decision) : PRESELECTIONNEE, ACCEPTEE (après un entretien terminé) ou REFUSEE (étudiant notifié) |
+| POST | `/organisme/candidatures/{cand_id}/proposition` | CU52 envoyerProposition(c) : candidature ACCEPTEE, réponse attendue sous 7 jours |
+
 ## Without a use case (technical routes)
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/etudiant/competences-a-travailler` | Extra IA (FEATURE_AI_EXTRAS) : compétences à apprendre pour plus d'offres |
-| POST | `/organisme/candidatures/{cand_id}/recalculer` | Recalculer le score et l'explication (utile si le module IA était indisponible) |
 | GET | `/health` | État de la base et du module IA (sonde de disponibilité) |

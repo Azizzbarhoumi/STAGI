@@ -457,7 +457,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Extra IA (FEATURE_AI_EXTRAS) : compétences à apprendre pour plus d'offres */
+        /** CU11 Extra IA (FEATURE_AI_EXTRAS) : compétences à apprendre pour plus d'offres */
         get: operations["get_lacunes_etudiant_competences_a_travailler_get"];
         put?: never;
         post?: never;
@@ -908,7 +908,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Recalculer le score et l'explication (utile si le module IA était indisponible) */
+        /** CU23 Recalculer le score et l'explication (utile si le module IA était indisponible) */
         post: operations["rescore_organisme_candidatures__cand_id__recalculer_post"];
         delete?: never;
         options?: never;
