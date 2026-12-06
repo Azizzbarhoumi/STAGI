@@ -29,6 +29,7 @@ export default function StudentOfferDetailPage() {
   const id = Number(useParams().id);
   const offre = useApi(() => call(api.GET('/etudiant/offres/{offre_id}', {params: {path: {offre_id: id}}})), [id]);
   const cvs = useApi(() => call(api.GET('/etudiant/cvs')));
+  const invitations = useApi(() => call(api.GET('/etudiant/invitations')));
   const [cvId, setCvId] = useState('');
   const [lettre, setLettre] = useState('');
   const {run, isPending} = useRun();
@@ -46,6 +47,8 @@ export default function StudentOfferDetailPage() {
   }
   const data = offre.data!;
   const o = data.offre;
+  // CU51/CU41: an organisme invited me to this offer; applying answers the invitation
+  const invitation = invitations.data?.find(i => i.offre.id === o.id && i.statut === 'ENVOYEE');
   // the "aucun CV" check is solved by the CV selector below: show the other failed checks
   const blocking = (data.recevabilite as {code: string; message: string}[]).filter(e => e.code !== 'aucun_cv' && e.code !== 'deja_postule');
 
@@ -78,6 +81,7 @@ export default function StudentOfferDetailPage() {
         <OfferFacts offre={o} organismeHref={`/organismes/${o.organisme.id}`} />
         <VStack gap={4}>
           <AiUnavailableBanner ia={data.ia} />
+          {invitation && !data.candidature_id && <Banner status="info" title={t.invitations.banner(o.organisme.raison_sociale)} description={invitation.message || undefined} container="card" />}
           <Card>
             <VStack gap={4}>
               <Heading level={2}>{t.apply.title}</Heading>

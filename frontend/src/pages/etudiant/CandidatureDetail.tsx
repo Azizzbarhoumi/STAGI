@@ -20,6 +20,7 @@ import {ScoreCell} from '../../components/ScoreGauge';
 import {History} from '../../components/History';
 import {Messages} from '../../components/Messages';
 import {InterviewCard} from '../../components/InterviewCard';
+import {SlotChoice} from '../../components/SlotChoice';
 import {ProposalCard} from '../../components/ProposalCard';
 import {ConfirmDialog} from '../../components/ConfirmDialog';
 import {Loaded} from '../../components/States';
@@ -76,21 +77,7 @@ export default function CandidatureDetailPage() {
                   key={e.id}
                   e={e}
                   title={<Text color="secondary">{t.nav.interviews}</Text>}
-                  actions={
-                    <>
-                      {e.actions_possibles?.includes('confirmer') && (
-                        <Button
-                          label={t.interviews.confirm}
-                          variant="primary"
-                          isLoading={isPending(`c${e.id}`)}
-                          onClick={async () => {
-                            await run(`c${e.id}`, () => call(api.POST('/etudiant/entretiens/{ent_id}/confirmer', {params: {path: {ent_id: e.id}}})), t.interviews.confirmed);
-                            await cand.reload();
-                          }}
-                        />
-                      )}
-                    </>
-                  }
+                  choice={e.actions_possibles?.includes('choisirCreneau') ? <SlotChoice e={e} onChanged={cand.reload} /> : undefined}
                 />
               ))}
               <Card>

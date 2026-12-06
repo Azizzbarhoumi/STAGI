@@ -102,7 +102,12 @@ export default function OrgCandidatureDetailPage() {
                         <Text type="label" color="secondary">
                           {t.org.decision}
                         </Text>
-                        <DecisionButtons id={c.id} actions={c.actions_possibles} size="md" onDone={reload} />
+                        <DecisionButtons id={c.id} actions={c.actions_possibles} blocked={c.acceptation_bloquee} size="md" onDone={reload} />
+                        {c.acceptation_bloquee && (
+                          <Text type="supporting" color="secondary">
+                            {c.acceptation_bloquee}
+                          </Text>
+                        )}
                       </VStack>
                     )}
                   </VStack>
@@ -136,6 +141,7 @@ export default function OrgCandidatureDetailPage() {
                     key={e.id}
                     e={e}
                     title={<Text color="secondary">{t.nav.interviews}</Text>}
+                    isOrganisme
                     actions={
                       <>
                         {e.actions_possibles?.includes('annuler') && (

@@ -63,7 +63,7 @@ const NAV = (): Record<Role, NavEntry[]> => ({
     {to: '/etudiant/favoris', label: t.nav.favorites, icon: BookmarkIcon}, // CU10
     {to: '/etudiant/candidatures', label: t.nav.myApplications, icon: ClipboardDocumentListIcon}, // CU14 CU15 CU26
     {to: '/etudiant/entretiens', label: t.nav.interviews, icon: CalendarDaysIcon}, // CU24
-    {to: '/etudiant/propositions', label: t.nav.proposals, icon: DocumentCheckIcon}, // CU16
+    {to: '/etudiant/propositions', label: t.nav.proposals, icon: DocumentCheckIcon}, // CU41, CU16
     {to: '/etudiant/cv', label: t.nav.myCv, icon: DocumentTextIcon}, // CU07
     {to: '/etudiant/profil', label: t.nav.profile, icon: UserCircleIcon}, // CU06
     {to: '/etudiant/recherche', label: t.nav.search, icon: AdjustmentsHorizontalIcon}, // CU08

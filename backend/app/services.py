@@ -202,7 +202,7 @@ def envoyer_proposition(db: Session, rep: RepresentantOrganisme, c: Candidature,
              (f"{rep.organisme.raison_sociale} vous propose un sujet de PFE pour « {c.offre.titre} ». "
               f"Répondez avant le {_date(p.date_expiration)}.",
               f"{rep.organisme.raison_sociale} offers you a PFE topic for “{c.offre.titre}”. "
-              f"Please answer before {_date(p.date_expiration, 'en')}."), "/etudiant/propositions")
+              f"Please answer before {_date(p.date_expiration, 'en')}."), "/etudiant/propositions?onglet=pfe")
     return p
 
 

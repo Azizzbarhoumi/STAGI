@@ -1,4 +1,4 @@
-/** CU24 (étudiant): confirm or cancel the planned interviews. */
+/** CU39 Consulter ses entretiens and CU40 Choisir un créneau (étudiant): choose a slot or decline them, cancel a confirmed one. */
 import {VStack} from '@astryxdesign/core/VStack';
 import {Grid} from '@astryxdesign/core/Grid';
 import {Text} from '@astryxdesign/core/Text';
@@ -9,6 +9,7 @@ import {useApi, useRun} from '../../lib/useApi';
 import {t} from '../../lib/i18n';
 import {PageHeader} from '../../components/PageHeader';
 import {InterviewCard} from '../../components/InterviewCard';
+import {SlotChoice} from '../../components/SlotChoice';
 import {Loaded} from '../../components/States';
 
 export default function StudentInterviewsPage() {
@@ -28,6 +29,7 @@ export default function StudentInterviewsPage() {
               <InterviewCard
                 key={e.id}
                 e={e}
+                choice={e.actions_possibles?.includes('choisirCreneau') ? <SlotChoice e={e} onChanged={list.reload} /> : undefined}
                 title={
                   <VStack gap={0.5}>
                     <Link href={`/etudiant/candidatures/${e.candidature_id}`} weight="semibold">
@@ -38,20 +40,12 @@ export default function StudentInterviewsPage() {
                 }
                 actions={
                   <>
-                    {e.actions_possibles?.includes('annuler') && (
+                    {e.statut === 'CONFIRME' && e.actions_possibles?.includes('annuler') && (
                       <Button
                         label={t.interviews.cancel}
                         variant="secondary"
                         isLoading={isPending(`a${e.id}`)}
                         onClick={() => void act(`a${e.id}`, () => call(api.POST('/etudiant/entretiens/{ent_id}/annuler', {params: {path: {ent_id: e.id}}})), t.interviews.cancelled)}
-                      />
-                    )}
-                    {e.actions_possibles?.includes('confirmer') && (
-                      <Button
-                        label={t.interviews.confirm}
-                        variant="primary"
-                        isLoading={isPending(`c${e.id}`)}
-                        onClick={() => void act(`c${e.id}`, () => call(api.POST('/etudiant/entretiens/{ent_id}/confirmer', {params: {path: {ent_id: e.id}}})), t.interviews.confirmed)}
                       />
                     )}
                   </>

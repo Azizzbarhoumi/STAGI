@@ -215,7 +215,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** CU05 / CU09 Offres publiées, avec filtres */
+        /** CU05 / CU09 / CU38 Offres publiées, avec filtres */
         get: operations["list_offres_offres_get"];
         put?: never;
         post?: never;
@@ -440,7 +440,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33) */
+        /** CU37 / CU12 / CU13 Détail d'une offre avec mon score, « Pourquoi ? » et la recevabilité (CU33) */
         get: operations["offer_detail_etudiant_offres__offre_id__get"];
         put?: never;
         post?: never;
@@ -561,7 +561,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** CU24 Mes entretiens */
+        /** CU39 Mes demandes d'entretien (créneaux proposés) et mes entretiens */
         get: operations["my_interviews_etudiant_entretiens_get"];
         put?: never;
         post?: never;
@@ -571,7 +571,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/etudiant/entretiens/{ent_id}/confirmer": {
+    "/etudiant/entretiens/{ent_id}/choisir": {
         parameters: {
             query?: never;
             header?: never;
@@ -580,8 +580,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** CU24 confirmerEntretien(e) */
-        post: operations["confirm_interview_etudiant_entretiens__ent_id__confirmer_post"];
+        /** CU40 confirmerEntretien(e, créneau) : choisir un des créneaux proposés (organisme notifié) */
+        post: operations["choose_slot_etudiant_entretiens__ent_id__choisir_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etudiant/entretiens/{ent_id}/decliner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU40 Décliner tous les créneaux : l'entretien est annulé (organisme notifié) */
+        post: operations["decline_slots_etudiant_entretiens__ent_id__decliner_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -597,7 +614,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** CU24 Annuler un entretien */
+        /** CU39 Annuler un entretien confirmé (organisme notifié) */
         post: operations["cancel_interview_etudiant_entretiens__ent_id__annuler_post"];
         delete?: never;
         options?: never;
@@ -612,7 +629,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** CU16 Mes propositions de PFE */
+        /** CU41 Mes propositions de PFE */
         get: operations["my_propositions_etudiant_propositions_get"];
         put?: never;
         post?: never;
@@ -631,8 +648,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** CU16 Répondre à une proposition (accepter ou refuser) */
+        /** CU16 Répondre à une proposition de PFE (accepter ou refuser) */
         post: operations["answer_proposition_etudiant_propositions__prop_id__repondre_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etudiant/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU41 Mes invitations à postuler (offre, organisme, mon score) ; on accepte en postulant (CU13) */
+        get: operations["my_invitations_etudiant_invitations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etudiant/invitations/{inv_id}/decliner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU16 Décliner une invitation à postuler (organisme notifié) */
+        post: operations["decline_invitation_etudiant_invitations__inv_id__decliner_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -664,10 +715,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** CU18 Les représentants de mon organisme */
+        /** CU17 Les représentants de mon organisme */
         get: operations["list_members_organisme_membres_get"];
         put?: never;
-        /** CU18 Ajouter un représentant (il reçoit un lien pour choisir son mot de passe) */
+        /** CU17 Ajouter un représentant (il reçoit un lien pour choisir son mot de passe) */
         post: operations["add_member_organisme_membres_post"];
         delete?: never;
         options?: never;
@@ -685,7 +736,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** CU18 Retirer un représentant */
+        /** CU17 Retirer un représentant */
         delete: operations["remove_member_organisme_membres__membre_id__delete"];
         options?: never;
         head?: never;
@@ -699,10 +750,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** CU20 Mes offres (tous statuts) */
+        /** CU42 Mes offres (tous statuts) */
         get: operations["my_offers_organisme_offres_get"];
         put?: never;
-        /** CU19 Rédiger une offre (BROUILLON) */
+        /** CU43 Ajouter une offre (BROUILLON) */
         post: operations["create_offer_organisme_offres_post"];
         delete?: never;
         options?: never;
@@ -717,15 +768,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** CU19 Une de mes offres */
+        /** CU42 Une de mes offres */
         get: operations["get_offer_organisme_offres__offre_id__get"];
         put?: never;
         post?: never;
-        /** CU19 Supprimer un brouillon */
+        /** CU46 Supprimer une offre (brouillon seulement) */
         delete: operations["delete_offer_organisme_offres__offre_id__delete"];
         options?: never;
         head?: never;
-        /** CU19 Modifier une offre (BROUILLON ou SUSPENDUE seulement) */
+        /** CU45 Modifier une offre (BROUILLON ou SUSPENDUE seulement) */
         patch: operations["update_offer_organisme_offres__offre_id__patch"];
         trace?: never;
     };
@@ -738,7 +789,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** CU20 Publier (organisme VERIFIE, champs obligatoires) puis CU34 en arrière-plan */
+        /** CU44 Publier (organisme VERIFIE, champs obligatoires) puis CU34 en arrière-plan */
         post: operations["publish_offer_organisme_offres__offre_id__publier_post"];
         delete?: never;
         options?: never;
@@ -755,7 +806,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** CU20 Suspendre (les candidats en cours sont notifiés) */
+        /** CU44 Suspendre (les candidats en cours sont notifiés) */
         post: operations["suspend_offer_organisme_offres__offre_id__suspendre_post"];
         delete?: never;
         options?: never;
@@ -772,7 +823,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** CU20 Clôturer (candidatures EN_ATTENTE refusées si AUTO_REFUSE_ON_CLOSE, candidats notifiés) */
+        /** CU47 Clôturer (candidatures EN_ATTENTE refusées si AUTO_REFUSE_ON_CLOSE, candidats notifiés) */
         post: operations["close_offer_organisme_offres__offre_id__cloturer_post"];
         delete?: never;
         options?: never;
@@ -787,7 +838,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** CU23 consulterCandidatures(o) : triées par score de matching */
+        /** CU23 consulterCandidatures(o), CU48 rechercher et filtrer : triées par score de matching */
         get: operations["offer_applications_organisme_offres__offre_id__candidatures_get"];
         put?: never;
         post?: never;
@@ -840,7 +891,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** CU23 decider(c, decision) : PRESELECTIONNEE, ACCEPTEE ou REFUSEE (étudiant notifié) */
+        /** CU49 / CU52 / CU50 decider(c, decision) : PRESELECTIONNEE, ACCEPTEE (après un entretien terminé) ou REFUSEE (étudiant notifié) */
         post: operations["decide_organisme_candidatures__cand_id__decision_post"];
         delete?: never;
         options?: never;
@@ -874,7 +925,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** CU24 planifierEntretien(c, dateHeure) : candidature PRESELECTIONNEE, date future */
+        /** CU24 planifierEntretien(c, créneaux) : candidature PRESELECTIONNEE, 2 à 5 créneaux futurs */
         post: operations["schedule_organisme_candidatures__cand_id__entretiens_post"];
         delete?: never;
         options?: never;
@@ -891,6 +942,23 @@ export interface paths {
         };
         /** CU24 Les entretiens de mon organisme */
         get: operations["interviews_organisme_entretiens_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/candidats-entretenus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CU25 Les candidats ayant passé un entretien (entretien TERMINE), dernier entretien d'abord */
+        get: operations["interviewed_candidates_organisme_candidats_entretenus_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -925,7 +993,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** CU24 Marquer comme terminé */
+        /** CU24 Marquer comme terminé (après la date du créneau choisi) */
         post: operations["finish_organisme_entretiens__ent_id__terminer_post"];
         delete?: never;
         options?: never;
@@ -942,7 +1010,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** CU25 envoyerProposition(c) : candidature ACCEPTEE, réponse attendue sous 7 jours */
+        /** CU52 envoyerProposition(c) : candidature ACCEPTEE, réponse attendue sous 7 jours */
         post: operations["send_proposition_organisme_candidatures__cand_id__proposition_post"];
         delete?: never;
         options?: never;
@@ -978,6 +1046,23 @@ export interface paths {
         get: operations["recommended_candidates_organisme_offres__offre_id__candidats_recommandes_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisme/offres/{offre_id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CU51 Inviter un candidat recommandé à postuler (offre PUBLIEE, une invitation en cours au plus, pas s'il a déjà postulé ; réponse attendue sous 7 jours) */
+        post: operations["invite_organisme_offres__offre_id__invitations_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1455,6 +1540,30 @@ export interface components {
             ia: components["schemas"]["IAStatut"];
             analyse?: components["schemas"]["AnalyseOut"] | null;
         };
+        /**
+         * CandidatEntretenuOut
+         * @description CU25: a candidate with a finished interview.
+         */
+        CandidatEntretenuOut: {
+            /** Candidature Id */
+            candidature_id: number;
+            etudiant: components["schemas"]["EtudiantMini"];
+            /** Offre Id */
+            offre_id: number;
+            /** Offre Titre */
+            offre_titre: string;
+            /**
+             * Date Entretien
+             * Format: date-time
+             */
+            date_entretien: string;
+            /** Score Matching */
+            score_matching: number | null;
+            /** Statut */
+            statut: string;
+            /** Actions Possibles */
+            actions_possibles: string[];
+        };
         /** CandidatRecommandeOut */
         CandidatRecommandeOut: {
             etudiant: components["schemas"]["EtudiantMini"];
@@ -1473,6 +1582,7 @@ export interface components {
             /** Candidature Id */
             candidature_id: number | null;
             disponibilite: components["schemas"]["PreferenceOut"] | null;
+            invitation?: components["schemas"]["InvitationStatutOut"] | null;
         };
         /** CandidatureEtudiantOut */
         CandidatureEtudiantOut: {
@@ -1564,6 +1674,19 @@ export interface components {
             texte_cv?: string | null;
             /** Actions Possibles */
             actions_possibles: string[];
+            /** Acceptation Bloquee */
+            acceptation_bloquee?: string | null;
+        };
+        /**
+         * ChoixCreneauIn
+         * @description CU40: one of the slots of the interview.
+         */
+        ChoixCreneauIn: {
+            /**
+             * Creneau
+             * Format: date-time
+             */
+            creneau: string;
         };
         /** CritereOut */
         CritereOut: {
@@ -1602,13 +1725,13 @@ export interface components {
              */
             email: string;
         };
-        /** EntretienIn */
+        /**
+         * EntretienIn
+         * @description CU24: 2 to 5 slots (checked by Entretien.verifierCreneaux, with error codes).
+         */
         EntretienIn: {
-            /**
-             * Date Heure
-             * Format: date-time
-             */
-            date_heure: string;
+            /** Creneaux */
+            creneaux: string[];
             /** Lieu */
             lieu?: string | null;
             /** Lien */
@@ -1627,6 +1750,11 @@ export interface components {
              * Format: date-time
              */
             date_heure: string;
+            /**
+             * Creneaux
+             * @default []
+             */
+            creneaux: string[];
             /** Lieu */
             lieu: string | null;
             /** Lien */
@@ -1861,6 +1989,61 @@ export interface components {
             justificatif?: string | null;
             /** Consentement */
             consentement: boolean;
+        };
+        /**
+         * InvitationIn
+         * @description CU51: the recommended student to invite, and an optional message.
+         */
+        InvitationIn: {
+            /** Etudiant Id */
+            etudiant_id: number;
+            /** Message */
+            message?: string | null;
+        };
+        /**
+         * InvitationOut
+         * @description CU51 (organisme) and CU41 (student): an invitation to apply to an offer.
+         */
+        InvitationOut: {
+            /** Id */
+            id: number;
+            /** Statut */
+            statut: string;
+            /** Message */
+            message: string;
+            /**
+             * Date Envoi
+             * Format: date-time
+             */
+            date_envoi: string;
+            /**
+             * Date Expiration
+             * Format: date-time
+             */
+            date_expiration: string;
+            /** Date Reponse */
+            date_reponse: string | null;
+            offre: components["schemas"]["OffreOut"];
+            /** Etudiant Id */
+            etudiant_id: number;
+            /** Etudiant Nom */
+            etudiant_nom: string;
+            /** Score */
+            score?: number | null;
+            /** Candidature Id */
+            candidature_id?: number | null;
+        };
+        /** InvitationStatutOut */
+        InvitationStatutOut: {
+            /** Id */
+            id: number;
+            /** Statut */
+            statut: string;
+            /**
+             * Date Expiration
+             * Format: date-time
+             */
+            date_expiration: string;
         };
         /** JetonIn */
         JetonIn: {
@@ -2399,6 +2582,11 @@ export interface components {
             /** Auteur Nom */
             auteur_nom: string | null;
         };
+        /**
+         * StatutCandidature
+         * @enum {string}
+         */
+        StatutCandidature: "EN_ATTENTE" | "PRESELECTIONNEE" | "ACCEPTEE" | "REFUSEE" | "RETIREE";
         /** SuppressionCompteIn */
         SuppressionCompteIn: {
             /** Password */
@@ -3576,7 +3764,42 @@ export interface operations {
             };
         };
     };
-    confirm_interview_etudiant_entretiens__ent_id__confirmer_post: {
+    choose_slot_etudiant_entretiens__ent_id__choisir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ent_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChoixCreneauIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntretienOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_slots_etudiant_entretiens__ent_id__decliner_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3680,6 +3903,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PropositionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_invitations_etudiant_invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationOut"][];
+                };
+            };
+        };
+    };
+    decline_invitation_etudiant_invitations__inv_id__decliner_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inv_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationOut"];
                 };
             };
             /** @description Validation Error */
@@ -4075,7 +4349,16 @@ export interface operations {
     };
     offer_applications_organisme_offres__offre_id__candidatures_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description CU48 : mots du nom du candidat ou de ses compétences */
+                q?: string | null;
+                /** @description CU48 : un statut de candidature */
+                statut?: components["schemas"]["StatutCandidature"] | null;
+                /** @description CU48 : score de matching minimum (0-100) */
+                score_min?: number | null;
+                /** @description score (défaut, meilleur d'abord) ou date (récente d'abord) */
+                tri?: "score" | "date";
+            };
             header?: never;
             path: {
                 offre_id: number;
@@ -4285,6 +4568,26 @@ export interface operations {
             };
         };
     };
+    interviewed_candidates_organisme_candidats_entretenus_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidatEntretenuOut"][];
+                };
+            };
+        };
+    };
     cancel_organisme_entretiens__ent_id__annuler_post: {
         parameters: {
             query?: never;
@@ -4434,6 +4737,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CandidatRecommandeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_organisme_offres__offre_id__invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offre_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationOut"];
                 };
             };
             /** @description Validation Error */
